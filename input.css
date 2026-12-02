@@ -249,6 +249,18 @@ input[type="number"] {
     min-height: 2rem;
 }
 
+/* Page sections. gap replaces the old space-y-8 so visual order (the
+   mobile ad reorder below) controls the spacing. */
+main {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+main > * {
+    min-width: 0;
+}
+
 /* Ad Container Styles */
 .ad-container {
     min-height: 100px;
@@ -257,6 +269,44 @@ input[type="number"] {
     align-items: center;
     justify-content: center;
     contain: layout;
+}
+
+/* The loader writes an inline viewport square on phones. These sizes are the
+   same ones declared next to the unit in index.html, with !important so that
+   inline height cannot reopen the square. 50px is a standard mobile banner
+   and keeps the card under 130px, so the mobile max-height does not crop it. */
+.adslot_hero {
+    display: block !important;
+    width: 100% !important;
+    height: 50px !important;
+    max-height: 50px !important;
+    overflow: hidden;
+}
+
+@media (min-width: 500px) {
+    .adslot_hero {
+        height: 60px !important;
+        max-height: 60px !important;
+    }
+}
+
+@media (min-width: 800px) {
+    .adslot_hero {
+        width: 728px !important;
+        max-width: 100% !important;
+        height: 90px !important;
+        max-height: 90px !important;
+        margin-inline: auto;
+    }
+}
+
+/* No creative: drop the empty "Publicidad" card instead of reserving a box. */
+.ad-container:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+    display: none;
+}
+
+ins.adsbygoogle[data-ad-status="unfilled"] {
+    display: none !important;
 }
 
 .ad-container ins.adsbygoogle {
@@ -268,7 +318,19 @@ input[type="number"] {
     .ad-container { display: none; }
 }
 
-/* Reduce reserved height on mobile */
+/* Reduce reserved height on mobile. */
 @media (max-width: 768px) {
     .ad-container { min-height: 60px; }
+}
+
+/* Keep the comparison chart above the top slot on phones.
+   order only applies because main is a column flex container.
+   max-height is a backstop: the reserved banner is 50px, so a filled card
+   stays under 130px and this does not crop that banner. */
+@media (max-width: 767px) {
+    #ad-hero {
+        order: 1;
+        min-height: 0;
+        max-height: 130px;
+    }
 }
