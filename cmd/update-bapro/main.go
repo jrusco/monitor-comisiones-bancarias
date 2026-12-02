@@ -20,21 +20,12 @@ import (
 const baproID = "bapro"
 const primaryFeeURL = "https://www.bancoprovincia.com.ar/web/adhesion_comercios"
 
-// Fallback rates from research_spanish.md (Table 2)
-var fallbackRates = map[string]string{
-	"debito":    "0.8% + IVA",
-	"credito":   "1.8% + IVA",
-	"clave_dni": "0.6% + IVA",
-	"qr_saldo":  "0.8% + IVA",
-}
-
 type baproMapping struct {
-	jsonConcept   string
-	jsonTerm      string
-	ratePatterns  []string
-	fallbackKey   string
-	expectedMin   float64
-	expectedMax   float64
+	jsonConcept  string
+	jsonTerm     string
+	ratePatterns []string
+	expectedMin  float64
+	expectedMax  float64
 }
 
 // RE2 compatible patterns (no negative lookahead)
@@ -42,40 +33,36 @@ var feeMappings = []baproMapping{
 	{
 		jsonConcept: "Débito", jsonTerm: "48 hs",
 		ratePatterns: []string{
+			`(?i)tarjetas\s+de\s+d[ée]bito\s*:\s*fiserv\s*:\s*(\d+[,.]\d+)\s*%`,
 			`(?i)tarjetas\s+de\s+d[ée]bito[^<]*<[^>]*>\s*[^:]*fiserv[^:]*:\s*(\d+[,.]\d+)\s*%`,
 			`(?i)tarjetas\s+de\s+d[ée]bito.*?fiserv[^:]*:\s*(\d+[,.]\d+)\s*%`,
-			`(?i)(?:débito|debito)[:\s]+(\d+[,.]\d+)\s*%`,
-			`(?i)(\d+[,.]\d+)\s*%[^.]{0,40}(?:con\s+)?(?:tarjeta\s+de\s+)?d[ée]bito`,
 		},
-		fallbackKey: "debito", expectedMin: 0.7, expectedMax: 1.0,
+		expectedMin: 0.7, expectedMax: 1.0,
 	},
 	{
 		jsonConcept: "Crédito", jsonTerm: "8-10 días hábiles",
 		ratePatterns: []string{
+			`(?i)tarjetas\s+de\s+cr[ée]dito\s+en\s+un\s+pago\s*:\s*fiserv\s*:\s*(\d+[,.]\d+)\s*%`,
 			`(?i)tarjetas\s+de\s+cr[ée]dito\s+en\s+un\s+pago[^:]*:\s*(\d+[,.]\d+)\s*%`,
-			`(?i)(?:crédito|credito)[:\s]+(\d+[,.]\d+)\s*%`,
-			`(?i)(\d+[,.]\d+)\s*%[^.]{0,40}(?:con\s+)?(?:tarjeta\s+de\s+)?cr[ée]dito`,
 		},
-		fallbackKey: "credito", expectedMin: 1.7, expectedMax: 2.0,
+		expectedMin: 1.7, expectedMax: 2.0,
 	},
 	{
 		jsonConcept: "Clave DNI (Token)", jsonTerm: "Inmediato",
 		ratePatterns: []string{
+			`(?i)clave\s+dni\s*:\s*(\d+[,.]\d+)\s*%`,
 			`(?i)clave\s+dni\s+token[:\s]*(\d+[,.]\d+)\s*%`,
 			`(?i)clave\s+(?:dni\s+)?token[:\s]*(\d+[,.]\d+)\s*%`,
-			`(?i)(?:clave\s+)?dni\s+(?:token|inmediata)[^.]{0,50}(\d+[,.]\d+)\s*%`,
 		},
-		fallbackKey: "clave_dni", expectedMin: 0.5, expectedMax: 0.7,
+		expectedMin: 0.5, expectedMax: 0.7,
 	},
 	{
 		jsonConcept: "QR (Saldo en Cuenta)", jsonTerm: "Inmediato",
 		ratePatterns: []string{
+			`(?i)qr\s+a\s+trav[ée]s\s+de\s+dinero\s+en\s+cuenta\s*:\s*(\d+[,.]\d+)\s*%`,
 			`(?i)qr\s+a\s+trav[ée]s\s+de\s+d[ée]bito\s+en\s+cuenta[^:]*:\s*(\d+[,.]\d+)\s*%`,
-			`(?i)qr[:\s]+(\d+[,.]\d+)\s*%`,
-			`(?i)(?:qr|transferencia).*?saldo[^.]{0,50}(\d+[,.]\d+)\s*%`,
-			`(?i)saldo\s+en\s+cuenta[^.]{0,50}(\d+[,.]\d+)\s*%`,
 		},
-		fallbackKey: "qr_saldo", expectedMin: 0.7, expectedMax: 0.9,
+		expectedMin: 0.7, expectedMax: 0.9,
 	},
 }
 
@@ -91,7 +78,7 @@ func scrapeBaproFees(htmlContent string) []scrapedFee {
 	if err != nil {
 		return nil
 	}
-	text := doc.Text()
+	text := strings.NewReplacer("\u00a0", " ", "\u202f", " ", "\u2009", " ").Replace(doc.Text())
 
 	var fees []scrapedFee
 
@@ -135,7 +122,7 @@ func scrapeBaproFees(htmlContent string) []scrapedFee {
 			break
 		}
 		if !found {
-			fmt.Printf("  Could not scrape %s fee (will use fallback)\n", m.jsonConcept)
+			fmt.Printf("  ERROR: Could not scrape %s fee\n", m.jsonConcept)
 		}
 	}
 
@@ -170,11 +157,11 @@ func main() {
 	// Scrape
 	fmt.Println("3. Parsing fees from page...")
 	scraped := scrapeBaproFees(html)
-	if len(scraped) == 0 {
-		fmt.Println("   No fees scraped from page (will use verified fallback rates)")
-	} else {
-		fmt.Printf("   Scraped %d fee entries\n", len(scraped))
+	if len(scraped) != len(feeMappings) {
+		fmt.Printf("ERROR: Scraped %d of %d fees. No changes were made.\n", len(scraped), len(feeMappings))
+		os.Exit(1)
 	}
+	fmt.Printf("   Scraped %d fee entries\n", len(scraped))
 	fmt.Println()
 
 	// Update
@@ -189,25 +176,19 @@ func main() {
 
 	updated := false
 	for _, m := range feeMappings {
-		var newRate, source string
+		var newRate string
 
-		// Try scraped
 		for _, sf := range scraped {
 			if sf.paymentType == m.jsonConcept {
 				newRate = common.NormalizeDecimalSeparator(sf.fee)
-				source = "scraped"
 				fmt.Printf("  Using scraped rate for '%s': %s\n", m.jsonConcept, newRate)
 				break
 			}
 		}
-
-		// Fallback
 		if newRate == "" {
-			newRate = fallbackRates[m.fallbackKey]
-			source = "fallback"
-			fmt.Printf("  Using verified fallback for '%s': %s\n", m.jsonConcept, newRate)
+			fmt.Printf("ERROR: No scraped rate for '%s'. No changes were made.\n", m.jsonConcept)
+			os.Exit(1)
 		}
-		_ = source
 
 		fee := common.FindFee(entity.Fees, m.jsonConcept, m.jsonTerm)
 		if fee == nil {

@@ -1,9 +1,13 @@
 // Ualá Bis Fee Updater
 //
-// Scrapes Ualá Bis (mPOS) fees from their product pages and updates data.json.
-// Uses verified fallback rates for fees not published on their website.
+// Scrapes Ualá Bis fees from the live product pages and updates data.json.
+// The old mPOS store URL (mpos.ualabis.com.ar/productos/mpos/) returns HTTP 404.
+// A fee that is not on the page is a failure: this scraper does not write a
+// remembered rate and then stamp the entity as verified.
 //
-// Source: https://mpos.ualabis.com.ar/productos/mpos/
+// Sources:
+//   - https://www.ualabis.com.ar/lectores
+//   - https://www.ualabis.com.ar/link-de-pago
 package main
 
 import (
@@ -18,25 +22,48 @@ import (
 )
 
 const ualaID = "uala"
-const primaryURL = "https://mpos.ualabis.com.ar/productos/mpos/"
-const backupURL = "https://www.ualabis.com.ar/"
+
+const (
+	readersURL = "https://www.ualabis.com.ar/lectores"
+	posMiniURL = "https://www.ualabis.com.ar/pos-mini"
+	linkURL    = "https://www.ualabis.com.ar/link-de-pago"
+	// Kept so a restored legacy page can still be read. It 404s today.
+	legacyURL = "https://mpos.ualabis.com.ar/productos/mpos/"
+)
 
 type ualaMapping struct {
 	jsonConcept  string
 	jsonTerm     string
 	pageKeywords []string
-	fallbackRate string
 }
 
 var feeMappings = []ualaMapping{
-	{jsonConcept: "mPOS - Débito", jsonTerm: "En el momento", pageKeywords: []string{"débito", "debito"}, fallbackRate: "2.9% + IVA"},
-	{jsonConcept: "mPOS - Crédito", jsonTerm: "En el momento", pageKeywords: []string{"crédito", "credito"}, fallbackRate: "4.4% + IVA"},
-	{jsonConcept: "Link de Pago", jsonTerm: "En el momento", pageKeywords: []string{"link", "pago"}, fallbackRate: "4.4% + IVA"},
+	{jsonConcept: "mPOS - Débito", jsonTerm: "En el momento", pageKeywords: []string{"débito", "debito"}},
+	{jsonConcept: "mPOS - Crédito", jsonTerm: "En el momento", pageKeywords: []string{"crédito", "credito"}},
+	{jsonConcept: "Link de Pago", jsonTerm: "En el momento", pageKeywords: []string{"link", "pago"}},
 }
 
 type scrapedFee struct {
 	paymentType string
 	fee         string
+}
+
+func scrapeLinkFee(htmlContent string) string {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(htmlContent))
+	if err != nil {
+		return ""
+	}
+	text := strings.Join(strings.Fields(doc.Text()), " ")
+	patterns := []string{
+		`(?i)(\d+[,.]\d+)\s*%\s*\+\s*IVA\s+en\s+tarjetas`,
+		`(?i)link\s+de\s+pago[^%]{0,120}(\d+[,.]\d+)\s*%`,
+	}
+	for _, pat := range patterns {
+		if m := regexp.MustCompile(pat).FindStringSubmatch(text); m != nil {
+			return normalizeFeeString(m[1])
+		}
+	}
+	return ""
 }
 
 func normalizeFeeString(s string) string {
@@ -113,43 +140,71 @@ func scrapeFeesFromPage(htmlContent string) []scrapedFee {
 	return fees
 }
 
+func mergeFees(dst, src []scrapedFee) []scrapedFee {
+	for _, sf := range src {
+		found := false
+		for _, existing := range dst {
+			if existing.paymentType == sf.paymentType {
+				found = true
+				break
+			}
+		}
+		if !found {
+			dst = append(dst, sf)
+		}
+	}
+	return dst
+}
+
+func fetchFees(url string) ([]scrapedFee, error) {
+	html, err := common.FetchPage(url)
+	if err != nil {
+		return nil, err
+	}
+	return scrapeFeesFromPage(html), nil
+}
+
 func main() {
 	fmt.Println(strings.Repeat("=", 60))
 	fmt.Println("Ualá Bis Fee Update Script")
 	fmt.Println(strings.Repeat("=", 60))
 	fmt.Println()
 
-	// Fetch primary URL
-	fmt.Printf("Fetching data from: %s\n", primaryURL)
-	html, err := common.FetchPage(primaryURL)
-	if err != nil {
-		fmt.Printf("ERROR: %v\n", err)
-		os.Exit(1)
+	var scraped []scrapedFee
+	readerSource := ""
+	for _, url := range []string{readersURL, posMiniURL, legacyURL} {
+		fmt.Printf("Fetching reader fees from: %s\n", url)
+		fees, err := fetchFees(url)
+		if err != nil {
+			fmt.Printf("  ERROR: %v\n", err)
+			continue
+		}
+		scraped = mergeFees(scraped, fees)
+		if readerSource == "" && len(fees) > 0 {
+			readerSource = url
+		}
+		hasDebit, hasCredit := false, false
+		for _, sf := range scraped {
+			switch sf.paymentType {
+			case "débito":
+				hasDebit = true
+			case "crédito":
+				hasCredit = true
+			}
+		}
+		if hasDebit && hasCredit {
+			break
+		}
 	}
 
-	scraped := scrapeFeesFromPage(html)
-
-	// Try backup if few results
-	if len(scraped) < 2 {
-		fmt.Printf("\nPrimary source found %d fee(s). Trying backup: %s\n", len(scraped), backupURL)
-		if backupHTML, err := common.FetchPage(backupURL); err == nil {
-			backupFees := scrapeFeesFromPage(backupHTML)
-			for _, bf := range backupFees {
-				found := false
-				for _, sf := range scraped {
-					if sf.paymentType == bf.paymentType {
-						found = true
-						break
-					}
-				}
-				if !found {
-					scraped = append(scraped, bf)
-					fmt.Printf("  Added %s fee from backup source\n", bf.paymentType)
-				}
-			}
-		} else {
-			fmt.Printf("  Backup URL failed: %v\n", err)
-		}
+	fmt.Printf("\nFetching link de pago fees from: %s\n", linkURL)
+	if linkHTML, err := common.FetchPage(linkURL); err != nil {
+		fmt.Printf("  ERROR: %v\n", err)
+	} else if linkFee := scrapeLinkFee(linkHTML); linkFee != "" {
+		scraped = mergeFees(scraped, []scrapedFee{{paymentType: "link", fee: linkFee}})
+		fmt.Printf("  Found link de pago fee: %s%%\n", linkFee)
+	} else {
+		fmt.Println("  ERROR: link de pago page did not include a rate")
 	}
 
 	fmt.Println()
@@ -160,8 +215,7 @@ func main() {
 			fmt.Printf("  - %s: %s%%\n", f.paymentType, f.fee)
 		}
 	} else {
-		fmt.Println("INFO: No fees scraped from website (expected for Ualá)")
-		fmt.Println("      Will use verified fallback rates")
+		fmt.Println("ERROR: No fees scraped from Ualá Bis pages.")
 	}
 	fmt.Println(strings.Repeat("-", 60))
 	fmt.Println()
@@ -184,61 +238,52 @@ func main() {
 
 	updated := false
 	scrapedCount := 0
-	fallbackCount := 0
 
 	for _, m := range feeMappings {
-		var newRate, source string
+		var newRate string
 
-		// Try scraped
 		for _, sf := range scraped {
 			for _, kw := range m.pageKeywords {
 				if strings.Contains(strings.ToLower(sf.paymentType), kw) {
 					newRate = sf.fee + "% + IVA"
-					source = "scraped"
 					scrapedCount++
 					goto found
 				}
 			}
 		}
-
-		// Fallback
-		newRate = m.fallbackRate
-		source = "fallback"
-		fallbackCount++
-		if m.jsonConcept == "mPOS - Crédito" || m.jsonConcept == "Link de Pago" {
-			fmt.Printf("INFO: Using verified fallback for '%s': %s (not published on website)\n", m.jsonConcept, newRate)
-		} else {
-			fmt.Printf("WARN: Could not scrape '%s' fee. Using fallback: %s\n", m.jsonConcept, newRate)
-		}
+		fmt.Printf("ERROR: Could not scrape '%s'. No changes were made.\n", m.jsonConcept)
+		os.Exit(1)
 
 	found:
-		// Validate rate (2-6% range)
 		valRe := regexp.MustCompile(`(\d+\.?\d*)`)
 		if vm := valRe.FindStringSubmatch(newRate); vm != nil {
 			var v float64
 			fmt.Sscanf(vm[1], "%f", &v)
 			if v < 2.0 || v > 6.0 {
-				fmt.Printf("WARN: Unusual rate %.1f%% for '%s' (expected 2-6%%)\n", v, m.jsonConcept)
+				fmt.Printf("ERROR: Rate %.1f%% for '%s' is outside 2-6%%. No changes were made.\n", v, m.jsonConcept)
+				os.Exit(1)
 			}
 		}
 
 		fee := common.FindFee(entity.Fees, m.jsonConcept, m.jsonTerm)
 		if fee == nil {
-			fmt.Printf("WARN: Could not find fee in data.json for '%s' (%s)\n", m.jsonConcept, m.jsonTerm)
-			continue
+			fmt.Printf("ERROR: Could not find fee in data.json for '%s' (%s). No changes were made.\n", m.jsonConcept, m.jsonTerm)
+			os.Exit(1)
 		}
 
 		if common.UpdateFee(fee, newRate) {
 			updated = true
 		} else {
-			fmt.Printf("  '%s' (%s): '%s' (source: %s)\n", fee.Concept, fee.Term, fee.Rate, source)
+			fmt.Printf("  '%s' (%s): '%s' (source: scraped)\n", fee.Concept, fee.Term, fee.Rate)
 		}
 	}
 
-	fmt.Printf("\nSummary: %d fee(s) scraped, %d fallback(s) used\n", scrapedCount, fallbackCount)
+	fmt.Printf("\nSummary: %d fee(s) scraped\n", scrapedCount)
+	if readerSource != "" {
+		fmt.Printf("Reader source: %s\n", readerSource)
+	}
 
-	// Update feeUrl if needed
-	newFeeURL := "https://mpos.ualabis.com.ar/productos/mpos/"
+	newFeeURL := readersURL
 	urlUpdated := false
 	if entity.FeeURL != newFeeURL {
 		fmt.Printf("Updating feeUrl: '%s' -> '%s'\n", entity.FeeURL, newFeeURL)

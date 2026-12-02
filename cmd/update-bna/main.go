@@ -1,9 +1,10 @@
-// BNA Fee Updater - Fiserv Authoritative Source
+// BNA Fee Updater
 //
-// Scrapes BCRA-regulated merchant acquiring fees from Fiserv Argentina
-// (the infrastructure provider for BNA) and updates data.json.
-//
-// Source: https://aranceles.fiservargentina.com/
+// Banco Nación's acquiring rates are the BCRA caps (0.8% debit, 1.8% credit).
+// The old Fiserv tariff site (aranceles.fiservargentina.com and
+// m-aranceles.fiservargentina.com) returns HTTP 404, and fiserv.com.ar sits
+// behind a bot wall. The scraper tries those hosts first, then the BCRA note
+// that states the legal caps. It does not invent a rate when every source fails.
 package main
 
 import (
@@ -19,7 +20,12 @@ import (
 )
 
 const bnaID = "bna"
-const fiservFeeURL = "https://aranceles.fiservargentina.com/"
+
+const (
+	fiservFeeURL = "https://aranceles.fiservargentina.com/"
+	fiservAltURL = "https://m-aranceles.fiservargentina.com/"
+	bcraFeeURL   = "https://www.bcra.gob.ar/noticias/sobre-la-reduccion-de-plazos-para-la-liquidacion-de-ventas-con-tarjeta-de-credito/"
+)
 
 type scrapedFee struct {
 	paymentType string
@@ -108,6 +114,25 @@ func scrapeFiservFees(htmlContent string) []scrapedFee {
 	return fees
 }
 
+func scrapeBCRACaps(htmlContent string) []scrapedFee {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(htmlContent))
+	if err != nil {
+		return nil
+	}
+	text := strings.Join(strings.Fields(doc.Text()), " ")
+
+	var fees []scrapedFee
+	debitoRe := regexp.MustCompile(`(?i)d[ée]bito[^%]{0,40}(\d+[,.]\d+)\s*%`)
+	creditoRe := regexp.MustCompile(`(?i)cr[ée]dito[^%]{0,80}(\d+[,.]\d+)\s*%`)
+	if m := debitoRe.FindStringSubmatch(text); m != nil {
+		fees = append(fees, scrapedFee{paymentType: "Débito", fee: m[1] + "%", term: "24 horas hábiles"})
+	}
+	if m := creditoRe.FindStringSubmatch(text); m != nil {
+		fees = append(fees, scrapedFee{paymentType: "Crédito", fee: m[1] + "%", term: "8-10 días hábiles"})
+	}
+	return fees
+}
+
 func findScrapedFeeByType(fees []scrapedFee, paymentType string) string {
 	pt := strings.ToLower(paymentType)
 	for _, f := range fees {
@@ -120,7 +145,7 @@ func findScrapedFeeByType(fees []scrapedFee, paymentType string) string {
 
 func main() {
 	fmt.Println(strings.Repeat("=", 70))
-	fmt.Println("BNA Fee Updater (Fiserv Authoritative Source)")
+	fmt.Println("BNA Fee Updater")
 	fmt.Println(strings.Repeat("=", 70))
 	fmt.Println()
 
@@ -133,31 +158,56 @@ func main() {
 	}
 	fmt.Printf("   Successfully loaded %s\n\n", common.DataFile)
 
-	// Fetch Fiserv
-	fmt.Printf("2. Fetching Fiserv fees from: %s\n", fiservFeeURL)
-	html, err := common.FetchPage(fiservFeeURL)
-	if err != nil {
-		fmt.Printf("ERROR: %v\n", err)
-		os.Exit(1)
+	// Fetch a source that actually publishes both rates. The Fiserv hosts are
+	// tried first so a restored tariff page wins over the BCRA legal-cap note.
+	type source struct {
+		name string
+		url  string
+		kind string
 	}
-	fmt.Println("   Successfully fetched Fiserv page")
-	fmt.Println()
+	sources := []source{
+		{"Fiserv aranceles", fiservFeeURL, "fiserv"},
+		{"Fiserv aranceles (móvil)", fiservAltURL, "fiserv"},
+		{"BCRA tope legal", bcraFeeURL, "bcra"},
+	}
 
-	// Parse fees
-	fmt.Println("3. Parsing BCRA-regulated rates from Fiserv...")
-	scraped := scrapeFiservFees(html)
+	var scraped []scrapedFee
+	var used source
+	fmt.Println("2. Fetching a page that publishes the debit and credit caps...")
+	for _, src := range sources {
+		fmt.Printf("   Trying %s: %s\n", src.name, src.url)
+		html, fetchErr := common.FetchPage(src.url)
+		if fetchErr != nil {
+			fmt.Printf("   ERROR: %v\n", fetchErr)
+			continue
+		}
+		var parsed []scrapedFee
+		if src.kind == "bcra" {
+			parsed = scrapeBCRACaps(html)
+		} else {
+			parsed = scrapeFiservFees(html)
+		}
+		if len(parsed) < 2 {
+			fmt.Printf("   ERROR: %s did not include both Débito and Crédito rates\n", src.name)
+			continue
+		}
+		scraped = parsed
+		used = src
+		fmt.Printf("   Using %s\n", src.name)
+		break
+	}
 	if len(scraped) == 0 {
-		fmt.Println("   ERROR: Could not extract any fees from Fiserv page.")
+		fmt.Println("ERROR: Could not extract Débito and Crédito rates from any source. No changes were made.")
 		os.Exit(1)
 	}
-	fmt.Printf("   Successfully scraped %d fee entries:\n", len(scraped))
+	fmt.Printf("   Scraped %d fee entries from %s:\n", len(scraped), used.name)
 	for _, f := range scraped {
 		fmt.Printf("      - %s: %s (Settlement: %s)\n", f.paymentType, f.fee, f.term)
 	}
 	fmt.Println()
 
 	// Update data.json
-	fmt.Printf("4. Updating %s with scraped values...\n", common.DataFile)
+	fmt.Printf("3. Updating %s with scraped values...\n", common.DataFile)
 	fmt.Println(strings.Repeat("-", 70))
 
 	entity := common.FindEntityByID(data, bnaID)
@@ -176,32 +226,38 @@ func main() {
 		} else {
 			newRate = findScrapedFeeByType(scraped, m.pagePaymentType)
 			if newRate == "" {
-				fmt.Printf("  WARN: Could not find %s rate from Fiserv. Skipping.\n", m.jsonConcept)
-				continue
+				fmt.Printf("ERROR: Could not find %s rate from %s. No changes were made.\n", m.jsonConcept, used.name)
+				os.Exit(1)
 			}
 
-			// Validate range
 			valRe := regexp.MustCompile(`(\d+\.?\d*)`)
 			if vm := valRe.FindStringSubmatch(newRate); vm != nil {
 				var v float64
 				fmt.Sscanf(vm[1], "%f", &v)
-				if m.jsonConcept == "Débito" && (v < 0.5 || v > 1.1) {
-					fmt.Printf("  Warning: Débito rate %.1f%% outside expected range (0.5-1.1%%)\n", v)
-				} else if m.jsonConcept == "Crédito" && (v < 1.5 || v > 2.1) {
-					fmt.Printf("  Warning: Crédito rate %.1f%% outside expected range (1.5-2.1%%)\n", v)
+				outOfRange := (m.jsonConcept == "Débito" && (v < 0.5 || v > 1.1)) ||
+					(m.jsonConcept == "Crédito" && (v < 1.5 || v > 2.1))
+				if outOfRange {
+					fmt.Printf("ERROR: %s rate %.2f%% is outside the regulated range. No changes were made.\n", m.jsonConcept, v)
+					os.Exit(1)
 				}
 			}
 		}
 
 		fee := common.FindFee(entity.Fees, m.jsonConcept, m.jsonTerm)
 		if fee == nil {
-			fmt.Printf("  WARN: Fee entry not found for '%s' (%s) in data.json\n", m.jsonConcept, m.jsonTerm)
-			continue
+			fmt.Printf("ERROR: Fee entry not found for '%s' (%s) in data.json. No changes were made.\n", m.jsonConcept, m.jsonTerm)
+			os.Exit(1)
 		}
 
 		if common.UpdateFee(fee, newRate) {
 			updated = true
 		}
+	}
+
+	if entity.FeeURL != used.url {
+		fmt.Printf("  Updating feeUrl: '%s' -> '%s'\n", entity.FeeURL, used.url)
+		entity.FeeURL = used.url
+		updated = true
 	}
 
 	fmt.Println(strings.Repeat("-", 70))

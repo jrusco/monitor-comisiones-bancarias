@@ -13,6 +13,7 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -49,6 +50,92 @@ var feeMappings = []feeMapping{
 	{source: "qr", jsonConcept: "QR", jsonTerm: "En el momento", parseAsRange: true},
 }
 
+// unescapeJS decodes the JS string escapes Mercado Pago embeds in a
+// hydration script (\u003C, \n, \"). The fee tables are not in the DOM.
+func unescapeJS(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' || i+1 >= len(s) {
+			b.WriteByte(s[i])
+			continue
+		}
+		switch s[i+1] {
+		case 'n':
+			b.WriteByte('\n')
+			i++
+		case 'r':
+			b.WriteByte('\r')
+			i++
+		case 't':
+			b.WriteByte('\t')
+			i++
+		case '"', '\\', '/':
+			b.WriteByte(s[i+1])
+			i++
+		case 'u':
+			if i+5 < len(s) {
+				if r, err := strconv.ParseUint(s[i+2:i+6], 16, 16); err == nil {
+					b.WriteRune(rune(r))
+					i += 5
+					continue
+				}
+			}
+			b.WriteByte(s[i])
+		default:
+			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
+}
+
+// buenosAiresTable returns the fee table under the Buenos Aires heading.
+// Point uses id grupo-ba-ch-er-tu; QR uses id ba-ch-er-tu. Other provinces
+// on the same page have different rates and must not be mixed in.
+func buenosAiresTable(pageHTML string) (string, error) {
+	// The fee table is a JSON string inside a JS string, so tags and quotes
+	// are escaped more than once. Unescape until the Buenos Aires id is real
+	// HTML, and stop there so a later pass cannot rewrite the table.
+	decoded := pageHTML
+	for pass := 0; pass < 4; pass++ {
+		if strings.Contains(decoded, `id="grupo-ba-ch-er-tu"`) || strings.Contains(decoded, `id="ba-ch-er-tu"`) {
+			break
+		}
+		if !strings.Contains(decoded, `\u003`) && !strings.Contains(decoded, `\"`) {
+			break
+		}
+		next := unescapeJS(decoded)
+		if next == decoded {
+			break
+		}
+		decoded = next
+	}
+	anchors := []string{
+		`id="grupo-ba-ch-er-tu"`,
+		`id="ba-ch-er-tu"`,
+	}
+	idx := -1
+	for _, anchor := range anchors {
+		if i := strings.Index(decoded, anchor); i >= 0 {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return "", fmt.Errorf("Buenos Aires fee section not found")
+	}
+	rel := strings.Index(decoded[idx:], "<table")
+	if rel < 0 {
+		return "", fmt.Errorf("no table after the Buenos Aires heading")
+	}
+	start := idx + rel
+	relEnd := strings.Index(decoded[start:], "</table>")
+	if relEnd < 0 {
+		return "", fmt.Errorf("unterminated Buenos Aires fee table")
+	}
+	return decoded[start : start+relEnd+len("</table>")], nil
+}
+
 func scrapeFeesFromPage(htmlContent string) []scrapedFee {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(htmlContent))
 	if err != nil {
@@ -56,16 +143,20 @@ func scrapeFeesFromPage(htmlContent string) []scrapedFee {
 		return nil
 	}
 
+	var table *goquery.Selection
 	tableDiv := doc.Find("div#tabla1")
-	if tableDiv.Length() == 0 {
-		fmt.Println("WARN: Could not find the fees table (id='tabla1')")
-		return nil
-	}
-
-	table := tableDiv.Find("table")
-	if table.Length() == 0 {
-		fmt.Println("WARN: Found the table div but no table inside")
-		return nil
+	if tableDiv.Length() > 0 {
+		table = tableDiv.Find("table")
+		if table.Length() == 0 {
+			fmt.Println("WARN: Found the table div but no table inside")
+			return nil
+		}
+	} else {
+		table = doc.Find("table").First()
+		if table.Length() == 0 {
+			fmt.Println("WARN: Could not find a fees table")
+			return nil
+		}
 	}
 
 	var fees []scrapedFee
@@ -163,11 +254,24 @@ func fetchAndScrapeFees(name, url string) ([]scrapedFee, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch %s URL: %w", name, err)
 	}
-	fees := scrapeFeesFromPage(html)
-	if len(fees) == 0 {
-		fmt.Printf("WARNING: Could not extract any %s fees from the page.\n", name)
+
+	tableHTML, tableErr := buenosAiresTable(html)
+	var fees []scrapedFee
+	if tableErr == nil {
+		fees = scrapeFeesFromPage(tableHTML)
 	} else {
-		fmt.Printf("Successfully scraped %d %s fee entries\n", len(fees), name)
+		fmt.Printf("WARNING: %s: %v. Trying the legacy #tabla1 markup.\n", name, tableErr)
+		fees = scrapeFeesFromPage(html)
+	}
+	if len(fees) == 0 {
+		if tableErr != nil {
+			return nil, fmt.Errorf("could not extract any %s fees: %w", name, tableErr)
+		}
+		return nil, fmt.Errorf("could not extract any %s fees from the Buenos Aires table", name)
+	}
+	fmt.Printf("Successfully scraped %d %s fee entries\n", len(fees), name)
+	for _, f := range fees {
+		fmt.Printf("   - %s | %s | %s\n", f.paymentType, f.fee, f.term)
 	}
 	return fees, nil
 }

@@ -30,14 +30,41 @@ jobs:
           node-version: '20'
 
       - name: Run scrapers
+        id: scrapers
         run: |
+          # Each scraper writes only its own entity, and only after a successful
+          # read. A failure here must not discard the entities that did update,
+          # so this step keeps going and exits 0. The job itself fails later,
+          # after the commit, via "Fail the job if a scraper failed".
           failed=0
-          go run ./cmd/update-mercadopago || { echo "::warning::mercadopago failed"; failed=1; }
-          go run ./cmd/update-bna || { echo "::warning::bna failed"; failed=1; }
-          go run ./cmd/update-bapro || { echo "::warning::bapro failed"; failed=1; }
-          go run ./cmd/update-uala || { echo "::warning::uala failed"; failed=1; }
-          [ $failed -ne 0 ] && echo "::warning::Some scrapers failed"
-          exit 0
+          failed_names=""
+          run_scraper() {
+            name="$1"
+            shift
+            echo "::group::Scraper ${name}"
+            if "$@"; then
+              echo "${name}: ok"
+            else
+              status=$?
+              echo "::warning title=Scraper ${name}::${name} failed (exit ${status}). Its rows in data.json were left unchanged."
+              failed=1
+              failed_names="${failed_names}${name}"$'\n'
+            fi
+            echo "::endgroup::"
+          }
+          run_scraper mercadopago go run ./cmd/update-mercadopago
+          run_scraper bna go run ./cmd/update-bna
+          run_scraper bapro go run ./cmd/update-bapro
+          run_scraper uala go run ./cmd/update-uala
+          {
+            echo "failed=${failed}"
+            echo "failed_names<<EOF"
+            printf '%s' "$failed_names"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$failed" -ne 0 ]; then
+            echo "One or more scrapers failed. Successful updates stay in the workspace and are committed before the job is marked failed."
+          fi
 
       - name: Detect fee changes
         run: node scripts/detect-changes.js
@@ -90,3 +117,18 @@ jobs:
           git add data.json index.html sitemap.xml tailwind.min.css changelog.json
           git diff --staged --quiet || git commit -m "chore: update fees [automated]"
           git push
+
+      - name: Fail the job if a scraper failed
+        if: steps.scrapers.outputs.failed == '1'
+        run: |
+          echo "::error title=Fee scrapers failed::One or more scrapers failed. Updates from the scrapers that succeeded were kept; a broken source does not wipe the others."
+          {
+            echo "## Scrapers fallidos"
+            echo ""
+            echo "El job falla a propósito. Los scrapers que sí verificaron su fuente ya se commitearon. Una fuente rota no borra los datos de las demás."
+            echo ""
+            echo '```'
+            echo "${{ steps.scrapers.outputs.failed_names }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
