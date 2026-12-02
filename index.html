@@ -1157,23 +1157,34 @@
             const resultEl = document.getElementById('feeResult');
             const breakdownEl = document.getElementById('feeBreakdown');
 
-            // Validate inputs
-            if (!simulatorState.amount || !simulatorState.selectedEntity || simulatorState.selectedFeeIndex === null) {
-                resultEl.textContent = '$ 0,00';
+            const showIdleResult = (text, breakdown) => {
+                resultEl.textContent = text;
                 resultEl.classList.remove('result-updated', 'text-red-600', 'text-slate-400');
                 resultEl.classList.add('text-slate-900');
-                breakdownEl.textContent = '';
+                breakdownEl.textContent = breakdown;
+            };
+
+            // Empty amount is not a calculated fee. Prompt instead of "$ 0,00".
+            if (!simulatorState.amount) {
+                showIdleResult('—', 'Ingresá un monto para calcular');
+                return;
+            }
+
+            // Amount is set, but there is nothing to price yet.
+            if (!simulatorState.selectedEntity || simulatorState.selectedFeeIndex === null) {
+                showIdleResult('$ 0,00', '');
                 return;
             }
 
             // Get selected fee
             const fee = simulatorState.selectedEntity.fees[simulatorState.selectedFeeIndex];
 
-            // Extract numeric rate from fee.rate string (e.g., "3.25% + IVA")
-            const rateMatch = fee.rate.match(/(\d+[\.,]?\d*)/);
+            // Every percentage in the rate string. A range such as
+            // "0.80% - 6.29% + IVA (según medio)" yields two rates.
+            const rateMatches = [...fee.rate.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)];
 
             // Handle non-numeric rates (e.g., "Bonificado o Variable")
-            if (!rateMatch) {
+            if (rateMatches.length === 0) {
                 resultEl.textContent = '$ -';
                 resultEl.classList.remove('text-red-600');
                 resultEl.classList.add('text-slate-400');
@@ -1192,14 +1203,44 @@
             // Reset result styling (will be set based on totalFee amount)
             resultEl.classList.remove('text-slate-400');
 
-            const baseRate = parseFloat(rateMatch[0].replace(',', '.'));
+            const rates = rateMatches.map(match => parseFloat(match[1].replace(',', '.')));
+            const ivaFactor = simulatorState.includeIVA ? 1.21 : 1;
+            const ivaText = simulatorState.includeIVA ? ' + IVA' : '';
+            const amountText = formatCurrency(simulatorState.amount);
+            const feeForRate = (rate) => simulatorState.amount * (rate / 100) * ivaFactor;
 
-            // Calculate base fee
-            let totalFee = simulatorState.amount * (baseRate / 100);
+            let totalFee;
+            if (rates.length >= 2) {
+                const minRate = Math.min(...rates);
+                const maxRate = Math.max(...rates);
+                const minFee = feeForRate(minRate);
+                const maxFee = feeForRate(maxRate);
+                totalFee = maxFee;
+                // Non-breaking spaces keep "$ 968,00" intact inside the 320px panel.
+                const money = (amount) => `$\u00A0${formatCurrency(amount)}`;
+                resultEl.textContent = `${money(minFee)} – ${money(maxFee)}`;
+                const medioNote = /según\s+medio/i.test(fee.rate) ? ' (según medio de pago)' : '';
+                breakdownEl.textContent = `${minRate} % – ${maxRate} %${ivaText} sobre $${amountText}${medioNote}`;
+            } else {
+                const baseRate = rates[0];
+                totalFee = feeForRate(baseRate);
+                resultEl.textContent = `$ ${formatCurrency(totalFee)}`;
 
-            // Apply IVA if enabled
-            if (simulatorState.includeIVA) {
-                totalFee = totalFee * 1.21;
+                // A single percentage that still mentions a range keeps the old hint.
+                if (fee.rate.includes('-')) {
+                    // Fix #3c: Replace innerHTML with safe DOM manipulation
+                    while (breakdownEl.firstChild) {
+                        breakdownEl.removeChild(breakdownEl.firstChild);
+                    }
+                    breakdownEl.appendChild(document.createTextNode(`${baseRate}%${ivaText} sobre $${amountText}`));
+                    breakdownEl.appendChild(document.createElement('br'));
+                    const infoSpan = document.createElement('span');
+                    infoSpan.className = 'text-blue-600';
+                    infoSpan.textContent = `ℹ️ Tasa desde ${baseRate}% (puede variar)`;
+                    breakdownEl.appendChild(infoSpan);
+                } else {
+                    breakdownEl.textContent = `${baseRate}%${ivaText} sobre $${amountText}`;
+                }
             }
 
             // Apply color based on fee amount
@@ -1210,9 +1251,6 @@
                 resultEl.classList.remove('text-red-600');
                 resultEl.classList.add('text-slate-900');
             }
-
-            // Display result with Argentine formatting
-            resultEl.textContent = `$ ${formatCurrency(totalFee)}`;
 
             // Trigger update animation
             resultEl.classList.remove('result-updated');
@@ -1226,25 +1264,6 @@
                     simulatorState.amount
                 );
             }, 800);
-
-            // Show breakdown with warning for ranges
-            const ivaText = simulatorState.includeIVA ? ' + IVA' : '';
-            const amountText = formatCurrency(simulatorState.amount);
-
-            if (fee.rate.includes('-')) {
-                // Fix #3c: Replace innerHTML with safe DOM manipulation
-                while (breakdownEl.firstChild) {
-                    breakdownEl.removeChild(breakdownEl.firstChild);
-                }
-                breakdownEl.appendChild(document.createTextNode(`${baseRate}%${ivaText} sobre $${amountText}`));
-                breakdownEl.appendChild(document.createElement('br'));
-                const infoSpan = document.createElement('span');
-                infoSpan.className = 'text-blue-600';
-                infoSpan.textContent = `ℹ️ Tasa desde ${baseRate}% (puede variar)`;
-                breakdownEl.appendChild(infoSpan);
-            } else {
-                breakdownEl.textContent = `${baseRate}%${ivaText} sobre $${amountText}`;
-            }
         }
 
         // --- Core Functions ---
