@@ -528,15 +528,15 @@
         <!-- Hero Section -->
         <section id="heroSection" class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-8 shadow-lg text-white animate-entrance" style="animation-delay: 0.05s; opacity: 0;">
             <h1 class="text-2xl md:text-3xl font-bold mb-2 text-center">Compará comisiones de cobrar a tus clientes con tarjeta</h1>
-            <p class="text-blue-100 mb-6 max-w-2xl text-center mx-auto">Y encontrá la opción más conveniente para tu negocio</p>
+            <p class="text-white mb-6 max-w-2xl text-center mx-auto">Y encontrá la opción más conveniente para tu negocio</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
-                <div class="bg-white/15 backdrop-blur-xs rounded-lg p-4 border border-white/20">
-                    <p class="text-blue-100 text-sm font-medium mb-1">Menor comisión Débito</p>
-                    <p id="heroMinDebit" class="text-2xl font-bold">0.8% <span class="text-sm font-normal text-blue-200">(Banco Nación)</span></p>
+                <div class="bg-black/25 backdrop-blur-xs rounded-lg p-4 border border-white/20">
+                    <p class="text-white text-sm font-medium mb-1">Menor comisión Débito</p>
+                    <p id="heroMinDebit" class="text-2xl font-bold">0.8% <span class="text-sm font-normal text-white">(Banco Nación)</span></p>
                 </div>
-                <div class="bg-white/15 backdrop-blur-xs rounded-lg p-4 border border-white/20">
-                    <p class="text-blue-100 text-sm font-medium mb-1">Menor comisión Crédito</p>
-                    <p id="heroMinCredit" class="text-2xl font-bold">1.8% <span class="text-sm font-normal text-blue-200">(Banco Nación)</span></p>
+                <div class="bg-black/25 backdrop-blur-xs rounded-lg p-4 border border-white/20">
+                    <p class="text-white text-sm font-medium mb-1">Menor comisión Crédito</p>
+                    <p id="heroMinCredit" class="text-2xl font-bold">1.8% <span class="text-sm font-normal text-white">(Banco Nación)</span></p>
                 </div>
             </div>
         </section>
@@ -550,7 +550,7 @@
              full-width responsive was expanding this unit into a viewport square. -->
         <div id="ad-hero" class="ad-container bg-white rounded-xl shadow-xs border border-slate-100 p-2 text-center overflow-hidden"
              role="complementary" aria-label="Publicidad">
-            <p class="ad-label text-xs text-slate-400 mb-1 uppercase tracking-wider">Publicidad</p>
+            <p class="ad-label text-xs text-slate-600 mb-1 uppercase tracking-wider">Publicidad</p>
             <style>
                 .adslot_hero { display: block; width: 100%; height: 50px; }
                 @media (min-width: 500px) { .adslot_hero { height: 60px; } }
@@ -583,7 +583,7 @@
                     </thead>
                     <tbody></tbody>
                 </table>
-                <p id="chartPlaceholder" class="text-center text-sm text-slate-400 py-12">
+                <p id="chartPlaceholder" class="text-center text-sm text-slate-600 py-12">
                     Cargando grafico comparativo...
                 </p>
             </div>
@@ -787,7 +787,7 @@
         <div id="ad-pre-footer"
              class="ad-container bg-white rounded-xl shadow-xs border border-slate-100 p-2 text-center overflow-hidden"
              role="complementary" aria-label="Publicidad">
-            <p class="text-xs text-slate-400 mb-1 uppercase tracking-wider">Publicidad</p>
+            <p class="text-xs text-slate-600 mb-1 uppercase tracking-wider">Publicidad</p>
             <ins class="adsbygoogle"
                  style="display:block"
                  data-ad-client="ca-pub-9911542239640489"
@@ -985,7 +985,7 @@
 
             <!-- Bottom bar -->
             <div class="border-t border-slate-800 pt-6">
-                <p class="text-xs text-slate-500">
+                <p class="text-xs text-slate-400">
                     Licencia Apache 2.0 &nbsp;·&nbsp;
                     Herramienta independiente sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.
                 </p>
@@ -1500,9 +1500,9 @@
                                     aria-controls="detailSection"
                                     class="entity-card card-hover animate-entrance opacity-0 w-full bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-4 transition-all group text-left relative"
                                     style="--entity-color: ${getColorHex(entity.color)}">
-                                ${hasLowestFee(entity) ? '<span class="absolute -top-2 -right-2 bg-emerald-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-xs">Menor costo</span>' : ''}
+                                ${hasLowestFee(entity) ? '<span class="absolute -top-2 -right-2 bg-emerald-700 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-xs">Menor costo</span>' : ''}
                                 <div class="w-10 h-10 rounded-full ${entity.color} flex items-center justify-center shadow-md group-hover:scale-110 transition-transform flex-shrink-0 overflow-hidden">
-                                    ${entity.logoUrl ? `<img src="${entity.logoUrl}" alt="${entity.name}" class="w-full h-full object-contain">` : `<span class="text-white font-bold text-sm">${entity.logo}</span>`}
+                                    ${entity.logoUrl ? `<img src="${entity.logoUrl}" alt="${entity.name}" class="w-full h-full object-contain">` : `<span class="${entity.color === 'bg-mercadopago-primary' ? 'text-mercadopago-dark' : 'text-white'} font-bold text-sm">${entity.logo}</span>`}
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <h4 class="font-bold text-slate-800 text-sm leading-tight">${entity.name}</h4>
@@ -1561,14 +1561,14 @@
                 const entityList = minDebit.entities.length > 1
                     ? minDebit.entities.map(e => e.logo).join(' / ')
                     : minDebit.entities[0].name;
-                debitEl.innerHTML = `${minDebit.rate}% <span class="text-base font-normal text-blue-100">- ${entityList}</span>`;
+                debitEl.innerHTML = `${minDebit.rate}% <span class="text-base font-normal text-white">- ${entityList}</span>`;
             }
 
             if (minCredit.rate !== Infinity) {
                 const entityList = minCredit.entities.length > 1
                     ? minCredit.entities.map(e => e.logo).join(' / ')
                     : minCredit.entities[0].name;
-                creditEl.innerHTML = `${minCredit.rate}% <span class="text-base font-normal text-blue-100">- ${entityList}</span>`;
+                creditEl.innerHTML = `${minCredit.rate}% <span class="text-base font-normal text-white">- ${entityList}</span>`;
             }
 
             // Store for use in entity cards
