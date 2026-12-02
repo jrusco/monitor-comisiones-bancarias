@@ -99,11 +99,11 @@ let html = fs.readFileSync(htmlPath, 'utf8');
 // Update hero metrics
 html = html.replace(
     /(<p id="heroMinDebit"[^>]*>).*?(<\/p>)/,
-    `$1${metrics.debit} <span class="text-sm font-normal text-blue-200">(${metrics.debitEntity})</span>$2`
+    `$1${metrics.debit} <span class="text-sm font-normal text-white">(${metrics.debitEntity})</span>$2`
 );
 html = html.replace(
     /(<p id="heroMinCredit"[^>]*>).*?(<\/p>)/,
-    `$1${metrics.credit} <span class="text-sm font-normal text-blue-200">(${metrics.creditEntity})</span>$2`
+    `$1${metrics.credit} <span class="text-sm font-normal text-white">(${metrics.creditEntity})</span>$2`
 );
 
 console.log('✓ Updated hero metrics');
