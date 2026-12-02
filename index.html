@@ -1015,12 +1015,8 @@
             document.getElementById('ivaToggle').addEventListener('change', handleIVAToggle);
             document.getElementById('simulatorHeader').addEventListener('click', toggleSimulatorCollapse);
 
-            // Fix #5c: Add resize handler to remove scroll lock on desktop
-            window.addEventListener('resize', () => {
-                if (window.innerWidth > 768) {
-                    document.body.classList.remove('simulator-expanded');
-                }
-            });
+            window.addEventListener('resize', syncFooterClearance);
+            document.fonts?.ready?.then(syncFooterClearance);
 
             // Set initial IVA state
             simulatorState.includeIVA = document.getElementById('ivaToggle').checked;
@@ -1044,8 +1040,32 @@
                 entitySelector.dispatchEvent(new Event('change'));
             }
 
-            // Fix #5c: Ensure scroll lock is removed on init
-            document.body.classList.remove('simulator-expanded');
+            syncFooterClearance();
+        }
+
+        // Keep footer text clear of the fixed simulator, collapsed or expanded.
+        // A hidden simulator leaves the footer's own padding in place.
+        function syncFooterClearance() {
+            const sim = document.getElementById('feeSimulator');
+            const footer = document.querySelector('footer');
+            if (!footer) return;
+            const hidden = !sim || sim.hidden || getComputedStyle(sim).display === 'none';
+            if (hidden) {
+                // py-12 only — no clearance, and no gap added above the footer.
+                footer.style.paddingBottom = '3rem';
+                return;
+            }
+            const height = sim.getBoundingClientRect().height;
+            const bottom = parseFloat(getComputedStyle(sim).bottom) || 0;
+            let safe = 0;
+            if (window.innerWidth <= 768) {
+                const probe = document.createElement('div');
+                probe.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);pointer-events:none;';
+                document.body.appendChild(probe);
+                safe = probe.offsetHeight;
+                probe.remove();
+            }
+            footer.style.paddingBottom = Math.ceil(height + bottom + safe + 8) + 'px';
         }
 
         function handleAmountChange(e) {
@@ -1158,19 +1178,10 @@
         function toggleSimulatorCollapse() {
             const simulator = document.getElementById('feeSimulator');
             const icon = document.getElementById('toggleIcon');
-            const isCollapsed = simulator.classList.contains('collapsed');
 
             simulator.classList.toggle('collapsed');
             icon.textContent = simulator.classList.contains('collapsed') ? '+' : '−';
-
-            // Fix #5b: Toggle body scroll lock for mobile (browser-compatible)
-            if (window.innerWidth <= 768) {
-                if (isCollapsed) {
-                    document.body.classList.add('simulator-expanded');
-                } else {
-                    document.body.classList.remove('simulator-expanded');
-                }
-            }
+            syncFooterClearance();
         }
 
         function recalculateFee() {

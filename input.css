@@ -205,9 +205,18 @@ h1, h2, .hero-title {
     }
 }
 
-/* Fix #5a: Browser-compatible scroll lock (replaces :has() selector) */
-body.simulator-expanded {
-    overflow: hidden;
+/* #36: reserve space under the footer text so the fixed simulator
+   (54px bar, 24px off the bottom on desktop, flush on phones) never
+   covers it. Expanded height is applied in syncFooterClearance.
+   Pages without the simulator keep the footer's own py-12. */
+body:has(#feeSimulator) footer {
+    padding-bottom: calc(54px + 24px + 8px);
+}
+
+@media (max-width: 768px) {
+    body:has(#feeSimulator) footer {
+        padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px) + 8px);
+    }
 }
 
 /* Smooth height transitions for collapse/expand */
