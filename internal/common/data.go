@@ -27,6 +27,7 @@ type Entity struct {
 	Color       string `json:"color"`
 	TextColor   string `json:"textColor"`
 	Logo        string `json:"logo"`
+	LogoURL     string `json:"logoUrl,omitempty"`
 	FeeURL      string `json:"feeUrl"`
 	APIURL      string `json:"apiUrl"`
 	APIDocs     string `json:"apiDocs,omitempty"`
