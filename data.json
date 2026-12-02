@@ -39,7 +39,7 @@
         "feeUrl": "https://www.bancoprovincia.com.ar/web/adhesion_comercios",
         "apiUrl": "N/A - Integración vía Procesadores",
         "hasApi": false,
-        "lastUpdated": "2026-11-29T11:13:04Z",
+        "lastUpdated": "2026-12-02T22:13:10Z",
         "fees": [
             {
                 "concept": "Débito",
@@ -75,12 +75,12 @@
         "apiUrl": "https://api.mercadopago.com/v1/payment_methods",
         "apiDocs": "https://www.mercadopago.com.ar/developers/es/docs/your-integrations",
         "hasApi": true,
-        "lastUpdated": "2026-02-14T12:00:00Z",
+        "lastUpdated": "2026-12-02T22:13:08Z",
         "fees": [
             {
                 "concept": "Point - Débito",
                 "term": "En el momento",
-                "rate": "3.25% + IVA"
+                "rate": "3.14% + IVA"
             },
             {
                 "concept": "Point - Crédito",
@@ -90,7 +90,7 @@
             {
                 "concept": "Point - Crédito",
                 "term": "10 días",
-                "rate": "4.39% + IVA"
+                "rate": "4.40% + IVA"
             },
             {
                 "concept": "QR",
@@ -111,7 +111,7 @@
         "apiUrl": "https://api.uala.com.ar/merchant/v1/fees (Requiere Auth)",
         "apiDocs": "https://desarrolladores.uala.com.ar/",
         "hasApi": true,
-        "lastUpdated": "2026-02-14T12:00:00Z",
+        "lastUpdated": "2026-12-02T22:13:11Z",
         "fees": [
             {
                 "concept": "mPOS - Débito",
@@ -121,12 +121,12 @@
             {
                 "concept": "mPOS - Crédito",
                 "term": "En el momento",
-                "rate": "4.4% + IVA"
+                "rate": "4.9% + IVA"
             },
             {
                 "concept": "Link de Pago",
                 "term": "En el momento",
-                "rate": "4.4% + IVA"
+                "rate": "4.9% + IVA"
             }
         ]
     }

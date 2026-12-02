@@ -720,5 +720,43 @@
         "to": "10 días"
       }
     ]
+  },
+  {
+    "date": "2026-12-02T22:13:11.197Z",
+    "entity": "mercadopago",
+    "entityName": "Mercado Pago",
+    "changes": [
+      {
+        "concept": "Point - Débito",
+        "field": "rate",
+        "from": "3.25% + IVA",
+        "to": "3.14% + IVA"
+      },
+      {
+        "concept": "Point - Crédito",
+        "field": "rate",
+        "from": "4.39% + IVA",
+        "to": "4.40% + IVA"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-02T22:13:11.197Z",
+    "entity": "uala",
+    "entityName": "Ualá (Bis)",
+    "changes": [
+      {
+        "concept": "mPOS - Crédito",
+        "field": "rate",
+        "from": "4.4% + IVA",
+        "to": "4.9% + IVA"
+      },
+      {
+        "concept": "Link de Pago",
+        "field": "rate",
+        "from": "4.4% + IVA",
+        "to": "4.9% + IVA"
+      }
+    ]
   }
 ]
