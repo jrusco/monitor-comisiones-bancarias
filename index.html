@@ -473,7 +473,7 @@
     </nav>
 
     <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         <!-- Hero Section -->
         <section id="heroSection" class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-8 shadow-lg text-white animate-entrance" style="animation-delay: 0.05s; opacity: 0;">
@@ -491,16 +491,24 @@
             </div>
         </section>
 
-        <!-- Ad: Between Hero and Chart -->
-        <div class="ad-container bg-white rounded-xl shadow-xs border border-slate-100 p-2 text-center overflow-hidden"
+        <!-- Ad: between the hero and the chart on desktop.
+             Phones reorder this below the chart (input.css) so the comparison
+             stays in the first screen. The size rules are the approved
+             exact-size responsive snippet (AdSense Help, "How to modify your
+             responsive ad code"): a short banner on phones, 728×90 from 800px.
+             data-ad-format and data-full-width-responsive are omitted on purpose;
+             full-width responsive was expanding this unit into a viewport square. -->
+        <div id="ad-hero" class="ad-container bg-white rounded-xl shadow-xs border border-slate-100 p-2 text-center overflow-hidden"
              role="complementary" aria-label="Publicidad">
-            <p class="text-xs text-slate-400 mb-1 uppercase tracking-wider">Publicidad</p>
-            <ins class="adsbygoogle"
-                 style="display:block"
+            <p class="ad-label text-xs text-slate-400 mb-1 uppercase tracking-wider">Publicidad</p>
+            <style>
+                .adslot_hero { display: block; width: 100%; height: 50px; }
+                @media (min-width: 500px) { .adslot_hero { height: 60px; } }
+                @media (min-width: 800px) { .adslot_hero { width: 728px; max-width: 100%; height: 90px; margin-inline: auto; } }
+            </style>
+            <ins class="adsbygoogle adslot_hero"
                  data-ad-client="ca-pub-9911542239640489"
-                 data-ad-slot="2024019641"
-                 data-ad-format="horizontal"
-                 data-full-width-responsive="true"></ins>
+                 data-ad-slot="2024019641"></ins>
             <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
         </div>
 
@@ -542,11 +550,23 @@
                         class="text-white/70 hover:text-white transition-colors text-2xl font-bold">&times;</button>
                 </div>
 
-                <div class="p-6 space-y-6">
-                    <!-- Fee Table (Primary Focus) -->
+                <div class="detail-body p-6 space-y-6">
+                    <!-- Fee list (Primary Focus).
+                         Phones get a stacked list so the rate is never clipped.
+                         From 640px up the original table is unchanged. -->
                     <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
                         <div class="overflow-x-auto custom-scroll">
-                            <table class="w-full text-sm text-left">
+                            <div class="detail-fee-cards text-sm">
+                                <div class="px-3 py-3 bg-slate-100 text-slate-600 font-semibold border-b border-slate-200 flex flex-wrap gap-2">
+                                    <span>Tipo de pago</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>Cuándo cobrás</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>Comisión</span>
+                                </div>
+                                <div id="detailFeeCards" class="divide-y divide-slate-100"></div>
+                            </div>
+                            <table class="detail-fee-table w-full text-sm text-left">
                                 <thead class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
                                     <tr>
                                         <th class="px-4 py-3">Tipo de pago</th>
@@ -995,12 +1015,8 @@
             document.getElementById('ivaToggle').addEventListener('change', handleIVAToggle);
             document.getElementById('simulatorHeader').addEventListener('click', toggleSimulatorCollapse);
 
-            // Fix #5c: Add resize handler to remove scroll lock on desktop
-            window.addEventListener('resize', () => {
-                if (window.innerWidth > 768) {
-                    document.body.classList.remove('simulator-expanded');
-                }
-            });
+            window.addEventListener('resize', syncFooterClearance);
+            document.fonts?.ready?.then(syncFooterClearance);
 
             // Set initial IVA state
             simulatorState.includeIVA = document.getElementById('ivaToggle').checked;
@@ -1024,8 +1040,32 @@
                 entitySelector.dispatchEvent(new Event('change'));
             }
 
-            // Fix #5c: Ensure scroll lock is removed on init
-            document.body.classList.remove('simulator-expanded');
+            syncFooterClearance();
+        }
+
+        // Keep footer text clear of the fixed simulator, collapsed or expanded.
+        // A hidden simulator leaves the footer's own padding in place.
+        function syncFooterClearance() {
+            const sim = document.getElementById('feeSimulator');
+            const footer = document.querySelector('footer');
+            if (!footer) return;
+            const hidden = !sim || sim.hidden || getComputedStyle(sim).display === 'none';
+            if (hidden) {
+                // py-12 only — no clearance, and no gap added above the footer.
+                footer.style.paddingBottom = '3rem';
+                return;
+            }
+            const height = sim.getBoundingClientRect().height;
+            const bottom = parseFloat(getComputedStyle(sim).bottom) || 0;
+            let safe = 0;
+            if (window.innerWidth <= 768) {
+                const probe = document.createElement('div');
+                probe.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);pointer-events:none;';
+                document.body.appendChild(probe);
+                safe = probe.offsetHeight;
+                probe.remove();
+            }
+            footer.style.paddingBottom = Math.ceil(height + bottom + safe + 8) + 'px';
         }
 
         function handleAmountChange(e) {
@@ -1138,19 +1178,10 @@
         function toggleSimulatorCollapse() {
             const simulator = document.getElementById('feeSimulator');
             const icon = document.getElementById('toggleIcon');
-            const isCollapsed = simulator.classList.contains('collapsed');
 
             simulator.classList.toggle('collapsed');
             icon.textContent = simulator.classList.contains('collapsed') ? '+' : '−';
-
-            // Fix #5b: Toggle body scroll lock for mobile (browser-compatible)
-            if (window.innerWidth <= 768) {
-                if (isCollapsed) {
-                    document.body.classList.add('simulator-expanded');
-                } else {
-                    document.body.classList.remove('simulator-expanded');
-                }
-            }
+            syncFooterClearance();
         }
 
         function recalculateFee() {
@@ -1448,15 +1479,26 @@
                 apiSection.style.display = 'none';
             }
 
-            // Update Table
-            const tableBody = document.getElementById('detailTableBody');
-            tableBody.innerHTML = entity.fees.map(fee => `
+            // Update fee table (sm+) and the stacked phone list.
+            const feeRow = (fee) => `
                 <tr class="hover:bg-slate-50 transition-colors">
                     <td class="px-4 py-3 font-medium text-slate-700">${fee.concept}</td>
                     <td class="px-4 py-3 text-slate-500">${fee.term}</td>
                     <td class="px-4 py-3 text-right font-mono text-slate-800 font-bold">${fee.rate}</td>
                 </tr>
-            `).join('');
+            `;
+            const feeCard = (fee) => `
+                <div class="px-3 py-3">
+                    <p class="font-medium text-slate-700">${fee.concept}</p>
+                    <p class="text-slate-500">${fee.term}</p>
+                    <p class="mt-1 fee-rate">
+                        <span class="font-semibold text-slate-500">Comisión</span>
+                        <span class="font-bold text-slate-800">${fee.rate}</span>
+                    </p>
+                </div>
+            `;
+            document.getElementById('detailTableBody').innerHTML = entity.fees.map(feeRow).join('');
+            document.getElementById('detailFeeCards').innerHTML = entity.fees.map(feeCard).join('');
 
             // Show Section
             const section = document.getElementById('detailSection');
