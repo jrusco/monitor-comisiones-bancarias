@@ -542,11 +542,23 @@
                         class="text-white/70 hover:text-white transition-colors text-2xl font-bold">&times;</button>
                 </div>
 
-                <div class="p-6 space-y-6">
-                    <!-- Fee Table (Primary Focus) -->
+                <div class="detail-body p-6 space-y-6">
+                    <!-- Fee list (Primary Focus).
+                         Phones get a stacked list so the rate is never clipped.
+                         From 640px up the original table is unchanged. -->
                     <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
                         <div class="overflow-x-auto custom-scroll">
-                            <table class="w-full text-sm text-left">
+                            <div class="detail-fee-cards text-sm">
+                                <div class="px-3 py-3 bg-slate-100 text-slate-600 font-semibold border-b border-slate-200 flex flex-wrap gap-2">
+                                    <span>Tipo de pago</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>Cuándo cobrás</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>Comisión</span>
+                                </div>
+                                <div id="detailFeeCards" class="divide-y divide-slate-100"></div>
+                            </div>
+                            <table class="detail-fee-table w-full text-sm text-left">
                                 <thead class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
                                     <tr>
                                         <th class="px-4 py-3">Tipo de pago</th>
@@ -1448,15 +1460,26 @@
                 apiSection.style.display = 'none';
             }
 
-            // Update Table
-            const tableBody = document.getElementById('detailTableBody');
-            tableBody.innerHTML = entity.fees.map(fee => `
+            // Update fee table (sm+) and the stacked phone list.
+            const feeRow = (fee) => `
                 <tr class="hover:bg-slate-50 transition-colors">
                     <td class="px-4 py-3 font-medium text-slate-700">${fee.concept}</td>
                     <td class="px-4 py-3 text-slate-500">${fee.term}</td>
                     <td class="px-4 py-3 text-right font-mono text-slate-800 font-bold">${fee.rate}</td>
                 </tr>
-            `).join('');
+            `;
+            const feeCard = (fee) => `
+                <div class="px-3 py-3">
+                    <p class="font-medium text-slate-700">${fee.concept}</p>
+                    <p class="text-slate-500">${fee.term}</p>
+                    <p class="mt-1 fee-rate">
+                        <span class="font-semibold text-slate-500">Comisión</span>
+                        <span class="font-bold text-slate-800">${fee.rate}</span>
+                    </p>
+                </div>
+            `;
+            document.getElementById('detailTableBody').innerHTML = entity.fees.map(feeRow).join('');
+            document.getElementById('detailFeeCards').innerHTML = entity.fees.map(feeCard).join('');
 
             // Show Section
             const section = document.getElementById('detailSection');

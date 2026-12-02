@@ -46,6 +46,21 @@ h1, h2, .hero-title {
     }
 }
 
+/* #30: phones show each fee as a stack so "Comisión" and the rate
+   stay on screen. The table itself is unchanged from the sm breakpoint up. */
+.detail-fee-cards { display: block; }
+.detail-fee-table { display: none; }
+.detail-fee-cards .fee-rate { overflow-wrap: anywhere; }
+
+@media (min-width: 640px) {
+    .detail-fee-cards { display: none; }
+    .detail-fee-table { display: table; width: 100%; }
+}
+
+@media (max-width: 639px) {
+    #detailSection .detail-body { padding: 1rem; }
+}
+
 /* Custom scrollbar for data tables */
 .custom-scroll::-webkit-scrollbar {
     width: 6px;
