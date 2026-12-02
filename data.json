@@ -7,7 +7,6 @@
         "textColor": "text-bna-primary",
         "logo": "BNA",
         "logoUrl": "assets/logos/bna.svg",
-        "feeUrl": "https://www.bcra.gob.ar/noticias/sobre-la-reduccion-de-plazos-para-la-liquidacion-de-ventas-con-tarjeta-de-credito/",
         "apiUrl": "N/A - Integración vía Procesadores (Fiserv/Payway)",
         "hasApi": false,
         "lastUpdated": "2026-02-14T12:00:00Z",

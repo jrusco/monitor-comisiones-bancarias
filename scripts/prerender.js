@@ -82,7 +82,7 @@ const noscriptTable = `<noscript>
                     </tbody>
                 </table>
                 <div style="padding: 0.75rem; background: #fef3c7; border-top: 1px solid #fde68a; font-size: 0.75rem; color: #92400e;">
-                    Las tasas no incluyen IVA ni retenciones. Verificá en la <a href="${entity.feeUrl}" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.
+                    Las tasas no incluyen IVA ni retenciones.${entity.feeUrl ? ` Verificá en la <a href="${entity.feeUrl}" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.` : ' No hay una página pública vigente para verificarlas.'}
                 </div>
             </div>
             `).join('')}
