@@ -39,7 +39,7 @@
         "feeUrl": "https://www.bancoprovincia.com.ar/web/adhesion_comercios",
         "apiUrl": "N/A - Integración vía Procesadores",
         "hasApi": false,
-        "lastUpdated": "2026-12-02T22:13:10Z",
+        "lastUpdated": "2026-12-06T11:08:12Z",
         "fees": [
             {
                 "concept": "Débito",
@@ -75,7 +75,7 @@
         "apiUrl": "https://api.mercadopago.com/v1/payment_methods",
         "apiDocs": "https://www.mercadopago.com.ar/developers/es/docs/your-integrations",
         "hasApi": true,
-        "lastUpdated": "2026-12-02T22:13:08Z",
+        "lastUpdated": "2026-12-06T11:08:10Z",
         "fees": [
             {
                 "concept": "Point - Débito",
@@ -111,7 +111,7 @@
         "apiUrl": "https://api.uala.com.ar/merchant/v1/fees (Requiere Auth)",
         "apiDocs": "https://desarrolladores.uala.com.ar/",
         "hasApi": true,
-        "lastUpdated": "2026-12-02T22:13:11Z",
+        "lastUpdated": "2026-12-06T11:08:13Z",
         "fees": [
             {
                 "concept": "mPOS - Débito",
