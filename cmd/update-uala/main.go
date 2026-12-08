@@ -43,6 +43,30 @@ var feeMappings = []ualaMapping{
 	{jsonConcept: "Link de Pago", jsonTerm: "En el momento", pageKeywords: []string{"link", "pago"}},
 }
 
+var debitRatePatterns = []string{
+	`(\d+[,.]\d+)\s*%[^.]{0,50}(?:con\s+)?(?:tarjeta\s+de\s+)?d[ée]bito`,
+	`(?i)d[ée]bito\s*:?\s*(\d+[,.]\d+)\s*%`,
+	`(?i)["']?d[ée]bito["']?\s*:\s*["']?(\d+[,.]\d+)\s*%?["']?`,
+}
+
+var creditRatePatterns = []string{
+	`(\d+[,.]\d+)\s*%[^.]{0,50}(?:con\s+)?(?:tarjeta\s+de\s+)?cr[ée]dito`,
+	`(?i)cr[ée]dito\s*:?\s*(\d+[,.]\d+)\s*%`,
+	`(?i)cr[ée]dito\s+(?:en\s+(?:1|un)\s+pago|en\s+el\s+momento)[^.]{0,30}(\d+[,.]\d+)\s*%`,
+	`(?i)["']?cr[ée]dito["']?\s*:\s*["']?(\d+[,.]\d+)\s*%?["']?`,
+}
+
+var linkRatePatterns = []string{
+	`(?i)link\s+de\s+pago[^.]{0,30}(\d+[,.]\d+)\s*%`,
+	`(?i)(?:pago\s+online|e-commerce|ecommerce)[^.]{0,30}(\d+[,.]\d+)\s*%`,
+	`(?i)["']?link[_\s]?(?:de[_\s])?pago["']?\s*:\s*["']?(\d+[,.]\d+)\s*%?["']?`,
+}
+
+var linkPagePatterns = []string{
+	`(?i)(\d+[,.]\d+)\s*%\s*\+\s*IVA\s+en\s+tarjetas`,
+	`(?i)link\s+de\s+pago[^%]{0,120}(\d+[,.]\d+)\s*%`,
+}
+
 type scrapedFee struct {
 	paymentType string
 	fee         string
@@ -54,10 +78,7 @@ func scrapeLinkFee(htmlContent string) string {
 		return ""
 	}
 	text := strings.Join(strings.Fields(doc.Text()), " ")
-	patterns := []string{
-		`(?i)(\d+[,.]\d+)\s*%\s*\+\s*IVA\s+en\s+tarjetas`,
-		`(?i)link\s+de\s+pago[^%]{0,120}(\d+[,.]\d+)\s*%`,
-	}
+	patterns := linkPagePatterns
 	for _, pat := range patterns {
 		if m := regexp.MustCompile(pat).FindStringSubmatch(text); m != nil {
 			return normalizeFeeString(m[1])
@@ -88,12 +109,7 @@ func scrapeFeesFromPage(htmlContent string) []scrapedFee {
 
 	var fees []scrapedFee
 
-	// Débito patterns
-	debitPatterns := []string{
-		`(\d+[,.]\d+)\s*%[^.]{0,50}(?:con\s+)?(?:tarjeta\s+de\s+)?d[ée]bito`,
-		`(?i)d[ée]bito\s*:?\s*(\d+[,.]\d+)\s*%`,
-		`(?i)["']?d[ée]bito["']?\s*:\s*["']?(\d+[,.]\d+)\s*%?["']?`,
-	}
+	debitPatterns := debitRatePatterns
 	for i, pat := range debitPatterns {
 		re := regexp.MustCompile("(?i)" + pat)
 		if m := re.FindStringSubmatch(searchable); m != nil {
@@ -104,13 +120,7 @@ func scrapeFeesFromPage(htmlContent string) []scrapedFee {
 		}
 	}
 
-	// Crédito patterns (RE2 compatible - no negative lookahead)
-	creditPatterns := []string{
-		`(\d+[,.]\d+)\s*%[^.]{0,50}(?:con\s+)?(?:tarjeta\s+de\s+)?cr[ée]dito`,
-		`(?i)cr[ée]dito\s*:?\s*(\d+[,.]\d+)\s*%`,
-		`(?i)cr[ée]dito\s+(?:en\s+(?:1|un)\s+pago|en\s+el\s+momento)[^.]{0,30}(\d+[,.]\d+)\s*%`,
-		`(?i)["']?cr[ée]dito["']?\s*:\s*["']?(\d+[,.]\d+)\s*%?["']?`,
-	}
+	creditPatterns := creditRatePatterns
 	for i, pat := range creditPatterns {
 		re := regexp.MustCompile("(?i)" + pat)
 		if m := re.FindStringSubmatch(searchable); m != nil {
@@ -121,12 +131,7 @@ func scrapeFeesFromPage(htmlContent string) []scrapedFee {
 		}
 	}
 
-	// Link de pago patterns
-	linkPatterns := []string{
-		`(?i)link\s+de\s+pago[^.]{0,30}(\d+[,.]\d+)\s*%`,
-		`(?i)(?:pago\s+online|e-commerce|ecommerce)[^.]{0,30}(\d+[,.]\d+)\s*%`,
-		`(?i)["']?link[_\s]?(?:de[_\s])?pago["']?\s*:\s*["']?(\d+[,.]\d+)\s*%?["']?`,
-	}
+	linkPatterns := linkRatePatterns
 	for i, pat := range linkPatterns {
 		re := regexp.MustCompile(pat)
 		if m := re.FindStringSubmatch(searchable); m != nil {

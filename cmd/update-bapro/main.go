@@ -28,7 +28,6 @@ type baproMapping struct {
 	expectedMax  float64
 }
 
-// RE2 compatible patterns (no negative lookahead)
 var feeMappings = []baproMapping{
 	{
 		jsonConcept: "Débito", jsonTerm: "48 hs",
