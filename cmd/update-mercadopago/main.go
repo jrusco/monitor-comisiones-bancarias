@@ -1,11 +1,3 @@
-// Mercado Pago Fee Updater
-//
-// Scrapes the official Mercado Pago fees pages for Buenos Aires province
-// and updates the corresponding entries in data.json.
-//
-// Sources:
-//   - Point fees: https://www.mercadopago.com.ar/ayuda/2779
-//   - QR fees: https://www.mercadopago.com.ar/ayuda/3605
 package main
 
 import (
@@ -215,7 +207,7 @@ func constructQRFeeRange(fees []scrapedFee) string {
 	for _, f := range fees {
 		m := re.FindStringSubmatch(f.fee)
 		if m != nil {
-			numStr := strings.ReplaceAll(m[1], ",", ".")
+			numStr := common.NormalizeDecimalSeparator(m[1])
 			var v float64
 			fmt.Sscanf(numStr, "%f", &v)
 			values = append(values, feeVal{v, f.fee})
@@ -247,8 +239,6 @@ func constructQRFeeRange(fees []scrapedFee) string {
 	return common.NormalizeDecimalSeparator(result)
 }
 
-// fetchAndScrapeFees fetches a page and extracts fee data from it.
-// Returns the scraped fees and any fetch error.
 func fetchAndScrapeFees(name, url string) ([]scrapedFee, error) {
 	html, err := common.FetchPage(url)
 	if err != nil {
@@ -276,7 +266,6 @@ func fetchAndScrapeFees(name, url string) ([]scrapedFee, error) {
 	return fees, nil
 }
 
-// getRateForMapping looks up the rate for a fee mapping from scraped data.
 func getRateForMapping(m feeMapping, pointFees, qrFees []scrapedFee) string {
 	var scraped []scrapedFee
 	if m.source == "qr" {
@@ -291,45 +280,39 @@ func getRateForMapping(m feeMapping, pointFees, qrFees []scrapedFee) string {
 	return findScrapedFee(scraped, m.pagePaymentType, m.pageTerm)
 }
 
-// processFeeMapping processes a single fee mapping and returns whether an update occurred.
-func processFeeMapping(m feeMapping, mp *common.Entity, pointFees, qrFees []scrapedFee) bool {
-	newRate := getRateForMapping(m, pointFees, qrFees)
-	if newRate == "" {
-		if m.parseAsRange {
-			fmt.Println("WARN: Could not construct QR fee range from scraped data. Skipping.")
-		} else {
-			fmt.Printf("WARN: Could not find a matching scraped fee for %s - %s. Skipping.\n", m.jsonConcept, m.jsonTerm)
+// applyMappedFees writes every mapped rate. A missing row is an error and
+// leaves the entity unchanged, including lastUpdated.
+func applyMappedFees(entity *common.Entity, pointFees, qrFees []scrapedFee) (bool, error) {
+	type pending struct {
+		fee  *common.Fee
+		rate string
+	}
+	var pendingWrites []pending
+	for _, m := range feeMappings {
+		newRate := getRateForMapping(m, pointFees, qrFees)
+		if newRate == "" {
+			return false, fmt.Errorf("no scraped rate for %q (%s). Mercado Pago was not marked verified. Fix the mapping or the page; do not keep the old rate and refresh lastUpdated", m.jsonConcept, m.jsonTerm)
 		}
-		return false
-	}
-
-	fee := common.FindFee(mp.Fees, m.jsonConcept, m.jsonTerm)
-	if fee == nil {
-		fmt.Printf("WARN: Could not find fee in data.json for '%s' (%s)\n", m.jsonConcept, m.jsonTerm)
-		return false
-	}
-
-	return common.UpdateFee(fee, newRate)
-}
-
-// saveIfUpdated saves data.json if updates were made, otherwise reports no changes.
-func saveIfUpdated(data []common.Entity, updated bool) error {
-	if updated {
-		if err := common.SaveData(data); err != nil {
-			return err
+		fee := common.FindFee(entity.Fees, m.jsonConcept, m.jsonTerm)
+		if fee == nil {
+			return false, fmt.Errorf("data.json has no fee %q (%s). Mercado Pago was not marked verified", m.jsonConcept, m.jsonTerm)
 		}
-		fmt.Printf("\n%s has been successfully updated.\n", common.DataFile)
-	} else {
-		fmt.Printf("\nNo fee changes detected. %s remains unchanged.\n", common.DataFile)
+		pendingWrites = append(pendingWrites, pending{fee: fee, rate: newRate})
 	}
-	return nil
+
+	updated := false
+	for _, write := range pendingWrites {
+		if common.UpdateFee(write.fee, write.rate) {
+			updated = true
+		}
+	}
+	return updated, nil
 }
 
 func main() {
 	fmt.Println("Starting Mercado Pago fee update...")
 	fmt.Println(strings.Repeat("=", 70))
 
-	// 1. Scrape Point fees
 	fmt.Printf("\n1. Fetching Point fees from: %s\n", pointFeeURL)
 	pointFees, err := fetchAndScrapeFees("Point", pointFeeURL)
 	if err != nil {
@@ -337,7 +320,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	// 2. Scrape QR fees
 	fmt.Printf("\n2. Fetching QR fees from: %s\n", qrFeeURL)
 	qrFees, err := fetchAndScrapeFees("QR", qrFeeURL)
 	if err != nil {
@@ -350,7 +332,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	// 3. Load and update data.json
 	fmt.Printf("\n3. Updating %s...\n", common.DataFile)
 	fmt.Println(strings.Repeat("-", 70))
 
@@ -366,14 +347,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	updated := false
-	for _, m := range feeMappings {
-		if processFeeMapping(m, mp, pointFees, qrFees) {
-			updated = true
-		}
+	updated, err := applyMappedFees(mp, pointFees, qrFees)
+	if err != nil {
+		fmt.Printf("\nERROR: %v\n", err)
+		os.Exit(1)
 	}
 
-	// Update lastUpdated timestamp (even if fees unchanged - shows "last verified")
 	mp.LastUpdated = time.Now().UTC().Format(time.RFC3339)
 	fmt.Printf("  Updated lastUpdated timestamp: %s\n", mp.LastUpdated)
 
