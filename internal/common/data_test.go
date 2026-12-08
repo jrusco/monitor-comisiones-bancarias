@@ -65,6 +65,28 @@ const fixtureJSON = `[
 ]
 `
 
+func TestRatesUseDotDecimal(t *testing.T) {
+	raw := readRepoDataJSON(t)
+	if path := os.Getenv("RATES_JSON"); path != "" {
+		var err error
+		raw, err = os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("reading %s: %v", path, err)
+		}
+	}
+	var entities []Entity
+	if err := json.Unmarshal(raw, &entities); err != nil {
+		t.Fatalf("parsing rates: %v", err)
+	}
+	for _, entity := range entities {
+		for _, fee := range entity.Fees {
+			if strings.Contains(fee.Rate, ",") {
+				t.Errorf("%s %q rate %q uses a comma. Call common.NormalizeDecimalSeparator and write 3.25%%, not 3,25%%.", entity.ID, fee.Concept, fee.Rate)
+			}
+		}
+	}
+}
+
 func TestSaveDataRoundTripPreservesEveryField(t *testing.T) {
 	repoRaw := readRepoDataJSON(t)
 	assertFixtureCoversDataJSON(t, repoRaw, []byte(fixtureJSON))
