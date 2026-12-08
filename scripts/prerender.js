@@ -1,30 +1,15 @@
 #!/usr/bin/env node
-/**
- * Pre-render script for monitor-comisiones-bancarias
- *
- * Injects dynamic content into index.html at build time for SEO:
- * 1. Hero metrics (lowest debit/credit rates)
- * 2. Noscript fallback table with all fees
- * 3. JSON-LD feesAndCommissionsSpecification text
- * 4. Sitemap.xml lastmod date
- *
- * This script is idempotent - can be run multiple times safely.
- */
-
 const fs = require('fs');
 const path = require('path');
 
-// --- Load data.json ---
 const dataPath = path.join(__dirname, '..', 'data.json');
 const entities = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
 
-// --- Helper: Extract numeric rate from fee string ---
 function extractRate(rateStr) {
     const match = rateStr.match(/(\d+[\.,]?\d*)/);
     return match ? parseFloat(match[0].replace(',', '.')) : null;
 }
 
-// --- 1. Calculate Hero Metrics ---
 let minDebit = { rate: Infinity, entity: null };
 let minCredit = { rate: Infinity, entity: null };
 
@@ -51,7 +36,6 @@ const metrics = {
 
 console.log('✓ Calculated hero metrics:', metrics);
 
-// --- 2. Build Noscript Fallback Table ---
 const noscriptTable = `<noscript>
     <div style="max-width: 1280px; margin: 2rem auto; padding: 0 1rem;">
         <div style="background: white; border-radius: 12px; padding: 1.5rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
@@ -92,11 +76,9 @@ const noscriptTable = `<noscript>
 
 console.log('✓ Built noscript table with', entities.length, 'entities');
 
-// --- 3. Update index.html ---
 const htmlPath = path.join(__dirname, '..', 'index.html');
 let html = fs.readFileSync(htmlPath, 'utf8');
 
-// Update hero metrics
 html = html.replace(
     /(<p id="heroMinDebit"[^>]*>).*?(<\/p>)/,
     `$1${metrics.debit} <span class="text-sm font-normal text-white">(${metrics.debitEntity})</span>$2`
@@ -108,18 +90,14 @@ html = html.replace(
 
 console.log('✓ Updated hero metrics');
 
-// Inject noscript (idempotent - replace if exists, insert if not)
 if (html.includes('<noscript>')) {
-    // Replace existing noscript block
     html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, noscriptTable);
     console.log('✓ Replaced existing noscript block');
 } else {
-    // Insert after <body> tag
     html = html.replace(/(<body[^>]*>)/, `$1\n${noscriptTable}\n`);
     console.log('✓ Inserted new noscript block');
 }
 
-// Update JSON-LD feesAndCommissionsSpecification
 const providerToId = {
     'Mercado Pago': 'mercadopago',
     'Ualá': 'uala',
@@ -127,7 +105,6 @@ const providerToId = {
     'Banco de la Provincia de Buenos Aires': 'bapro',
 };
 
-// Extract ItemList from JSON-LD
 const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
 if (jsonLdMatch) {
     const jsonLd = JSON.parse(jsonLdMatch[1]);
@@ -140,7 +117,6 @@ if (jsonLdMatch) {
             const entity = entities.find(e => e.id === entityId);
 
             if (entity) {
-                // Build fee summary text (debito: X%, credito: Y%)
                 const debitFee = entity.fees.find(f => f.concept.includes('Débito'));
                 const creditFee = entity.fees.find(f => f.concept.includes('Crédito'));
 
@@ -165,7 +141,6 @@ if (jsonLdMatch) {
             }
         });
 
-        // Serialize back to HTML
         const updatedJsonLd = JSON.stringify(jsonLd, null, 2);
         html = html.replace(
             /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
@@ -176,11 +151,9 @@ if (jsonLdMatch) {
     }
 }
 
-// Write updated HTML
 fs.writeFileSync(htmlPath, html, 'utf8');
 console.log('✓ Wrote updated index.html');
 
-// --- 4. Update sitemap.xml lastmod ---
 const sitemapPath = path.join(__dirname, '..', 'sitemap.xml');
 if (fs.existsSync(sitemapPath)) {
     const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD

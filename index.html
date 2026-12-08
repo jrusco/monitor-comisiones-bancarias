@@ -995,12 +995,10 @@
         </div>
     </footer>
 
+    <script src="scripts/verification-date.js"></script>
     <script>
-        // --- Data Source ---
-        // Data is now loaded dynamically from data.json
+        const { formatDate, isStale, staleWarning, verificationSummary } = window.verificationDate;
 
-        // --- Tailwind Color Mapping ---
-        // Maps Tailwind bg-* classes to hex colors for CSS variables
         const tailwindColors = {
             'bg-blue-600': '#2563eb',
             'bg-blue-500': '#3b82f6',
@@ -1015,7 +1013,6 @@
             'bg-purple-500': '#a855f7',
             'bg-red-500': '#ef4444',
             'bg-slate-600': '#475569',
-            // Official Brand Colors
             'bg-bna-primary': '#057EA3',  // Official BNA teal
             'bg-bapro-primary': '#FFFFFF',
             'bg-bapro-dark': '#2E7D32',
@@ -1028,68 +1025,23 @@
             return tailwindColors[tailwindClass] || '#475569';
         }
 
-        // --- Date Formatting Utilities ---
-
-        const STALE_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
-
-        function formatDate(isoString) {
-            if (!isoString) return null;
-            return new Date(isoString).toLocaleDateString('es-AR', {
-                day: 'numeric', month: 'short', year: 'numeric'
-            });
-        }
-
-        function isStale(isoString, now = Date.now()) {
-            if (!isoString) return true;
-            const verifiedAt = new Date(isoString).getTime();
-            if (Number.isNaN(verifiedAt)) return true;
-            return now - verifiedAt > STALE_AFTER_MS;
-        }
-
-        function staleWarning(isoString) {
-            const when = formatDate(isoString);
-            if (!when) return 'No pudimos verificar estas tasas. Confirmalas en la fuente oficial.';
-            return `No pudimos verificar estas tasas desde el ${when}. Confirmalas en la fuente oficial.`;
-        }
-
         function renderLastUpdated(entities) {
             const el = document.getElementById('globalLastUpdated');
             if (!el) return;
 
-            const dated = entities.filter(e => e.lastUpdated && !Number.isNaN(new Date(e.lastUpdated).getTime()));
-            const setFresh = (fresh) => {
-                el.classList.toggle('bg-emerald-500/20', fresh);
-                el.classList.toggle('text-emerald-400', fresh);
-                el.classList.toggle('bg-amber-400', !fresh);
-                el.classList.toggle('text-slate-900', !fresh);
-            };
-
-            if (!dated.length) {
-                el.textContent = 'Sin fecha de verificación';
-                el.removeAttribute('datetime');
-                setFresh(false);
-                return;
-            }
-
-            const times = dated.map(e => new Date(e.lastUpdated).getTime());
-            const oldest = new Date(Math.min(...times));
-            const latest = new Date(Math.max(...times));
-            const recent = dated.filter(e => !isStale(e.lastUpdated)).length;
-            const oldestISO = oldest.toISOString();
-            const anyStale = recent < entities.length;
-
-            // The badge date is the oldest verification. A newer entity must not
-            // read as a site-wide refresh; the count says how many are current.
-            if (oldest.getTime() === latest.getTime()) {
-                el.textContent = `Verificado: ${formatDate(oldestISO)}`;
+            const summary = verificationSummary(entities);
+            el.textContent = summary.text;
+            if (summary.datetime) {
+                el.setAttribute('datetime', summary.datetime);
             } else {
-                el.textContent = `Verificado desde: ${formatDate(oldestISO)} (${recent} de ${entities.length} al día)`;
+                el.removeAttribute('datetime');
             }
-            el.setAttribute('datetime', oldestISO);
-            setFresh(!anyStale);
+            el.classList.toggle('bg-emerald-500/20', summary.fresh);
+            el.classList.toggle('text-emerald-400', summary.fresh);
+            el.classList.toggle('bg-amber-400', !summary.fresh);
+            el.classList.toggle('text-slate-900', !summary.fresh);
         }
 
-        // --- Transaction Fee Simulator Logic ---
 
         const simulatorState = {
             amount: 0,
@@ -1098,7 +1050,6 @@
             includeIVA: true
         };
 
-        // Helper: Format currency with Argentine locale (thousands separator)
         function formatCurrency(amount) {
             return amount.toLocaleString('es-AR', {
                 minimumFractionDigits: 2,
@@ -1107,7 +1058,6 @@
         }
 
         function initSimulator(entities) {
-            // Populate entity selector
             const entitySelector = document.getElementById('entitySelector');
             entities.forEach(entity => {
                 const option = document.createElement('option');
@@ -1116,7 +1066,6 @@
                 entitySelector.appendChild(option);
             });
 
-            // Event listeners
             document.getElementById('saleAmount').addEventListener('input', handleAmountChange);
             document.getElementById('entitySelector').addEventListener('change', handleEntityChange);
             document.getElementById('paymentTypeSelector').addEventListener('change', handlePaymentTypeChange);
@@ -1126,15 +1075,12 @@
             window.addEventListener('resize', syncFooterClearance);
             document.fonts?.ready?.then(syncFooterClearance);
 
-            // Set initial IVA state
             simulatorState.includeIVA = document.getElementById('ivaToggle').checked;
 
-            // Set initial amount
             simulatorState.amount = 0;
 
             syncSimulatorToggle();
 
-            // Fix #2: Defensive default entity selection with fallback
             const defaultEntityId = 'mercadopago';
             const defaultEntity = entities.find(e => e.id === defaultEntityId);
 
@@ -1178,12 +1124,11 @@
         function handleAmountChange(e) {
             let value = parseFloat(e.target.value) || 0;
 
-            // Validate and clamp to reasonable range
             if (value < 0) {
                 value = 0;
                 e.target.value = 0;
             }
-            if (value > 99999999) { // ~100 million pesos max
+            if (value > 99999999) {
                 value = 99999999;
                 e.target.value = 99999999;
             }
@@ -1206,7 +1151,6 @@
 
             const entity = entities.find(e => e.id === entityId);
 
-            // Fix #1: Add null safety check
             if (!entity) {
                 console.warn(`Entity not found: ${entityId}`);
                 simulatorState.selectedEntity = null;
@@ -1218,10 +1162,8 @@
 
             simulatorState.selectedEntity = entity;
 
-            // Populate payment type dropdown
             const paymentTypeSelector = document.getElementById('paymentTypeSelector');
 
-            // Fix #3a: Replace innerHTML with safe DOM manipulation
             while (paymentTypeSelector.firstChild) {
                 paymentTypeSelector.removeChild(paymentTypeSelector.firstChild);
             }
@@ -1230,7 +1172,6 @@
             placeholderOption.textContent = 'Seleccionar tipo...';
             paymentTypeSelector.appendChild(placeholderOption);
 
-            // Fix #4: Handle empty fees array
             if (!entity.fees || entity.fees.length === 0) {
                 console.warn(`Entity ${entity.name} has no fees configured`);
                 const noFeesOption = document.createElement('option');
@@ -1253,20 +1194,17 @@
                 paymentTypeSelector.appendChild(option);
             });
 
-            // Show payment type selector
             document.getElementById('paymentTypeContainer').classList.remove('hidden');
 
-            // Auto-select QR for MercadoPago
             if (entityId === 'mercadopago') {
                 const qrIndex = entity.fees.findIndex(fee => fee.concept.includes('QR'));
                 if (qrIndex !== -1) {
                     paymentTypeSelector.value = qrIndex;
                     paymentTypeSelector.dispatchEvent(new Event('change'));
-                    return; // Skip the reset below
+                    return;
                 }
             }
 
-            // Reset fee selection
             simulatorState.selectedFeeIndex = null;
             recalculateFee();
         }
@@ -1312,32 +1250,25 @@
                 breakdownEl.textContent = breakdown;
             };
 
-            // Empty amount is not a calculated fee. Prompt instead of "$ 0,00".
             if (!simulatorState.amount) {
                 showIdleResult('—', 'Ingresá un monto para calcular');
                 return;
             }
 
-            // Amount is set, but there is nothing to price yet.
             if (!simulatorState.selectedEntity || simulatorState.selectedFeeIndex === null) {
                 showIdleResult('$ 0,00', '');
                 return;
             }
 
-            // Get selected fee
             const fee = simulatorState.selectedEntity.fees[simulatorState.selectedFeeIndex];
 
-            // Every percentage in the rate string. A range such as
-            // "0.80% - 6.29% + IVA (según medio)" yields two rates.
             const rateMatches = [...fee.rate.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)];
 
-            // Handle non-numeric rates (e.g., "Bonificado o Variable")
             if (rateMatches.length === 0) {
                 resultEl.textContent = '$ -';
                 resultEl.classList.remove('text-red-600');
                 resultEl.classList.add('text-slate-400');
 
-                // Fix #3b: Replace innerHTML with safe DOM manipulation
                 while (breakdownEl.firstChild) {
                     breakdownEl.removeChild(breakdownEl.firstChild);
                 }
@@ -1348,7 +1279,6 @@
                 return;
             }
 
-            // Reset result styling (will be set based on totalFee amount)
             resultEl.classList.remove('text-slate-400');
 
             const rates = rateMatches.map(match => parseFloat(match[1].replace(',', '.')));
@@ -1374,9 +1304,7 @@
                 totalFee = feeForRate(baseRate);
                 resultEl.textContent = `$ ${formatCurrency(totalFee)}`;
 
-                // A single percentage that still mentions a range keeps the old hint.
                 if (fee.rate.includes('-')) {
-                    // Fix #3c: Replace innerHTML with safe DOM manipulation
                     while (breakdownEl.firstChild) {
                         breakdownEl.removeChild(breakdownEl.firstChild);
                     }
@@ -1391,7 +1319,6 @@
                 }
             }
 
-            // Apply color based on fee amount
             if (totalFee > 0) {
                 resultEl.classList.remove('text-slate-900');
                 resultEl.classList.add('text-red-600');
@@ -1400,7 +1327,6 @@
                 resultEl.classList.add('text-slate-900');
             }
 
-            // Trigger update animation
             resultEl.classList.remove('result-updated');
             void resultEl.offsetWidth; // Force reflow
             resultEl.classList.add('result-updated');
@@ -1414,7 +1340,6 @@
             }, 800);
         }
 
-        // --- Core Functions ---
 
         function lazyLoadChart(entities) {
             const chartSection = document.querySelector('.chart-container');
@@ -1446,7 +1371,6 @@
                 }
                 const entities = await response.json();
 
-                // Make entities available globally first
                 window.appData = { entities };
 
                 renderLastUpdated(entities);  // Update navbar timestamp
@@ -1466,14 +1390,12 @@
         function renderEntityGrid(entities) {
             const grid = document.getElementById('entityGrid');
 
-            // Group entities by type
             const groups = {
                 'Bancos tradicionales': entities.filter(e => e.type.includes('Banco')),
                 'Billeteras digitales': entities.filter(e => e.type.includes('Agregador') || e.type.includes('Fintech')),
                 'Procesadores': entities.filter(e => e.type.includes('Procesador'))
             };
 
-            // Helper to check if entity has lowest fee
             const hasLowestFee = (entity) => {
                 const extractRate = (rateStr) => {
                     const match = rateStr.match(/(\d+[\.,]?\d*)/);
@@ -1489,7 +1411,6 @@
                 });
             };
 
-            // Render grouped layout
             grid.innerHTML = Object.entries(groups).filter(([_, groupEntities]) => groupEntities.length > 0).map(([groupName, groupEntities]) => `
                 <div class="space-y-3">
                     <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider px-1">${groupName}</h3>
@@ -1521,13 +1442,11 @@
         }
 
         function renderHeroMetrics(entities) {
-            // Helper to extract numeric rate from fee string
             const extractRate = (rateStr) => {
                 const match = rateStr.match(/(\d+[\.,]?\d*)/);
                 return match ? parseFloat(match[0].replace(',', '.')) : null;
             };
 
-            // Find minimum debit fee
             let minDebit = { rate: Infinity, entities: [] };
             let minCredit = { rate: Infinity, entities: [] };
 
@@ -1554,7 +1473,6 @@
                 });
             });
 
-            // Update hero section
             const debitEl = document.getElementById('heroMinDebit');
             const creditEl = document.getElementById('heroMinCredit');
 
@@ -1572,7 +1490,6 @@
                 creditEl.innerHTML = `${minCredit.rate}% <span class="text-base font-normal text-white">- ${entityList}</span>`;
             }
 
-            // Store for use in entity cards
             window.appData = window.appData || {};
             window.appData.minDebitRate = minDebit.rate;
             window.appData.minCreditRate = minCredit.rate;
@@ -1596,7 +1513,6 @@
             setEntityExpanded(id);
             document.getElementById('detailSection').setAttribute('data-entity-id', id);
 
-            // Update Header with entity color and logo
             const detailHeader = document.getElementById('detailHeader');
             detailHeader.style.setProperty('--entity-color', getColorHex(entity.color));
 
@@ -1605,7 +1521,6 @@
             document.getElementById('detailTitle').textContent = entity.name;
             document.getElementById('detailType').textContent = entity.type;
 
-            // Update timestamp. A stale date stays muted; the amber note carries the warning.
             const detailTimestamp = document.getElementById('detailTimestamp');
             const staleNote = document.getElementById('detailStaleNote');
             if (entity.lastUpdated) {
@@ -1624,7 +1539,6 @@
                 staleNote.classList.add('hidden');
             }
 
-            // Update Resources
             const feeSource = document.getElementById('detailFeeSource');
             const feeLink = document.getElementById('detailFeeLink');
             if (entity.feeUrl) {
@@ -1635,7 +1549,6 @@
                 feeLink.removeAttribute('href');
             }
 
-            // API Section (details element)
             const apiSection = document.getElementById('apiSection');
             if (entity.hasApi) {
                 apiSection.style.display = 'block';
@@ -1645,7 +1558,6 @@
                 apiSection.style.display = 'none';
             }
 
-            // Update fee table (sm+) and the stacked phone list.
             const feeRow = (fee) => `
                 <tr class="hover:bg-slate-50 transition-colors">
                     <td class="px-4 py-3 font-medium text-slate-700">${fee.concept}</td>
@@ -1666,17 +1578,14 @@
             document.getElementById('detailTableBody').innerHTML = entity.fees.map(feeRow).join('');
             document.getElementById('detailFeeCards').innerHTML = entity.fees.map(feeCard).join('');
 
-            // Show Section
             const section = document.getElementById('detailSection');
             section.classList.remove('hidden');
             section.classList.add('block');
 
-            // Scroll to detail and move focus to the close control
             section.scrollIntoView({ behavior: 'smooth', block: 'start' });
             const closeBtn = document.getElementById('closeDetail');
             if (closeBtn) closeBtn.focus({ preventScroll: true });
 
-            // Pre-populate simulator with selected entity
             const entitySelector = document.getElementById('entitySelector');
             if (entitySelector && entitySelector.value !== id) {
                 entitySelector.value = id;
@@ -1695,9 +1604,7 @@
             detailTrigger = null;
         }
 
-        // --- Visualization Logic ---
         function buildChartSeries(entities) {
-            // Helper to find a specific fee rate, returns null if not found
             const getRate = (entityId, concept, term) => {
                 const entity = entities.find(e => e.id === entityId);
                 if (!entity) return null;
@@ -1706,7 +1613,6 @@
                 return rateMatch ? parseFloat(rateMatch[0].replace(',', '.')) : null;
             };
 
-            // Build data for each entity - individual bars
             const entityData = [
                 { name: 'Banco Nación', id: 'bna' },
                 { name: 'Banco Provincia', id: 'bapro' },
@@ -1716,14 +1622,12 @@
 
             const labels = entityData.map(e => e.name);
 
-            // Debit: use standard/immediate rate
             const debitData = entityData.map(e => {
                 let rate = getRate(e.id, 'Débito', 'En el momento');
                 if (rate === null) rate = getRate(e.id, 'Débito', '');
                 return rate;
             });
 
-            // Credit: use standard timing (not immediate) for fair comparison
             const creditData = entityData.map(e => {
                 let rate = getRate(e.id, 'Crédito', '14 días');
                 if (rate === null) rate = getRate(e.id, 'Crédito', 'días hábiles');
@@ -1841,7 +1745,6 @@
             canvas.setAttribute('aria-describedby', 'feesChartSummary');
         }
 
-        // Initialize
         document.addEventListener('DOMContentLoaded', initApp);
 
         document.addEventListener('keydown', (e) => {
@@ -1861,7 +1764,6 @@
             }
         });
 
-        // ── Google Analytics 4 Custom Event Tracking ───────
         function trackSimulatorUse(entityName, amount) {
             if (typeof gtag !== 'undefined') {
                 gtag('event', 'simulator_use', {
@@ -1900,7 +1802,6 @@
             });
         });
 
-        // ── Deferred Ad Loading (below-the-fold) ───────────
         (function() {
             var adEl = document.getElementById('ad-pre-footer');
             if (!adEl) return;
