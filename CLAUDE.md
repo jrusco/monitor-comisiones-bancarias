@@ -95,7 +95,6 @@ if changed {
 
 ## Data Conventions
 
-- **Format:** International dot format (`3.25%` not `3,25%`)
 - **Sources:** All rates must come from verifiable authoritative sources
 - **No hardcoding:** If scraping fails, report the error - don't use fallback values
 
