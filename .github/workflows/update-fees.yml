@@ -29,6 +29,11 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Test fee guards
+        run: |
+          go test ./...
+          node --test
+
       - name: Run scrapers
         id: scrapers
         run: |
