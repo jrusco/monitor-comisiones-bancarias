@@ -215,7 +215,7 @@ func constructQRFeeRange(fees []scrapedFee) string {
 	for _, f := range fees {
 		m := re.FindStringSubmatch(f.fee)
 		if m != nil {
-			numStr := strings.ReplaceAll(m[1], ",", ".")
+			numStr := common.NormalizeDecimalSeparator(m[1])
 			var v float64
 			fmt.Sscanf(numStr, "%f", &v)
 			values = append(values, feeVal{v, f.fee})

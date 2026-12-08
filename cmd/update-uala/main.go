@@ -68,7 +68,7 @@ func scrapeLinkFee(htmlContent string) string {
 
 func normalizeFeeString(s string) string {
 	s = regexp.MustCompile(`(?i)^desde\s+`).ReplaceAllString(strings.TrimSpace(s), "")
-	s = strings.ReplaceAll(s, ",", ".")
+	s = common.NormalizeDecimalSeparator(s)
 	s = strings.ReplaceAll(s, "%", "")
 	return strings.TrimSpace(s)
 }
