@@ -12,14 +12,12 @@ const (
 	IndexFile = "index.html"
 )
 
-// Fee represents a single fee entry in an entity.
 type Fee struct {
 	Concept string `json:"concept"`
 	Term    string `json:"term"`
 	Rate    string `json:"rate"`
 }
 
-// Entity represents a financial entity in data.json.
 type Entity struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -36,7 +34,6 @@ type Entity struct {
 	Fees        []Fee  `json:"fees"`
 }
 
-// LoadData reads and parses data.json.
 func LoadData() ([]Entity, error) {
 	raw, err := os.ReadFile(DataFile)
 	if err != nil {
@@ -49,7 +46,6 @@ func LoadData() ([]Entity, error) {
 	return data, nil
 }
 
-// SaveData writes entities back to data.json with indentation.
 func SaveData(data []Entity) error {
 	raw, err := json.MarshalIndent(data, "", "    ")
 	if err != nil {
@@ -65,7 +61,6 @@ func SaveData(data []Entity) error {
 	return nil
 }
 
-// FindEntityByID returns a pointer to the entity with the given ID, or nil.
 func FindEntityByID(data []Entity, id string) *Entity {
 	for i := range data {
 		if data[i].ID == id {
@@ -75,7 +70,6 @@ func FindEntityByID(data []Entity, id string) *Entity {
 	return nil
 }
 
-// FindFee returns a pointer to the fee matching concept and term, or nil.
 func FindFee(fees []Fee, concept, term string) *Fee {
 	for i := range fees {
 		if fees[i].Concept == concept && fees[i].Term == term {
@@ -85,7 +79,6 @@ func FindFee(fees []Fee, concept, term string) *Fee {
 	return nil
 }
 
-// UpdateFee updates a fee's rate if it changed. Returns true if updated.
 func UpdateFee(fee *Fee, newRate string) bool {
 	if fee.Rate != newRate {
 		fmt.Printf("  Updating '%s' (%s): '%s' -> '%s'\n", fee.Concept, fee.Term, fee.Rate, newRate)
@@ -96,7 +89,6 @@ func UpdateFee(fee *Fee, newRate string) bool {
 	return false
 }
 
-// NormalizeDecimalSeparator converts Argentine comma to international dot.
 func NormalizeDecimalSeparator(s string) string {
 	return strings.ReplaceAll(s, ",", ".")
 }

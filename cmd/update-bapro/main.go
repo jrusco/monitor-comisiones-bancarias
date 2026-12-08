@@ -1,9 +1,3 @@
-// Banco Provincia Fee Updater
-//
-// Scrapes merchant acquiring fees from Banco Provincia's official adhesion page
-// and updates data.json with current rates.
-//
-// Source: https://www.bancoprovincia.com.ar/web/adhesion_comercios
 package main
 
 import (
@@ -96,7 +90,6 @@ func scrapeBaproFees(htmlContent string) []scrapedFee {
 			}
 
 			feeText := strings.TrimSpace(matches[0][1])
-			// Validate
 			numStr := strings.ReplaceAll(feeText, ",", ".")
 			var v float64
 			fmt.Sscanf(numStr, "%f", &v)
@@ -135,7 +128,6 @@ func main() {
 	fmt.Println(strings.Repeat("=", 70))
 	fmt.Println()
 
-	// Load data
 	fmt.Printf("1. Loading %s...\n", common.DataFile)
 	data, err := common.LoadData()
 	if err != nil {
@@ -144,7 +136,6 @@ func main() {
 	}
 	fmt.Printf("   Successfully loaded %s\n\n", common.DataFile)
 
-	// Fetch page
 	fmt.Printf("2. Fetching Banco Provincia fees from:\n   %s\n", primaryFeeURL)
 	html, err := common.FetchPage(primaryFeeURL)
 	if err != nil {
@@ -154,7 +145,6 @@ func main() {
 	fmt.Println("   Successfully fetched page")
 	fmt.Println()
 
-	// Scrape
 	fmt.Println("3. Parsing fees from page...")
 	scraped := scrapeBaproFees(html)
 	if len(scraped) != len(feeMappings) {
@@ -164,7 +154,6 @@ func main() {
 	fmt.Printf("   Scraped %d fee entries\n", len(scraped))
 	fmt.Println()
 
-	// Update
 	fmt.Printf("4. Updating %s...\n", common.DataFile)
 	fmt.Println(strings.Repeat("-", 70))
 
@@ -204,7 +193,6 @@ func main() {
 	fmt.Println(strings.Repeat("-", 70))
 	fmt.Println()
 
-	// Update lastUpdated timestamp (even if fees unchanged - shows "last verified")
 	entity.LastUpdated = time.Now().UTC().Format(time.RFC3339)
 	fmt.Printf("  Updated lastUpdated timestamp: %s\n", entity.LastUpdated)
 

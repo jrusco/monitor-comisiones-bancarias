@@ -13,7 +13,6 @@ const browserUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 
 var httpClient = &http.Client{Timeout: 45 * time.Second}
 
-// FetchPage fetches a URL with a browser-like User-Agent header.
 func FetchPage(url string) (string, error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
