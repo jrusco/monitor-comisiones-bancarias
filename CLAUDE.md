@@ -17,8 +17,7 @@ Static single-page web application that monitors and compares credit card transa
 ├── index.html           # SPA - reads data.json, renders UI
 ├── data.json            # Central data store for all entities
 ├── input.css            # Tailwind CSS source file
-├── tailwind.min.css     # Generated CSS (committed, built by CLI binary)
-├── tailwindcss-linux-x64 # Tailwind CLI binary for local builds
+├── tailwind.min.css     # Generated CSS (committed)
 ├── assets/
 │   └── logos/           # Entity logo SVGs and PNGs
 ├── docs/                # Project documentation and SEO strategy
@@ -91,11 +90,10 @@ if changed {
 - **Workflow:** `.github/workflows/update-fees.yml`
 - **Schedule:** Sundays 3 AM UTC
 - **Manual trigger:** Available via GitHub Actions UI ("Run workflow")
-- **Behavior:** Sets up Node.js 20, runs all scrapers, regenerates Tailwind CSS via `tailwindcss-linux-x64` CLI, runs `scripts/prerender.js` pre-renderer, validates JSON-LD structured data, checks Tailwind build size, auto-commits if fees changed
+- **Behavior:** Sets up Node.js 20, runs all scrapers, regenerates Tailwind CSS with `@tailwindcss/cli` from npm, runs `scripts/prerender.js`, validates JSON-LD, checks the CSS build, auto-commits if fees changed
 
 ## Data Conventions
 
-- **Format:** International dot format (`3.25%` not `3,25%`)
 - **Sources:** All rates must come from verifiable authoritative sources
 - **No hardcoding:** If scraping fails, report the error - don't use fallback values
 
@@ -169,7 +167,7 @@ The website uses a consistent color palette based on **Slate neutrals** with **B
 | Fee emphasis (Red 600) | `#dc2626` | RGB(220, 38, 38) |
 | Warnings (Amber 400) | `#fbbf24` | RGB(251, 191, 36) |
 
-**Note:** When adding new entities, choose brand colors that maintain visual distinction while complementing the existing palette. Define custom color classes in `input.css` (the Tailwind source file), then rebuild `tailwind.min.css` using the `tailwindcss-linux-x64` CLI binary. Also add hex mappings to the `tailwindColors` JavaScript object in `index.html` (used by chart and entity card rendering).
+**Note:** When adding new entities, choose brand colors that maintain visual distinction while complementing the existing palette. Define custom color classes in `input.css`, then rebuild `tailwind.min.css` with the Build Tailwind CSS step in `.github/workflows/update-fees.yml`. Also add hex mappings to the `tailwindColors` JavaScript object in `index.html` (used by chart and entity card rendering).
 
 ## Modifying Data
 
