@@ -32,10 +32,6 @@ jobs:
       - name: Run scrapers
         id: scrapers
         run: |
-          # Each scraper writes only its own entity, and only after a successful
-          # read. A failure here must not discard the entities that did update,
-          # so this step keeps going and exits 0. The job itself fails later,
-          # after the commit, via "Fail the job if a scraper failed".
           failed=0
           failed_names=""
           run_scraper() {
