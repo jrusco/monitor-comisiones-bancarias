@@ -6,7 +6,6 @@
   --font-serif: 'DM Serif Display', serif;
 
   --color-bna-primary: #057ea3;
-  /* Darker teal for 12px text on slate-50. #057ea3 is 4.44:1; this is 5.91:1. */
   --color-bna-dark: #05698a;
   --color-bapro-primary: #ffffff;
   --color-bapro-dark: #2e7d32;
@@ -84,7 +83,6 @@ h1, h2, .hero-title {
     animation: pulse-subtle 3s ease-in-out infinite;
 }
 
-/* Opacity floor stays at 0.85 so the 12px label never drops under 4.5:1. */
 @keyframes pulse-subtle {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.85; }

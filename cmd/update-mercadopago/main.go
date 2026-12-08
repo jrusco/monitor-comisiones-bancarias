@@ -207,7 +207,7 @@ func constructQRFeeRange(fees []scrapedFee) string {
 	for _, f := range fees {
 		m := re.FindStringSubmatch(f.fee)
 		if m != nil {
-			numStr := strings.ReplaceAll(m[1], ",", ".")
+			numStr := common.NormalizeDecimalSeparator(m[1])
 			var v float64
 			fmt.Sscanf(numStr, "%f", &v)
 			values = append(values, feeVal{v, f.fee})
@@ -280,36 +280,33 @@ func getRateForMapping(m feeMapping, pointFees, qrFees []scrapedFee) string {
 	return findScrapedFee(scraped, m.pagePaymentType, m.pageTerm)
 }
 
-func processFeeMapping(m feeMapping, mp *common.Entity, pointFees, qrFees []scrapedFee) bool {
-	newRate := getRateForMapping(m, pointFees, qrFees)
-	if newRate == "" {
-		if m.parseAsRange {
-			fmt.Println("WARN: Could not construct QR fee range from scraped data. Skipping.")
-		} else {
-			fmt.Printf("WARN: Could not find a matching scraped fee for %s - %s. Skipping.\n", m.jsonConcept, m.jsonTerm)
+// applyMappedFees writes every mapped rate. A missing row is an error and
+// leaves the entity unchanged, including lastUpdated.
+func applyMappedFees(entity *common.Entity, pointFees, qrFees []scrapedFee) (bool, error) {
+	type pending struct {
+		fee  *common.Fee
+		rate string
+	}
+	var pendingWrites []pending
+	for _, m := range feeMappings {
+		newRate := getRateForMapping(m, pointFees, qrFees)
+		if newRate == "" {
+			return false, fmt.Errorf("no scraped rate for %q (%s). Mercado Pago was not marked verified. Fix the mapping or the page; do not keep the old rate and refresh lastUpdated", m.jsonConcept, m.jsonTerm)
 		}
-		return false
-	}
-
-	fee := common.FindFee(mp.Fees, m.jsonConcept, m.jsonTerm)
-	if fee == nil {
-		fmt.Printf("WARN: Could not find fee in data.json for '%s' (%s)\n", m.jsonConcept, m.jsonTerm)
-		return false
-	}
-
-	return common.UpdateFee(fee, newRate)
-}
-
-func saveIfUpdated(data []common.Entity, updated bool) error {
-	if updated {
-		if err := common.SaveData(data); err != nil {
-			return err
+		fee := common.FindFee(entity.Fees, m.jsonConcept, m.jsonTerm)
+		if fee == nil {
+			return false, fmt.Errorf("data.json has no fee %q (%s). Mercado Pago was not marked verified", m.jsonConcept, m.jsonTerm)
 		}
-		fmt.Printf("\n%s has been successfully updated.\n", common.DataFile)
-	} else {
-		fmt.Printf("\nNo fee changes detected. %s remains unchanged.\n", common.DataFile)
+		pendingWrites = append(pendingWrites, pending{fee: fee, rate: newRate})
 	}
-	return nil
+
+	updated := false
+	for _, write := range pendingWrites {
+		if common.UpdateFee(write.fee, write.rate) {
+			updated = true
+		}
+	}
+	return updated, nil
 }
 
 func main() {
@@ -350,11 +347,10 @@ func main() {
 		os.Exit(1)
 	}
 
-	updated := false
-	for _, m := range feeMappings {
-		if processFeeMapping(m, mp, pointFees, qrFees) {
-			updated = true
-		}
+	updated, err := applyMappedFees(mp, pointFees, qrFees)
+	if err != nil {
+		fmt.Printf("\nERROR: %v\n", err)
+		os.Exit(1)
 	}
 
 	mp.LastUpdated = time.Now().UTC().Format(time.RFC3339)

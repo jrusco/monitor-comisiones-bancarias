@@ -995,7 +995,9 @@
         </div>
     </footer>
 
+    <script src="scripts/verification-date.js"></script>
     <script>
+        const { formatDate, isStale, staleWarning, verificationSummary } = window.verificationDate;
 
         const tailwindColors = {
             'bg-blue-600': '#2563eb',
@@ -1023,62 +1025,21 @@
             return tailwindColors[tailwindClass] || '#475569';
         }
 
-
-        const STALE_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
-
-        function formatDate(isoString) {
-            if (!isoString) return null;
-            return new Date(isoString).toLocaleDateString('es-AR', {
-                day: 'numeric', month: 'short', year: 'numeric'
-            });
-        }
-
-        function isStale(isoString, now = Date.now()) {
-            if (!isoString) return true;
-            const verifiedAt = new Date(isoString).getTime();
-            if (Number.isNaN(verifiedAt)) return true;
-            return now - verifiedAt > STALE_AFTER_MS;
-        }
-
-        function staleWarning(isoString) {
-            const when = formatDate(isoString);
-            if (!when) return 'No pudimos verificar estas tasas. Confirmalas en la fuente oficial.';
-            return `No pudimos verificar estas tasas desde el ${when}. Confirmalas en la fuente oficial.`;
-        }
-
         function renderLastUpdated(entities) {
             const el = document.getElementById('globalLastUpdated');
             if (!el) return;
 
-            const dated = entities.filter(e => e.lastUpdated && !Number.isNaN(new Date(e.lastUpdated).getTime()));
-            const setFresh = (fresh) => {
-                el.classList.toggle('bg-emerald-500/20', fresh);
-                el.classList.toggle('text-emerald-400', fresh);
-                el.classList.toggle('bg-amber-400', !fresh);
-                el.classList.toggle('text-slate-900', !fresh);
-            };
-
-            if (!dated.length) {
-                el.textContent = 'Sin fecha de verificación';
-                el.removeAttribute('datetime');
-                setFresh(false);
-                return;
-            }
-
-            const times = dated.map(e => new Date(e.lastUpdated).getTime());
-            const oldest = new Date(Math.min(...times));
-            const latest = new Date(Math.max(...times));
-            const recent = dated.filter(e => !isStale(e.lastUpdated)).length;
-            const oldestISO = oldest.toISOString();
-            const anyStale = recent < entities.length;
-
-            if (oldest.getTime() === latest.getTime()) {
-                el.textContent = `Verificado: ${formatDate(oldestISO)}`;
+            const summary = verificationSummary(entities);
+            el.textContent = summary.text;
+            if (summary.datetime) {
+                el.setAttribute('datetime', summary.datetime);
             } else {
-                el.textContent = `Verificado desde: ${formatDate(oldestISO)} (${recent} de ${entities.length} al día)`;
+                el.removeAttribute('datetime');
             }
-            el.setAttribute('datetime', oldestISO);
-            setFresh(!anyStale);
+            el.classList.toggle('bg-emerald-500/20', summary.fresh);
+            el.classList.toggle('text-emerald-400', summary.fresh);
+            el.classList.toggle('bg-amber-400', !summary.fresh);
+            el.classList.toggle('text-slate-900', !summary.fresh);
         }
 
 

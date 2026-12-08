@@ -22,7 +22,6 @@ type baproMapping struct {
 	expectedMax  float64
 }
 
-// RE2 compatible patterns (no negative lookahead)
 var feeMappings = []baproMapping{
 	{
 		jsonConcept: "Débito", jsonTerm: "48 hs",
@@ -90,7 +89,7 @@ func scrapeBaproFees(htmlContent string) []scrapedFee {
 			}
 
 			feeText := strings.TrimSpace(matches[0][1])
-			numStr := strings.ReplaceAll(feeText, ",", ".")
+			numStr := common.NormalizeDecimalSeparator(feeText)
 			var v float64
 			fmt.Sscanf(numStr, "%f", &v)
 			if v < m.expectedMin || v > m.expectedMax {
