@@ -29,13 +29,14 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Test fee guards
+        run: |
+          go test ./...
+          node --test
+
       - name: Run scrapers
         id: scrapers
         run: |
-          # Each scraper writes only its own entity, and only after a successful
-          # read. A failure here must not discard the entities that did update,
-          # so this step keeps going and exits 0. The job itself fails later,
-          # after the commit, via "Fail the job if a scraper failed".
           failed=0
           failed_names=""
           run_scraper() {
@@ -74,9 +75,6 @@ jobs:
 
       - name: Build Tailwind CSS
         run: |
-          # Install via npm — GitHub Releases for the standalone binary has been
-          # returning intermittent 504s, which previously left an HTML error page
-          # in place of the CLI and broke this step.
           npm install --no-save --no-package-lock tailwindcss@4.3.5 @tailwindcss/cli@4.3.5
           npx @tailwindcss/cli -i input.css -o tailwind.min.css --minify
 
