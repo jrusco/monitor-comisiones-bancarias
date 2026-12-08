@@ -41,13 +41,4 @@ go run ./cmd/update-bapro
 go run ./cmd/update-uala
 ```
 
-Scrapers only modify `data.json` if changes are detected.
-
-## Fee Data Sources
-
-| Entity | Source |
-|--------|--------|
-| BNA | [Fiserv Argentina](https://aranceles.fiservargentina.com) |
-| Mercado Pago | [Point fees](https://www.mercadopago.com.ar/ayuda/2779), [QR fees](https://www.mercadopago.com.ar/ayuda/3605) |
-| Banco Provincia | [Adhesion comercios](https://www.bancoprovincia.com.ar/web/adhesion_comercios) |
-| Uala | [mPOS](https://mpos.ualabis.com.ar/productos/mpos/) |
+Each scraper's source URL is the `feeUrl` on that entity in `data.json`. Banco Nación has no `feeUrl`: there is no current public tariff, and the updater does not write its row.
