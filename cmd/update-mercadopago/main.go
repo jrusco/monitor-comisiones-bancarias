@@ -1,11 +1,3 @@
-// Mercado Pago Fee Updater
-//
-// Scrapes the official Mercado Pago fees pages for Buenos Aires province
-// and updates the corresponding entries in data.json.
-//
-// Sources:
-//   - Point fees: https://www.mercadopago.com.ar/ayuda/2779
-//   - QR fees: https://www.mercadopago.com.ar/ayuda/3605
 package main
 
 import (
@@ -247,8 +239,6 @@ func constructQRFeeRange(fees []scrapedFee) string {
 	return common.NormalizeDecimalSeparator(result)
 }
 
-// fetchAndScrapeFees fetches a page and extracts fee data from it.
-// Returns the scraped fees and any fetch error.
 func fetchAndScrapeFees(name, url string) ([]scrapedFee, error) {
 	html, err := common.FetchPage(url)
 	if err != nil {
@@ -276,7 +266,6 @@ func fetchAndScrapeFees(name, url string) ([]scrapedFee, error) {
 	return fees, nil
 }
 
-// getRateForMapping looks up the rate for a fee mapping from scraped data.
 func getRateForMapping(m feeMapping, pointFees, qrFees []scrapedFee) string {
 	var scraped []scrapedFee
 	if m.source == "qr" {
@@ -324,7 +313,6 @@ func main() {
 	fmt.Println("Starting Mercado Pago fee update...")
 	fmt.Println(strings.Repeat("=", 70))
 
-	// 1. Scrape Point fees
 	fmt.Printf("\n1. Fetching Point fees from: %s\n", pointFeeURL)
 	pointFees, err := fetchAndScrapeFees("Point", pointFeeURL)
 	if err != nil {
@@ -332,7 +320,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	// 2. Scrape QR fees
 	fmt.Printf("\n2. Fetching QR fees from: %s\n", qrFeeURL)
 	qrFees, err := fetchAndScrapeFees("QR", qrFeeURL)
 	if err != nil {
@@ -345,7 +332,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	// 3. Load and update data.json
 	fmt.Printf("\n3. Updating %s...\n", common.DataFile)
 	fmt.Println(strings.Repeat("-", 70))
 
