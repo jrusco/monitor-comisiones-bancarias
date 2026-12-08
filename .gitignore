@@ -2,9 +2,10 @@
 venv/
 __pycache__/
 
-# Go binaries
+# Go binaries. The prefix is broad, so scraper tests under scripts/ stay tracked.
 update-*
 !update-*/
+!scripts/*.test.js
 
 # Playwright MCP testing
 .playwright-mcp/
