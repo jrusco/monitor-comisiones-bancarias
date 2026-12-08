@@ -46,9 +46,6 @@ function detectChanges(oldEntities, newEntities) {
 
         const feeChanges = [];
         for (const newFee of newEntity.fees) {
-            // Fees are unique by (concept, term) — matching on concept alone
-            // false-positives when an entity has multiple rows for the same concept
-            // (e.g. Mercado Pago Point - Crédito at "En el momento" and "10 días").
             const oldFee = oldEntity.fees.find(
                 f => f.concept === newFee.concept && f.term === newFee.term
             );
@@ -115,4 +112,8 @@ function main() {
     console.log('Changelog updated.');
 }
 
-main();
+if (require.main === module) {
+    main();
+} else {
+    module.exports = { detectChanges };
+}
