@@ -1,13 +1,3 @@
-// Ualá Bis Fee Updater
-//
-// Scrapes Ualá Bis fees from the live product pages and updates data.json.
-// The old mPOS store URL (mpos.ualabis.com.ar/productos/mpos/) returns HTTP 404.
-// A fee that is not on the page is a failure: this scraper does not write a
-// remembered rate and then stamp the entity as verified.
-//
-// Sources:
-//   - https://www.ualabis.com.ar/lectores
-//   - https://www.ualabis.com.ar/link-de-pago
 package main
 
 import (
@@ -225,7 +215,6 @@ func main() {
 	fmt.Println(strings.Repeat("-", 60))
 	fmt.Println()
 
-	// Load data
 	data, err := common.LoadData()
 	if err != nil {
 		fmt.Printf("ERROR: %v\n", err)
@@ -296,7 +285,6 @@ func main() {
 		urlUpdated = true
 	}
 
-	// Update lastUpdated timestamp (even if fees unchanged - shows "last verified")
 	entity.LastUpdated = time.Now().UTC().Format(time.RFC3339)
 	fmt.Printf("\nUpdated lastUpdated timestamp: %s\n", entity.LastUpdated)
 
