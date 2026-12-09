@@ -36,9 +36,9 @@ Requires Go 1.24+
 
 ```bash
 go run ./cmd/update-mercadopago
-go run ./cmd/update-bna
+go run ./cmd/update-payway
 go run ./cmd/update-bapro
 go run ./cmd/update-uala
 ```
 
-Each scraper's source URL is the `feeUrl` on that entity in `data.json`. Banco Nación has no `feeUrl`: there is no current public tariff, and the updater does not write its row.
+Each scraper's source URL is the `feeUrl` on that entity in `data.json`. The row `bna` tracks Payway's public processor rates (the terminal product Banco Nación distributes), not a published BNA merchant contract.

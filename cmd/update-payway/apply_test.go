@@ -1,0 +1,45 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/jrusco/monitor-comisiones-bancarias/internal/common"
+)
+
+func paywayEntityFixture() *common.Entity {
+	return &common.Entity{
+		ID:          bnaID,
+		LastUpdated: "2026-02-14T12:00:00Z",
+		Fees: []common.Fee{
+			{Concept: "Débito (Terminal/QR)", Term: "1 día hábil", Rate: "0.8% + IVA"},
+			{Concept: "Crédito (Terminal/QR)", Term: "8 días hábiles (micro/pequeña)", Rate: "1.8% + IVA"},
+			{Concept: "QR (Transferencias)", Term: "Inmediato", Rate: "0.8% + IVA"},
+		},
+	}
+}
+
+func TestMissingMappedFeeDoesNotUpdateRates(t *testing.T) {
+	entity := paywayEntityFixture()
+	before := entity.LastUpdated
+	rates := make([]string, len(entity.Fees))
+	for i, f := range entity.Fees {
+		rates[i] = f.Rate
+	}
+
+	_, err := applyScrapedRates(entity, paywayRates{})
+	if err == nil {
+		t.Fatal("expected error when scraped rates are empty")
+	}
+	if !strings.Contains(err.Error(), "not marked verified") && !strings.Contains(err.Error(), "empty scraped") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if entity.LastUpdated != before {
+		t.Fatalf("lastUpdated changed without a successful scrape")
+	}
+	for i, f := range entity.Fees {
+		if f.Rate != rates[i] {
+			t.Fatalf("rate changed from %q to %q on failure", rates[i], f.Rate)
+		}
+	}
+}
