@@ -21,7 +21,7 @@ func TestFixtureScrapesExpectedPaywayRates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	debit, credit, qr := ratesForJSON(scraped)
+	debit, credit, qr := scraped.feeStrings()
 	if !strings.Contains(debit, "1.4%") || !strings.Contains(debit, "1.6%") {
 		t.Fatalf("debit rate %q should span 1.4%% and 1.6%%", debit)
 	}

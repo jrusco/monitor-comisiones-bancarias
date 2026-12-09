@@ -27,7 +27,7 @@ func TestMissingMappedFeeDoesNotUpdateRates(t *testing.T) {
 		rates[i] = f.Rate
 	}
 
-	_, err := applyScrapedRates(entity, scrapedRates{})
+	_, err := applyScrapedRates(entity, paywayRates{})
 	if err == nil {
 		t.Fatal("expected error when scraped rates are empty")
 	}
