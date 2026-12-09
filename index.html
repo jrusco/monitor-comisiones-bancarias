@@ -7,7 +7,7 @@
 
     <!-- Primary SEO -->
     <title>Comparar Comisiones Cobro con Tarjeta | Argentina 2026</title>
-    <meta name="description" content="Compará comisiones de Mercado Pago, Ualá, Banco Nación y Banco Provincia para cobrar con tarjeta de débito y crédito. Datos actualizados semanalmente desde fuentes oficiales.">
+    <meta name="description" content="Compará comisiones de Mercado Pago, Ualá, Payway (vía BNA) y Banco Provincia para cobrar con tarjeta de débito y crédito. Datos actualizados semanalmente desde fuentes oficiales.">
     <link rel="canonical" href="https://cobrocontarjeta.com.ar/">
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 
@@ -20,7 +20,7 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="Comparador de Comisiones por Cobro con Tarjeta en Argentina">
-    <meta property="og:description" content="Compará comisiones de Mercado Pago, Ualá, Banco Nación y Banco Provincia. Datos actualizados semanalmente desde fuentes oficiales.">
+    <meta property="og:description" content="Compará comisiones de Mercado Pago, Ualá, Payway (vía BNA) y Banco Provincia. Datos actualizados semanalmente desde fuentes oficiales.">
     <meta property="og:url" content="https://cobrocontarjeta.com.ar/">
     <meta property="og:locale" content="es_AR">
     <meta property="og:site_name" content="Cobro con Tarjeta Argentina">
@@ -31,7 +31,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Comparador de Comisiones por Cobro con Tarjeta en Argentina">
-    <meta name="twitter:description" content="Compará comisiones de Mercado Pago, Ualá, Banco Nación y Banco Provincia. Datos actualizados semanalmente.">
+    <meta name="twitter:description" content="Compará comisiones de Mercado Pago, Ualá, Payway (vía BNA) y Banco Provincia. Datos actualizados semanalmente.">
     <meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image.png">
 
     <!-- Preconnect to CDN origins -->
@@ -124,7 +124,7 @@
             - Key characteristics (Immediate vs 14 days).
     -->
     <!-- Visualization & Content Choices:
-         - Chart.js Bar Chart: Compares "Standard Maximums" (Credit/Debit regulated caps) vs "Aggregator Fees" to explain why MP/Uala rates differ from BNA/Bapro.
+         - Chart.js Bar Chart: Compares acquirer/processor public rates vs aggregator fees to explain why MP/Ualá rates differ from Payway/Bapro.
          - Interactive Cards: To act as the navigation menu for the specific entities.
          - Dynamic DOM Updating: To display the specific "Source Report" data (URLs/APIs) without reloading the page.
     -->
@@ -219,7 +219,7 @@
           "position": 3,
           "item": {
             "@type": "PaymentService",
-            "name": "Banco de la Nación Argentina",
+            "name": "Payway (vía BNA)",
             "provider": {
               "@type": "BankOrCreditUnion",
               "name": "Banco de la Nación Argentina",
@@ -229,7 +229,7 @@
               "@type": "Country",
               "name": "Argentina"
             },
-            "feesAndCommissionsSpecification": "Debito: 0.8% + IVA (24 hs). Credito: 1.8% + IVA (8-10 días hábiles)."
+            "feesAndCommissionsSpecification": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
           }
         },
         {
@@ -276,15 +276,15 @@
           "name": "¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Los bancos adquirentes (Banco Nación, Banco Provincia) cobran 1.8% + IVA con acreditación en 8-10 días hábiles. Los agregadores fintech (Mercado Pago, Ualá) cobran entre 4.39% y 6.29% + IVA, pero ofrecen acreditación inmediata o en menor plazo."
+            "text": "Depende del canal: Banco Provincia publica alrededor de 1.8% + IVA en crédito; Payway (terminal que ofrece BNA) publica aranceles máximos de 2% + IVA en crédito. Los agregadores (Mercado Pago, Ualá) suelen cobrar más, con acreditación inmediata. Desde el DNU 70/2023 no hay tope legal al arancel al comercio; el BCRA solo regula el intercambio entre bancos."
           }
         },
         {
           "@type": "Question",
-          "name": "¿Cuáles son las comisiones de Banco Nación para comercios?",
+          "name": "¿Cuáles son las tarifas Payway si adherís por Banco Nación?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Banco Nación cobra 0.8% + IVA para débito (acreditación en 24 horas) y 1.8% + IVA para crédito (acreditación en 8-10 días hábiles). El mantenimiento de la terminal POS puede ser bonificado o variable según el acuerdo comercial."
+            "text": "BNA distribuye terminales Payway; las tarifas públicas del procesador (no un contrato BNA publicado) son hasta 1,4% débito Visa/Cabal, 1,6% débito Mastercard y 2% crédito en terminal/QR, más 0,8% en QR con transferencias. Son aranceles máximos de Payway; tu contrato puede bonificar o negociar distinto."
           }
         },
         {
@@ -292,7 +292,7 @@
           "name": "¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Un banco adquirente tiene relación directa con las marcas de tarjetas y opera bajo aranceles regulados por el BCRA. Un agregador de pagos funciona como intermediario, fijando sus propias comisiones (generalmente más altas) pero con mayor simplicidad de alta y acreditación más rápida."
+            "text": "Un banco adquirente (p. ej. Banco Provincia) captura ventas con tarjeta y negocia el arancel con el comercio; desde el DNU 70/2023 no hay tope legal al arancel al comercio, solo regula el intercambio (BCRA). Un agregador procesa bajo su propia cuenta, fija sus comisiones y suele acreditar más rápido."
           }
         },
         {
@@ -328,7 +328,7 @@
             
             <div style="margin-bottom: 2rem; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
                 <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 1rem; font-weight: bold; font-size: 1.125rem;">
-                    Banco Nación
+                    Payway (vía BNA)
                 </div>
                 <table style="width: 100%; border-collapse: collapse;">
                     <thead>
@@ -341,27 +341,27 @@
                     <tbody>
                         
                         <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Débito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">24 hs</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Débito (Terminal/QR)</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">1 día hábil</td>
+                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">1.4% - 1.6% + IVA (según marca)</td>
+                        </tr>
+                        
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Crédito (Terminal/QR)</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">8 días hábiles (micro/pequeña)</td>
+                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">2% + IVA</td>
+                        </tr>
+                        
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">QR (Transferencias)</td>
+                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">Inmediato</td>
                             <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">0.8% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Crédito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">8-10 días hábiles</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">1.8% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Mantenimiento Terminal</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">Mensual</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">Bonificado o Variable</td>
                         </tr>
                         
                     </tbody>
                 </table>
                 <div style="padding: 0.75rem; background: #fef3c7; border-top: 1px solid #fde68a; font-size: 0.75rem; color: #92400e;">
-                    Las tasas no incluyen IVA ni retenciones. No hay una página pública vigente para verificarlas.
+                    Las tasas no incluyen IVA ni retenciones. Verificá en la <a href="https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.
                 </div>
             </div>
             
@@ -533,11 +533,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
                 <div class="bg-black/25 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                     <p class="text-white text-sm font-medium mb-1">Menor comisión Débito</p>
-                    <p id="heroMinDebit" class="text-2xl font-bold">0.8% <span class="text-sm font-normal text-white">(Banco Nación)</span></p>
+                    <p id="heroMinDebit" class="text-2xl font-bold">0.8% <span class="text-sm font-normal text-white">(Banco Provincia)</span></p>
                 </div>
                 <div class="bg-black/25 backdrop-blur-xs rounded-lg p-4 border border-white/20">
                     <p class="text-white text-sm font-medium mb-1">Menor comisión Crédito</p>
-                    <p id="heroMinCredit" class="text-2xl font-bold">1.8% <span class="text-sm font-normal text-white">(Banco Nación)</span></p>
+                    <p id="heroMinCredit" class="text-2xl font-bold">1.8% <span class="text-sm font-normal text-white">(Banco Provincia)</span></p>
                 </div>
             </div>
         </section>
@@ -844,27 +844,32 @@
                     </svg>
                 </summary>
                 <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>El descuento depende del procesador que utilices. Los <strong>bancos adquirentes</strong>
-                    (como Banco Nación y Banco Provincia) cobran <strong>1.8% + IVA</strong> por ventas con
-                    crédito, con acreditación en 8-10 días hábiles. Los <strong>agregadores fintech</strong>
-                    (Mercado Pago, Ualá) cobran entre 4.39% y 6.29% + IVA, pero ofrecen acreditación
-                    inmediata o en menor plazo. A la comisión base siempre se suma el 21% de IVA sobre
-                    el monto de la comisión.</p>
+                    <p>El descuento depende del canal. <strong>Banco Provincia</strong> publica alrededor de
+                    <strong>1.8% + IVA</strong> en crédito; <strong>Payway</strong> (terminal que ofrece BNA)
+                    publica un máximo de <strong>2% + IVA</strong> en terminal/QR. Los
+                    <strong>agregadores</strong> (Mercado Pago, Ualá) suelen cobrar más con acreditación
+                    inmediata. Desde el <strong>DNU 70/2023</strong> no hay tope legal al arancel al comercio;
+                    el BCRA regula el intercambio entre bancos, no tu contrato final. Sobre la comisión se
+                    aplica <strong>21% de IVA</strong>.</p>
                 </div>
             </details>
 
             <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group">
                 <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Cuáles son las comisiones de Banco Nación para comercios?</h3>
+                    <h3 class="text-base font-semibold">¿Cuáles son las tarifas Payway si adherís por Banco Nación?</h3>
                     <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                     </svg>
                 </summary>
                 <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>Banco Nación cobra <strong>0.8% + IVA para débito</strong> (acreditación en 24 horas)
-                    y <strong>1.8% + IVA para crédito</strong> (acreditación en 8-10 días hábiles). El
-                    mantenimiento de la terminal POS puede ser bonificado o variable según el acuerdo
-                    comercial. No hay una página pública vigente con estas tasas; la última verificación manual es del 14 de febrero de 2026.</p>
+                    <p>Banco Nación no publica un arancel propio al comercio: ofrece terminales
+                    <strong>Payway</strong>. En la ayuda oficial de Payway, los <strong>aranceles máximos</strong>
+                    en terminal/QR son hasta <strong>1,4% + IVA</strong> débito Visa/Cabal,
+                    <strong>1,6% + IVA</strong> débito Mastercard y <strong>2% + IVA</strong> crédito (PyME micro/pequeña:
+                    8 días hábiles). El QR con transferencias (PCT) figura a <strong>0,8% + IVA</strong>.
+                    Son tarifas del procesador, no una promesa del banco; tu contrato puede diferir.
+                    <a href="https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones" rel="noopener" target="_blank"
+                       class="text-blue-600 underline hover:text-blue-800">Fuente Payway</a>.</p>
                 </div>
             </details>
 
@@ -876,13 +881,12 @@
                     </svg>
                 </summary>
                 <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>Un <strong>banco adquirente</strong> (como Banco Nación o Banco Provincia) tiene relación
-                    directa con las marcas de tarjetas (Visa, Mastercard) y opera bajo los aranceles regulados
-                    por el BCRA. Un <strong>agregador de pagos</strong> (como Mercado Pago o Ualá) funciona como
-                    intermediario: procesa pagos bajo su propia cuenta adquirente y fija sus propias comisiones,
-                    generalmente más altas pero con mayor simplicidad de alta y acreditación más rápida. Los bancos
-                    requieren trámites de adhesión y una terminal POS; los agregadores permiten empezar a cobrar
-                    con solo descargar una app.</p>
+                    <p>Un <strong>banco adquirente</strong> (como Banco Provincia) capta ventas con tarjeta y
+                    negocia el arancel con el comercio; desde el <strong>DNU 70/2023</strong> no existe un tope
+                    legal al arancel al comercio (solo subsiste el tope de <strong>intercambio</strong> del BCRA).
+                    BNA suele operar vía <strong>procesadores</strong> como Payway, cuyas tarifas públicas listamos
+                    aparte. Un <strong>agregador</strong> (Mercado Pago, Ualá) procesa bajo su cuenta y fija
+                    comisiones propias, en general más altas pero con alta más simple y acreditación rápida.</p>
                 </div>
             </details>
 
@@ -1395,6 +1399,10 @@
                 'Billeteras digitales': entities.filter(e => e.type.includes('Agregador') || e.type.includes('Fintech')),
                 'Procesadores': entities.filter(e => e.type.includes('Procesador'))
             };
+            const columns = [
+                ['Bancos tradicionales', 'Procesadores'],
+                ['Billeteras digitales'],
+            ];
 
             const hasLowestFee = (entity) => {
                 const extractRate = (rateStr) => {
@@ -1411,7 +1419,7 @@
                 });
             };
 
-            grid.innerHTML = Object.entries(groups).filter(([_, groupEntities]) => groupEntities.length > 0).map(([groupName, groupEntities]) => `
+            const renderGroup = (groupName, groupEntities) => `
                 <div class="space-y-3">
                     <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider px-1">${groupName}</h3>
                     <div class="space-y-3">
@@ -1438,7 +1446,15 @@
                         `).join('')}
                     </div>
                 </div>
-            `).join('');
+            `;
+
+            grid.innerHTML = columns.map((groupNames) => {
+                const sections = groupNames
+                    .map((name) => [name, groups[name]])
+                    .filter(([, groupEntities]) => groupEntities.length > 0);
+                if (!sections.length) return '';
+                return `<div class="space-y-6">${sections.map(([name, ents]) => renderGroup(name, ents)).join('')}</div>`;
+            }).filter(Boolean).join('');
         }
 
         function renderHeroMetrics(entities) {
@@ -1614,7 +1630,7 @@
             };
 
             const entityData = [
-                { name: 'Banco Nación', id: 'bna' },
+                { name: 'Payway (vía BNA)', id: 'bna' },
                 { name: 'Banco Provincia', id: 'bapro' },
                 { name: 'Mercado Pago', id: 'mercadopago' },
                 { name: 'Ualá', id: 'uala' }

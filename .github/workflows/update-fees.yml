@@ -54,7 +54,7 @@ jobs:
             echo "::endgroup::"
           }
           run_scraper mercadopago go run ./cmd/update-mercadopago
-          run_scraper bna go run ./cmd/update-bna
+          run_scraper payway go run ./cmd/update-payway
           run_scraper bapro go run ./cmd/update-bapro
           run_scraper uala go run ./cmd/update-uala
           {

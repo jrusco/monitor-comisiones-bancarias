@@ -30,7 +30,7 @@ function assertReadmeSources(readme, urls) {
         if (!known) {
             throw new Error(
                 `README cites ${url}, which is not a feeUrl, apiUrl, or apiDocs in data.json. ` +
-                'Fee sources live on the entity. Banco Nación has no public tariff; do not point it at Fiserv or a repealed BCRA page (issue #44).'
+                'Fee sources live on the entity feeUrl in data.json. The bna row uses Payway ayuda, not Fiserv or repealed BCRA merchant caps (issue #44).'
             );
         }
     }

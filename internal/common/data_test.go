@@ -44,21 +44,21 @@ const fixtureJSON = `[
     },
     {
         "id": "bna",
-        "name": "Banco Nación",
-        "type": "Banco (Adquirente)",
+        "name": "Payway (vía BNA)",
+        "type": "Procesador — tarifas públicas",
         "color": "bg-bna-primary",
         "textColor": "text-bna-primary",
         "logo": "BNA",
         "logoUrl": "assets/logos/bna.svg",
-        "feeUrl": "https://aranceles.fiservargentina.com/",
-        "apiUrl": "N/A - Integración vía Procesadores (Fiserv/Payway)",
+        "feeUrl": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones",
+        "apiUrl": "N/A — BNA ofrece terminales Payway",
         "hasApi": false,
         "lastUpdated": "2026-02-14T12:00:00Z",
         "fees": [
             {
-                "concept": "Débito",
-                "term": "24 hs",
-                "rate": "0.8% + IVA"
+                "concept": "Débito (Terminal/QR)",
+                "term": "1 día hábil",
+                "rate": "1.4% + IVA"
             }
         ]
     }
