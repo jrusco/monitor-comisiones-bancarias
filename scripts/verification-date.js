@@ -41,7 +41,7 @@
         const anyStale = recent < entities.length;
         const text = oldest.getTime() === latest.getTime()
             ? `Verificado: ${formatDate(oldestISO)}`
-            : `Verificado desde: ${formatDate(oldestISO)} (${recent} de ${entities.length} al día)`;
+            : `Verificado el: ${formatDate(oldestISO)} (${recent} de ${entities.length} al día)`;
 
         return { text, datetime: oldestISO, fresh: !anyStale, recent, total: entities.length };
     }

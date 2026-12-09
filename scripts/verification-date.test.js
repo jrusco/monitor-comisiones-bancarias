@@ -14,5 +14,7 @@ test('the site badge uses the oldest verification, not the newest', () => {
     assert.equal(summary.total, 2);
     assert.equal(summary.fresh, false);
     assert.match(summary.text, /1 de 2/);
+    assert.match(summary.text, /^Verificado el:/);
+    assert.doesNotMatch(summary.text, /Verificado desde/);
     assert.doesNotMatch(summary.datetime, /^2026-12-06/);
 });

@@ -1399,6 +1399,10 @@
                 'Billeteras digitales': entities.filter(e => e.type.includes('Agregador') || e.type.includes('Fintech')),
                 'Procesadores': entities.filter(e => e.type.includes('Procesador'))
             };
+            const columns = [
+                ['Bancos tradicionales', 'Procesadores'],
+                ['Billeteras digitales'],
+            ];
 
             const hasLowestFee = (entity) => {
                 const extractRate = (rateStr) => {
@@ -1415,7 +1419,7 @@
                 });
             };
 
-            grid.innerHTML = Object.entries(groups).filter(([_, groupEntities]) => groupEntities.length > 0).map(([groupName, groupEntities]) => `
+            const renderGroup = (groupName, groupEntities) => `
                 <div class="space-y-3">
                     <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider px-1">${groupName}</h3>
                     <div class="space-y-3">
@@ -1442,7 +1446,15 @@
                         `).join('')}
                     </div>
                 </div>
-            `).join('');
+            `;
+
+            grid.innerHTML = columns.map((groupNames) => {
+                const sections = groupNames
+                    .map((name) => [name, groups[name]])
+                    .filter(([, groupEntities]) => groupEntities.length > 0);
+                if (!sections.length) return '';
+                return `<div class="space-y-6">${sections.map(([name, ents]) => renderGroup(name, ents)).join('')}</div>`;
+            }).filter(Boolean).join('');
         }
 
         function renderHeroMetrics(entities) {
