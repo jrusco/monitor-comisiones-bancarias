@@ -14,6 +14,15 @@
         });
     }
 
+    function formatBadgeDate(isoString) {
+        const date = new Date(isoString);
+        if (!isoString || Number.isNaN(date.getTime())) return null;
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = String(date.getFullYear() % 100).padStart(2, '0');
+        return `${day}/${month}/${year}`;
+    }
+
     function isStale(isoString, now = Date.now()) {
         if (!isoString) return true;
         const verifiedAt = new Date(isoString).getTime();
@@ -30,20 +39,15 @@
     function verificationSummary(entities, now = Date.now()) {
         const dated = entities.filter((entity) => entity.lastUpdated && !Number.isNaN(new Date(entity.lastUpdated).getTime()));
         if (!dated.length) {
-            return { text: 'Sin fecha de verificación', datetime: null, fresh: false, recent: 0, total: entities.length };
+            return { text: 'Sin fecha de verificación', datetime: null, fresh: false };
         }
 
-        const times = dated.map((entity) => new Date(entity.lastUpdated).getTime());
-        const oldest = new Date(Math.min(...times));
-        const latest = new Date(Math.max(...times));
-        const recent = dated.filter((entity) => !isStale(entity.lastUpdated, now)).length;
-        const oldestISO = oldest.toISOString();
-        const anyStale = recent < entities.length;
-        const text = oldest.getTime() === latest.getTime()
-            ? `Verificado: ${formatDate(oldestISO)}`
-            : `Verificado el: ${formatDate(oldestISO)} (${recent} de ${entities.length} al día)`;
+        const oldestISO = new Date(Math.min(...dated.map((entity) => new Date(entity.lastUpdated).getTime()))).toISOString();
+        const badgeDate = formatBadgeDate(oldestISO);
+        const fresh = entities.every((entity) => entity.lastUpdated && !isStale(entity.lastUpdated, now));
+        const text = badgeDate ? `Verificado el: ${badgeDate}` : 'Sin fecha de verificación';
 
-        return { text, datetime: oldestISO, fresh: !anyStale, recent, total: entities.length };
+        return { text, datetime: oldestISO, fresh };
     }
 
     return { STALE_AFTER_MS, formatDate, isStale, staleWarning, verificationSummary };
