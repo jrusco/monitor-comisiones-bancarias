@@ -1,6 +1,7 @@
-// Calculator behaviour. The results for $10.000 débito are already in the
-// HTML (scripts/prerender.js); this only re-renders them when the inputs change
-// and flags providers whose rates could not be verified recently.
+// Calculator behaviour. The results for $10.000 débito and the fee data
+// (#datos) are already in the HTML (scripts/prerender.js); this re-renders the
+// results when the inputs change, flags providers whose rates could not be
+// verified recently, and sends the GA4 events.
 (function () {
     const { resultsHtml, parseAmount, DEFAULT_AMOUNT } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
@@ -28,9 +29,7 @@
         list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva);
         clearTimeout(trackTimer);
         trackTimer = setTimeout(() => {
-            if (typeof gtag === 'function') {
-                gtag('event', 'simulator_use', { payment_type: s.type, amount: s.amount });
-            }
+            track('simulator_use', { payment_type: s.type, amount: s.amount });
         }, 800);
     }
 
@@ -57,20 +56,39 @@
     form.addEventListener('change', render);
     amountInput.addEventListener('focus', () => amountInput.select());
 
-    fetch('data.json')
-        .then((response) => {
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return response.json();
-        })
-        .then((data) => {
-            entities = data;
-            flagStaleProviders();
-            // The prerendered list already matches the defaults; only redraw if
-            // the visitor changed something before data.json arrived.
-            const s = state();
-            if (s.amount !== DEFAULT_AMOUNT || s.type !== 'debito' || !s.iva) render();
-        })
-        .catch((error) => {
-            console.error('No se pudieron cargar las comisiones:', error);
+    function track(name, params) {
+        if (typeof gtag === 'function') gtag('event', name, params);
+    }
+
+    document.querySelectorAll('.faq-item').forEach((item) => {
+        item.addEventListener('toggle', () => {
+            if (!item.open) return;
+            const question = item.querySelector('h3');
+            track('faq_open', { question: question ? question.textContent.substring(0, 50) : '' });
         });
+    });
+
+    document.querySelectorAll('a[target="_blank"]').forEach((link) => {
+        link.addEventListener('click', () => {
+            const provider = link.closest('[data-entity]');
+            track('outbound_click', { url: link.href, entity: provider ? provider.dataset.entity : 'unknown' });
+        });
+    });
+
+    try {
+        entities = JSON.parse(document.getElementById('datos').textContent);
+    } catch (error) {
+        // Without data the prerendered $10.000 débito list would sit under
+        // inputs it does not match, so replace it with a visible error.
+        console.error('No se pudieron leer las comisiones:', error);
+        list.innerHTML = '<li class="result-empty">No pudimos cargar las comisiones. Recargá la página para calcular.</li>';
+        form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
+        return;
+    }
+
+    flagStaleProviders();
+    // The prerendered list already matches the defaults; redraw only if the
+    // browser restored other values (back button, autofill).
+    const s = state();
+    if (s.amount !== DEFAULT_AMOUNT || s.type !== 'debito' || !s.iva) render();
 })();

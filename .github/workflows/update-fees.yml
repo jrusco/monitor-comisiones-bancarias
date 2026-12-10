@@ -82,14 +82,19 @@ jobs:
         run: |
           SIZE=$(wc -c < tailwind.min.css)
           echo "tailwind.min.css size: ${SIZE} bytes"
-          if [ "$SIZE" -lt 15000 ]; then
-            echo "ERROR: tailwind.min.css is too small (${SIZE} bytes, expected >15KB)"
+          # Measured on 10 Dec 2026: the full build is 24 KB; input.css's own
+          # rules with no generated utilities are 13 KB. The floor sits between.
+          if [ "$SIZE" -lt 20000 ]; then
+            echo "ERROR: tailwind.min.css is too small (${SIZE} bytes, expected >20KB)"
             echo "This likely means a Tailwind version/config mismatch. Check @import vs @tailwind directives."
             exit 1
           fi
-          for class in "result-row" "calc-card" "provider-grid" "bg-mercadopago-primary" "bg-uala-primary"; do
-            if ! grep -q "$class" tailwind.min.css; then
-              echo "ERROR: Missing critical Tailwind utility class: $class"
+          # Only generated utilities prove Tailwind scanned the page: every
+          # entity color class from data.json. Hand-written input.css rules
+          # (result-row, sr-only) reach the output even when generation breaks.
+          for class in $(node -p "require('./data.json').map((e) => e.color).join(' ')"); do
+            if ! grep -q "\.$class" tailwind.min.css; then
+              echo "ERROR: Missing generated Tailwind utility class: $class"
               exit 1
             fi
           done

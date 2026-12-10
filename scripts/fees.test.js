@@ -44,3 +44,16 @@ test('parses Argentine amounts', () => {
     assert.equal(fees.parseAmount('1.234,5'), 1234.5);
     assert.equal(fees.parseAmount('abc'), 0);
 });
+
+test('reads a lone decimal dot as a decimal point', () => {
+    assert.equal(fees.parseAmount('99.5'), 99.5);
+    assert.equal(fees.parseAmount('1234.56'), 1234.56);
+    assert.equal(fees.parseAmount('1.234.567'), 1234567);
+});
+
+test('rate labels add IVA only when the source rate says so', () => {
+    assert.equal(fees.rateLabel({ rate: '0.80% - 6.29% + IVA (según medio)' }), '0,8 a 6,29\u00a0% + IVA (según medio)');
+    assert.equal(fees.rateLabel({ rate: '3.14% + IVA' }, false), '3,14\u00a0%');
+    assert.equal(fees.rateLabel({ rate: '0.6%' }), '0,6\u00a0%');
+    assert.equal(fees.rateLabel({ rate: 'Bonificado' }), 'Bonificado');
+});

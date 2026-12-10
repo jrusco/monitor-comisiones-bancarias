@@ -46,6 +46,20 @@
         return note ? note[1] : '';
     }
 
+    // Display text for a fee's rate: "3.14% + IVA" -> "3,14 % + IVA";
+    // "0.80% - 6.29% + IVA (según medio)" -> "0,8 a 6,29 % + IVA (según medio)".
+    // withIVA adds "+ IVA" only when the source rate says IVA applies.
+    // Returns plain text: escape it before putting it in HTML.
+    function rateLabel(fee, withIVA = true) {
+        if (!fee) return '';
+        const rates = parseRates(fee.rate);
+        if (!rates.length) return String(fee.rate);
+        const text = rateText({ min: Math.min(...rates), max: Math.max(...rates) });
+        const iva = withIVA && /IVA/i.test(fee.rate) ? ' + IVA' : '';
+        const note = rateNote(fee.rate);
+        return `${text}${iva}${note ? ` (${note})` : ''}`;
+    }
+
     function options(entities, type) {
         const rows = [];
         for (const entity of entities) {
@@ -100,9 +114,15 @@
             : pct(option.min);
     }
 
-    // "123.456" or "10000,50" -> number; anything else -> 0
+    // "123.456" or "10000,50" -> number; anything else -> 0.
+    // With no comma, a single dot followed by 1 or 2 digits is a decimal
+    // point ("99.5", "1234.56"), as typed on a phone set to another locale.
     function parseAmount(text) {
-        const clean = String(text).replace(/[^\d,]/g, '').replace(',', '.');
+        let clean = String(text).replace(/[^\d,.]/g, '');
+        if (!clean.includes(',') && /^\d+\.\d{1,2}$/.test(clean)) {
+            clean = clean.replace('.', ',');
+        }
+        clean = clean.replace(/\./g, '').replace(',', '.');
         const value = parseFloat(clean);
         return Number.isFinite(value) && value > 0 ? value : 0;
     }
@@ -160,6 +180,8 @@
         money,
         pct,
         rateText,
+        rateNote,
+        rateLabel,
         parseAmount,
         escapeHtml,
         resultsHtml
