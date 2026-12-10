@@ -4,7 +4,7 @@
 // verified recently, and sends the GA4 events.
 (function () {
     const {
-        resultsHtml, asideText, validateAmount, formatAmountInput, hasOnlyGroupingDots,
+        resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
         winnerText, options, DEFAULT_AMOUNT, AMOUNT_ERRORS
     } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
@@ -37,9 +37,7 @@
         if (!entities) return;
         const s = state();
         showAmountError(s.error);
-        list.innerHTML = s.error
-            ? '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>'
-            : resultsHtml(entities, s.type, s.amount, s.iva);
+        list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva, s.error);
         announce(s);
         // aria-live: write only on change, or each keystroke re-announces it.
         const asideNow = asideText(entities, s.type);
@@ -52,7 +50,13 @@
             // entity = the cheapest provider for these inputs, as the old
             // simulator's entity field was the provider picked.
             const top = options(entities, s.type)[0];
-            track('simulator_use', { payment_type: s.type, amount: s.amount, entity: top ? top.entityId : '' });
+            // amount_error tells an invalid or too large amount apart from an empty field.
+            track('simulator_use', {
+                payment_type: s.type,
+                amount: s.amount,
+                amount_error: s.error || '',
+                entity: top ? top.entityId : ''
+            });
         }, 800);
     }
 
@@ -81,9 +85,7 @@
 
     // Groups thousands while typing and keeps the caret next to the same digit.
     function formatWhileTyping(event) {
-        const pasted = /^insertFrom|^insertReplacement/.test(event.inputType || '');
-        const prevGrouped = !pasted && hasOnlyGroupingDots(lastAmountValue);
-        const typedDot = event.inputType === 'insertText' && event.data === '.';
+        const { prevGrouped, typedDot } = amountEditFlags(event.inputType, event.data, lastAmountValue);
         const caret = amountInput.selectionStart ?? amountInput.value.length;
         const next = formatAmountInput(amountInput.value, caret, prevGrouped, typedDot);
         if (next && next.value !== amountInput.value) {

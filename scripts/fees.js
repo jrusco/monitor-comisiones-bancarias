@@ -144,6 +144,25 @@
     // Anything else ("-500", "1e6", "abc") is an error, not a different amount.
     const AMOUNT_CHARS = /^[\d\s$.,]*$/;
 
+    // True when raw uses only amount characters and at most one comma.
+    function isAmountText(raw) {
+        return AMOUNT_CHARS.test(raw) && (raw.match(/,/g) || []).length <= 1;
+    }
+
+    const GROUPED = /^\d{1,3}(\.\d{3})+$/;
+
+    // True when every dot is a thousands dot or the one decimal dot.
+    // compact has no spaces or "$". Accepts "1.234", "1.234,5", "1500,75",
+    // "99.5" and "99." (a decimal dot still being typed); rejects "1.2.3",
+    // "1..5" and "12.3456".
+    function hasValidDots(compact) {
+        const [intPart, decimals] = compact.split(',');
+        if (decimals !== undefined) {
+            return /^\d*$/.test(decimals) && (/^\d*$/.test(intPart) || GROUPED.test(intPart));
+        }
+        return /^\d*$/.test(compact) || GROUPED.test(compact) || /^\d*\.\d{0,2}$/.test(compact);
+    }
+
     // Reads the amount field. Returns { amount, error }: amount is 0 when the
     // field is empty, zero or has an error; error is null, 'invalid' or 'max'.
     // "123.456" or "10000,50" -> number. With no comma, a single dot
@@ -151,11 +170,11 @@
     // as typed on a phone set to another locale.
     function validateAmount(text) {
         const raw = String(text);
-        if (!AMOUNT_CHARS.test(raw) || (raw.match(/,/g) || []).length > 1) {
+        let clean = raw.replace(/[\s$]/g, '');
+        if (!isAmountText(raw) || !hasValidDots(clean)) {
             return { amount: 0, error: 'invalid' };
         }
-        let clean = raw.replace(/[^\d,.]/g, '');
-        if (!clean.includes(',') && /^\d+\.\d{1,2}$/.test(clean)) {
+        if (!clean.includes(',') && /^\d*\.\d{1,2}$/.test(clean)) {
             clean = clean.replace('.', ',');
         }
         clean = clean.replace(/\./g, '').replace(',', '.');
@@ -163,11 +182,6 @@
         if (!Number.isFinite(value) || value <= 0) return { amount: 0, error: null };
         if (value > MAX_AMOUNT) return { amount: 0, error: 'max' };
         return { amount: value, error: null };
-    }
-
-    // The amount as a number, or 0 for empty, zero or invalid input.
-    function parseAmount(text) {
-        return validateAmount(text).amount;
     }
 
     // Live formatting for the amount field: groups thousands while typing.
@@ -178,7 +192,7 @@
     // invalid value stays visible next to its error, and a lone "99.5" may be
     // a decimal dot until the user adds more digits or leaves the field.
     function formatAmountInput(raw, caret, prevGrouped, typedDot) {
-        if (!AMOUNT_CHARS.test(raw) || (raw.match(/,/g) || []).length > 1) return null;
+        if (!isAmountText(raw)) return null;
         let text = raw;
         let at = caret;
         // After grouped digits ("1.234"), a typed dot can only mean decimals.
@@ -211,7 +225,19 @@
     // True when every dot in value is a thousands separator: "1.234", "12.345,6".
     function hasOnlyGroupingDots(value) {
         const intPart = String(value).replace(/[\s$]/g, '').split(',')[0];
-        return /^\d{1,3}(\.\d{3})+$/.test(intPart);
+        return GROUPED.test(intPart);
+    }
+
+    // The flags formatAmountInput needs for one input event. inputType and
+    // data come from the event; lastValue is the field before the edit.
+    // Pasted text replaces the old value, so the old grouping says nothing
+    // about it: "99.5" pasted over "10.000" stays 99,5 instead of 995.
+    function amountEditFlags(inputType, data, lastValue) {
+        const pasted = /^insertFrom|^insertReplacement/.test(inputType || '');
+        return {
+            prevGrouped: !pasted && hasOnlyGroupingDots(lastValue),
+            typedDot: inputType === 'insertText' && data === '.'
+        };
     }
 
     function escapeHtml(text) {
@@ -222,8 +248,26 @@
             .replace(/"/g, '&quot;');
     }
 
-    // One <li> per option. Same markup in the prerender and the browser.
-    function resultsHtml(entities, type, amount, includeIVA) {
+    // Ties share the tag: two providers at 0,8 % are both the cheapest.
+    function isBest(option, top) {
+        return option.min === top.min && option.max === top.max;
+    }
+
+    function keepText(r) {
+        return r.isRange ? `${money(r.keepMin)} a ${money(r.keepMax)}` : money(r.keepMax);
+    }
+
+    // Published ceilings leave the seller at least this much, not exactly.
+    function keepLabel(isMaximum) {
+        return isMaximum ? 'te quedan como mínimo' : 'te quedan';
+    }
+
+    // One <li> per option, or one empty-state <li>. Same markup in the
+    // prerender and the browser. error is validateAmount's error, if any.
+    function resultsHtml(entities, type, amount, includeIVA, error) {
+        if (error) {
+            return '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>';
+        }
         const rows = options(entities, type);
         if (!amount) {
             return '<li class="result-empty">Ingresá el monto de la venta para ver cuánto te queda.</li>';
@@ -231,13 +275,11 @@
         const top = rows[0];
         return rows.map((option) => {
             const r = calculate(option, amount, includeIVA);
-            // Ties share the tag: two providers at 0,8 % are both the cheapest.
-            const best = option.min === top.min && option.max === top.max;
-            const keep = r.isRange ? `${money(r.keepMin)} a ${money(r.keepMax)}` : money(r.keepMax);
+            const best = isBest(option, top);
+            const keep = keepText(r);
             const fee = r.isRange ? `−${money(r.feeMin)} a ${money(r.feeMax)}` : `−${money(r.feeMin)}`;
             const product = option.product ? ` <span class="result-product">${escapeHtml(option.product)}</span>` : '';
             const note = option.note ? ` · ${escapeHtml(option.note)}` : '';
-            const keepLabel = option.isMaximum ? 'Te quedan como mínimo ' : 'Te quedan ';
             const logo = option.logoUrl
                 ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
                 : `<span class="result-logo ${escapeHtml(option.color)}" aria-hidden="true"></span>`;
@@ -249,7 +291,7 @@
                     <p class="result-meta">${capitalize(optionRateText(option))} · ${escapeHtml(option.term)}${note}</p>
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">${keepLabel}</span>${keep}</p>
+                    <p class="result-keep"><span class="sr-only">${capitalize(keepLabel(option.isMaximum))} </span>${keep}</p>
                     <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
                 </div>
             </li>`;
@@ -257,18 +299,18 @@
     }
 
     // One sentence for the screen-reader status: the cheapest option and what
-    // the seller keeps. Ties share the rate, so they share the amount.
+    // the seller keeps. Ties share the rate, so they share the amount. If any
+    // tied option is a published ceiling, the sentence says "como mínimo".
     function winnerText(entities, type, amount, includeIVA) {
         const rows = options(entities, type);
         if (!amount || !rows.length) return '';
         const top = rows[0];
-        const names = rows
-            .filter((o) => o.min === top.min && o.max === top.max)
+        const tied = rows.filter((o) => isBest(o, top));
+        const names = tied
             .map((o) => o.name)
             .filter((name, i, all) => all.indexOf(name) === i);
-        const r = calculate(top, amount, includeIVA);
-        const keep = r.isRange ? `${money(r.keepMin)} a ${money(r.keepMax)}` : money(r.keepMax);
-        const label = top.isMaximum ? 'te quedan como mínimo' : 'te quedan';
+        const keep = keepText(calculate(top, amount, includeIVA));
+        const label = keepLabel(tied.some((o) => o.isMaximum));
         return `Menor costo: ${names.join(' y ')}, ${label} ${keep}.`;
     }
 
@@ -309,10 +351,10 @@
         CLAVE_DNI_NOT_QR,
         rateNote,
         rateLabel,
-        parseAmount,
         validateAmount,
         formatAmountInput,
         hasOnlyGroupingDots,
+        amountEditFlags,
         winnerText,
         MAX_AMOUNT,
         AMOUNT_ERRORS,
