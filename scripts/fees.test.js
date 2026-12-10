@@ -86,3 +86,67 @@ test('asideText covers IVA, non-immediate terms and unparseable rates', () => {
     assert.doesNotMatch(one('0.6% + IVA'), /sin IVA adicional/);
     assert.match(one('0.6%', '24 hs hábiles'), /acreditación en 24 hs hábiles\./);
 });
+
+test('rejects amounts with signs, exponents or letters instead of changing them (issue 71)', () => {
+    for (const text of ['-500', '1e6', 'abc', '10a', '+100', '1,2,3']) {
+        assert.deepEqual(fees.validateAmount(text), { amount: 0, error: 'invalid' }, text);
+        assert.equal(fees.parseAmount(text), 0, text);
+    }
+});
+
+test('caps the amount at MAX_AMOUNT (issue 71)', () => {
+    assert.equal(fees.MAX_AMOUNT, 100000000);
+    assert.deepEqual(fees.validateAmount('100.000.000'), { amount: 100000000, error: null });
+    assert.deepEqual(fees.validateAmount('100.000.001'), { amount: 0, error: 'max' });
+    assert.deepEqual(fees.validateAmount('99999999999999'), { amount: 0, error: 'max' });
+    assert.equal(fees.AMOUNT_ERRORS.max, 'El monto máximo es $100.000.000.');
+});
+
+test('valid amounts parse as before (issue 71)', () => {
+    const cases = { '10.000': 10000, '1500,75': 1500.75, '$ 25.000': 25000, '10 000': 10000, '99.5': 99.5, '1.234.567': 1234567 };
+    for (const [text, amount] of Object.entries(cases)) {
+        assert.deepEqual(fees.validateAmount(text), { amount, error: null }, text);
+    }
+    for (const text of ['', '0', '  ', '$']) {
+        assert.deepEqual(fees.validateAmount(text), { amount: 0, error: null }, JSON.stringify(text));
+    }
+});
+
+test('groups thousands while typing and keeps the caret by the same digit (issue 71)', () => {
+    const f = fees.formatAmountInput;
+    assert.deepEqual(f('1234', 4, false, false), { value: '1.234', caret: 5 });
+    assert.deepEqual(f('12345', 3, false, false), { value: '12.345', caret: 4 });
+    // A digit typed in the middle of a grouped number.
+    assert.deepEqual(f('1.2345', 3, true, false), { value: '12.345', caret: 2 });
+    // Backspace at the end of "1.234" leaves "1.23": thousands dots, not decimals.
+    assert.deepEqual(f('1.23', 4, true, false), { value: '123', caret: 3 });
+    // A decimal comma, typed or kept.
+    assert.deepEqual(f('1500,', 5, false, false), { value: '1.500,', caret: 6 });
+    assert.deepEqual(f('1.500,7', 7, true, false), { value: '1.500,7', caret: 7 });
+    // A dot typed after grouped digits is the decimal separator.
+    assert.deepEqual(f('1.234.', 6, true, true), { value: '1.234,', caret: 6 });
+    // Pasted text.
+    assert.deepEqual(f('$ 25.000', 8, false, false), { value: '25.000', caret: 6 });
+    assert.deepEqual(f('10 000', 6, false, false), { value: '10.000', caret: 6 });
+    assert.deepEqual(f('0010', 4, false, false), { value: '10', caret: 2 });
+});
+
+test('leaves possible decimal dots and invalid text as typed (issue 71)', () => {
+    const f = fees.formatAmountInput;
+    assert.equal(f('99.', 3, false, true), null);
+    assert.equal(f('99.5', 4, false, false), null);
+    assert.equal(f('10.0', 4, false, false), null);
+    assert.equal(f('-500', 4, false, false), null);
+    assert.equal(f('1e6', 3, false, false), null);
+    assert.equal(fees.hasOnlyGroupingDots('1.234'), true);
+    assert.equal(fees.hasOnlyGroupingDots('12.345,6'), true);
+    assert.equal(fees.hasOnlyGroupingDots('99.5'), false);
+    assert.equal(fees.hasOnlyGroupingDots('1234'), false);
+});
+
+test('the status sentence names only the cheapest option (issue 70)', () => {
+    assert.equal(fees.winnerText(entities, 'debito', 10000, true), 'Menor costo: A, te quedan $9.806 a $9.831.');
+    const capped = [{ ...entities[0], ratesAreMaximum: true }];
+    assert.match(fees.winnerText(capped, 'debito', 10000, true), /te quedan como mínimo \$9\.806 a \$9\.831\.$/);
+    assert.equal(fees.winnerText(entities, 'debito', 0, true), '');
+});

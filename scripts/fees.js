@@ -131,17 +131,87 @@
             : pct(option.min);
     }
 
-    // "123.456" or "10000,50" -> number; anything else -> 0.
-    // With no comma, a single dot followed by 1 or 2 digits is a decimal
-    // point ("99.5", "1234.56"), as typed on a phone set to another locale.
-    function parseAmount(text) {
-        let clean = String(text).replace(/[^\d,.]/g, '');
+    // Largest amount the calculator accepts. A single card sale above
+    // $100.000.000 is not a small-merchant sale; it is almost always a typo.
+    const MAX_AMOUNT = 100000000;
+
+    const AMOUNT_ERRORS = {
+        invalid: 'Escribí solo números, por ejemplo 10.000 o 1500,75.',
+        max: `El monto máximo es ${money(MAX_AMOUNT)}.`
+    };
+
+    // Characters an amount may contain: digits, spaces, "$", "." and ",".
+    // Anything else ("-500", "1e6", "abc") is an error, not a different amount.
+    const AMOUNT_CHARS = /^[\d\s$.,]*$/;
+
+    // Reads the amount field. Returns { amount, error }: amount is 0 when the
+    // field is empty, zero or has an error; error is null, 'invalid' or 'max'.
+    // "123.456" or "10000,50" -> number. With no comma, a single dot
+    // followed by 1 or 2 digits is a decimal point ("99.5", "1234.56"),
+    // as typed on a phone set to another locale.
+    function validateAmount(text) {
+        const raw = String(text);
+        if (!AMOUNT_CHARS.test(raw) || (raw.match(/,/g) || []).length > 1) {
+            return { amount: 0, error: 'invalid' };
+        }
+        let clean = raw.replace(/[^\d,.]/g, '');
         if (!clean.includes(',') && /^\d+\.\d{1,2}$/.test(clean)) {
             clean = clean.replace('.', ',');
         }
         clean = clean.replace(/\./g, '').replace(',', '.');
         const value = parseFloat(clean);
-        return Number.isFinite(value) && value > 0 ? value : 0;
+        if (!Number.isFinite(value) || value <= 0) return { amount: 0, error: null };
+        if (value > MAX_AMOUNT) return { amount: 0, error: 'max' };
+        return { amount: value, error: null };
+    }
+
+    // The amount as a number, or 0 for empty, zero or invalid input.
+    function parseAmount(text) {
+        return validateAmount(text).amount;
+    }
+
+    // Live formatting for the amount field: groups thousands while typing.
+    // raw is the field value, caret the cursor index in it. prevGrouped is
+    // true when the value before this edit had only thousands dots ("1.234").
+    // typedDot is true when this edit typed a "." key.
+    // Returns { value, caret }, or null to leave the field as typed: an
+    // invalid value stays visible next to its error, and a lone "99.5" may be
+    // a decimal dot until the user adds more digits or leaves the field.
+    function formatAmountInput(raw, caret, prevGrouped, typedDot) {
+        if (!AMOUNT_CHARS.test(raw) || (raw.match(/,/g) || []).length > 1) return null;
+        let text = raw;
+        let at = caret;
+        // After grouped digits ("1.234"), a typed dot can only mean decimals.
+        if (typedDot && prevGrouped && at === text.length && !text.includes(',') && text[at - 1] === '.') {
+            text = text.slice(0, at - 1) + ',' + text.slice(at);
+        }
+        const compact = text.replace(/[\s$]/g, '');
+        if (!compact.includes(',') && compact.includes('.')) {
+            const groups = compact.split('.');
+            const grouped = groups.slice(1).every((g) => g.length === 3);
+            if (!grouped && !prevGrouped) return null;
+        }
+        // Count digits and the comma before the caret, then rebuild.
+        const kept = (s) => s.replace(/[^\d,]/g, '');
+        let before = kept(text.slice(0, at)).length;
+        const [intRaw, decimals] = kept(text).split(',');
+        const intDigits = intRaw.replace(/^0+(?=\d)/, '');
+        before = Math.max(0, before - (intRaw.length - intDigits.length));
+        const intPart = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const value = decimals === undefined ? intPart : `${intPart},${decimals}`;
+        let pos = 0;
+        let seen = 0;
+        while (pos < value.length && seen < before) {
+            if (value[pos] !== '.') seen++;
+            pos++;
+        }
+        return { value, caret: pos };
+    }
+
+    // True when every dot in value is a thousands separator: "1.234", "12.345,6".
+    function hasOnlyGroupingDots(value) {
+        const intPart = String(value).replace(/[\s$]/g, '').split(',')[0];
+        return /^\d{1,3}(\.\d{3})+$/.test(intPart);
     }
 
     function escapeHtml(text) {
@@ -186,6 +256,22 @@
         }).join('');
     }
 
+    // One sentence for the screen-reader status: the cheapest option and what
+    // the seller keeps. Ties share the rate, so they share the amount.
+    function winnerText(entities, type, amount, includeIVA) {
+        const rows = options(entities, type);
+        if (!amount || !rows.length) return '';
+        const top = rows[0];
+        const names = rows
+            .filter((o) => o.min === top.min && o.max === top.max)
+            .map((o) => o.name)
+            .filter((name, i, all) => all.indexOf(name) === i);
+        const r = calculate(top, amount, includeIVA);
+        const keep = r.isRange ? `${money(r.keepMin)} a ${money(r.keepMax)}` : money(r.keepMax);
+        const label = top.isMaximum ? 'te quedan como mínimo' : 'te quedan';
+        return `Menor costo: ${names.join(' y ')}, ${label} ${keep}.`;
+    }
+
     // Banco Provincia publishes Clave DNI next to its QR, but it is a
     // separate Cuenta DNI method with no QR, so the QR tab explains it under
     // the results instead of ranking it. The FAQ reuses the same sentence.
@@ -224,6 +310,12 @@
         rateNote,
         rateLabel,
         parseAmount,
+        validateAmount,
+        formatAmountInput,
+        hasOnlyGroupingDots,
+        winnerText,
+        MAX_AMOUNT,
+        AMOUNT_ERRORS,
         escapeHtml,
         resultsHtml,
         asideText
