@@ -3,13 +3,14 @@
 // results when the inputs change, flags providers whose rates could not be
 // verified recently, and sends the GA4 events.
 (function () {
-    const { resultsHtml, parseAmount, options, DEFAULT_AMOUNT } = window.fees;
+    const { resultsHtml, asideText, parseAmount, options, DEFAULT_AMOUNT } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
     const amountInput = document.getElementById('monto');
     const ivaInput = document.getElementById('iva');
     const list = document.getElementById('resultados');
+    const aside = document.getElementById('resultados-aparte');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
     let entities = null;
@@ -27,6 +28,12 @@
         if (!entities) return;
         const s = state();
         list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva);
+        // aria-live: write only on change, or each keystroke re-announces it.
+        const asideNow = asideText(entities, s.type);
+        if (aside && aside.textContent !== asideNow) {
+            aside.textContent = asideNow;
+            aside.hidden = !asideNow;
+        }
         clearTimeout(trackTimer);
         trackTimer = setTimeout(() => {
             // entity = the cheapest provider for these inputs, as the old

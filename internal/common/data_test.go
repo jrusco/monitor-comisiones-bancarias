@@ -45,7 +45,8 @@ const fixtureJSON = `[
     {
         "id": "bna",
         "name": "Payway (vía BNA)",
-        "type": "Procesador — tarifas públicas",
+        "type": "Procesador · arancel máximo publicado",
+        "ratesAreMaximum": true,
         "color": "bg-bna-primary",
         "textColor": "text-bna-primary",
         "logo": "BNA",
@@ -54,6 +55,9 @@ const fixtureJSON = `[
         "apiUrl": "N/A — BNA ofrece terminales Payway",
         "hasApi": false,
         "lastUpdated": "2026-02-14T12:00:00Z",
+        "notes": [
+            "Crédito con American Express: hasta 2,8 % + IVA."
+        ],
         "fees": [
             {
                 "concept": "Débito (Terminal/QR)",

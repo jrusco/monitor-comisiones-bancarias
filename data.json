@@ -2,15 +2,21 @@
     {
         "id": "bna",
         "name": "Payway (vía BNA)",
-        "type": "Procesador — tarifas públicas",
+        "type": "Procesador · arancel máximo publicado",
+        "ratesAreMaximum": true,
         "color": "bg-bna-primary",
         "textColor": "text-bna-dark",
-        "logo": "BNA",
-        "logoUrl": "assets/logos/bna.svg",
+        "logo": "PW",
+        "logoUrl": "assets/logos/payway.svg",
         "feeUrl": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones",
         "apiUrl": "N/A — BNA ofrece terminales Payway; +Pagos Nación es otro producto",
         "hasApi": false,
         "lastUpdated": "2026-12-09T01:19:22Z",
+        "notes": [
+            "Crédito con American Express: hasta 2,8 % + IVA.",
+            "Monotributistas: 0 % en débito.",
+            "Crédito en 1 pago: 8 días hábiles para comercios micro y pequeños. Según el tamaño y el rubro del comercio, puede ser 5, 10 o 18 días hábiles."
+        ],
         "fees": [
             {
                 "concept": "Débito (Terminal/QR)",

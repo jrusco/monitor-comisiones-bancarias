@@ -57,3 +57,32 @@ test('rate labels add IVA only when the source rate says so', () => {
     assert.equal(fees.rateLabel({ rate: '0.6%' }), '0,6\u00a0%');
     assert.equal(fees.rateLabel({ rate: 'Bonificado' }), 'Bonificado');
 });
+
+test('labels published maximum tariffs in the results (issue 66)', () => {
+    const capped = [{ ...entities[0], ratesAreMaximum: true }, entities[1]];
+    const html = fees.resultsHtml(capped, 'debito', 10000, true);
+    const [rowA, rowB] = html.split('</li>');
+    assert.match(rowA, /<p class="result-meta">Arancel máximo 1,4 a 1,6\s%\s\+ IVA/);
+    assert.match(rowA, /Te quedan como mínimo /);
+    assert.doesNotMatch(rowB, /Arancel máximo|como mínimo/);
+});
+
+test('explains Clave DNI under the QR results instead of ranking it (issue 68)', () => {
+    const bapro = [{ id: 'bapro', name: 'Banco Provincia', color: 'bg-x', fees: [
+        { concept: 'Clave DNI (Token)', term: 'Inmediato', rate: '0.6%' },
+        { concept: 'QR (Saldo en Cuenta)', term: 'Inmediato', rate: '0.8% + IVA' }
+    ] }];
+    assert.deepEqual(fees.options(bapro, 'qr').map((o) => o.min), [0.8]);
+    const text = fees.asideText(bapro, 'qr');
+    assert.match(text, /^Banco Provincia también cobra con Clave DNI: 0,6\s%, sin IVA adicional publicado, acreditación inmediata\./);
+    assert.match(text, /no es un pago con QR/);
+    assert.equal(fees.asideText(bapro, 'debito'), '');
+});
+
+test('asideText covers IVA, non-immediate terms and unparseable rates', () => {
+    const one = (rate, term = 'Inmediato') => fees.asideText([{ id: 'x', name: 'X', fees: [{ concept: 'Clave DNI (Token)', term, rate }] }], 'qr');
+    assert.equal(one('Bonificado'), '');
+    assert.match(one('0.6% + IVA'), /Clave DNI: 0,6\s% \+ IVA, acreditación inmediata\./);
+    assert.doesNotMatch(one('0.6% + IVA'), /sin IVA adicional/);
+    assert.match(one('0.6%', '24 hs hábiles'), /acreditación en 24 hs hábiles\./);
+});

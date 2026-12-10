@@ -60,6 +60,12 @@
         return `${text}${iva}${note ? ` (${note})` : ''}`;
     }
 
+    // A rate whose source does not mention IVA, while the page adds IVA on top.
+    const NO_IVA_PHRASE = 'sin IVA adicional publicado';
+    function lacksIVA(fee) {
+        return parseRates(fee.rate).length > 0 && !/IVA/i.test(fee.rate);
+    }
+
     function options(entities, type) {
         const rows = [];
         for (const entity of entities) {
@@ -72,6 +78,7 @@
                     name: entity.name,
                     logoUrl: entity.logoUrl || '',
                     color: entity.color,
+                    isMaximum: Boolean(entity.ratesAreMaximum),
                     product: productLabel(fee.concept),
                     term: fee.term,
                     note: rateNote(fee.rate),
@@ -106,6 +113,16 @@
 
     function pct(value) {
         return pctFmt.format(value) + ' %';
+    }
+
+    // Rate of a ranked option with IVA, for any text that states it.
+    // Published ceilings (Payway) must not read as the exact fee.
+    function optionRateText(option) {
+        return `${option.isMaximum ? 'arancel máximo ' : ''}${rateText(option)} + IVA`;
+    }
+
+    function capitalize(text) {
+        return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
     function rateText(option) {
@@ -150,6 +167,7 @@
             const fee = r.isRange ? `−${money(r.feeMin)} a ${money(r.feeMax)}` : `−${money(r.feeMin)}`;
             const product = option.product ? ` <span class="result-product">${escapeHtml(option.product)}</span>` : '';
             const note = option.note ? ` · ${escapeHtml(option.note)}` : '';
+            const keepLabel = option.isMaximum ? 'Te quedan como mínimo ' : 'Te quedan ';
             const logo = option.logoUrl
                 ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
                 : `<span class="result-logo ${escapeHtml(option.color)}" aria-hidden="true"></span>`;
@@ -158,14 +176,33 @@
                 <div class="result-who">
                     ${best ? '<span class="result-tag">Menor costo</span>' : ''}
                     <p class="result-name">${escapeHtml(option.name)}${product}</p>
-                    <p class="result-meta">${rateText(option)} + IVA · ${escapeHtml(option.term)}${note}</p>
+                    <p class="result-meta">${capitalize(optionRateText(option))} · ${escapeHtml(option.term)}${note}</p>
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">Te quedan </span>${keep}</p>
+                    <p class="result-keep"><span class="sr-only">${keepLabel}</span>${keep}</p>
                     <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
                 </div>
             </li>`;
         }).join('');
+    }
+
+    // Banco Provincia publishes Clave DNI next to its QR, but it is a
+    // separate Cuenta DNI method with no QR, so the QR tab explains it under
+    // the results instead of ranking it. The FAQ reuses the same sentence.
+    const CLAVE_DNI_NOT_QR = 'no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.';
+
+    // Plain text for the note under one tab's results, or ''.
+    function asideText(entities, type) {
+        if (type !== 'qr') return '';
+        const parts = [];
+        for (const entity of entities) {
+            const fee = entity.fees.find((f) => /Clave DNI/i.test(f.concept));
+            if (!fee || !parseRates(fee.rate).length) continue;
+            const iva = lacksIVA(fee) ? `, ${NO_IVA_PHRASE}` : '';
+            const term = /inmediat/i.test(fee.term) ? 'acreditación inmediata' : `acreditación en ${String(fee.term).toLowerCase()}`;
+            parts.push(`${entity.name} también cobra con Clave DNI: ${rateLabel(fee)}${iva}, ${term}. No está en el ranking porque ${CLAVE_DNI_NOT_QR}`);
+        }
+        return parts.join(' ');
     }
 
     return {
@@ -180,10 +217,15 @@
         money,
         pct,
         rateText,
+        optionRateText,
+        lacksIVA,
+        NO_IVA_PHRASE,
+        CLAVE_DNI_NOT_QR,
         rateNote,
         rateLabel,
         parseAmount,
         escapeHtml,
-        resultsHtml
+        resultsHtml,
+        asideText
     };
 });
