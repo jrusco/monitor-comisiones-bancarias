@@ -3,11 +3,12 @@
 // results when the inputs change, flags providers whose rates could not be
 // verified recently, and sends the GA4 events.
 (function () {
-    const { resultsHtml, asideText, parseAmount, options, DEFAULT_AMOUNT } = window.fees;
+    const { resultsHtml, asideText, readAmount, amountError, formatTyping, options, DEFAULT_AMOUNT } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
     const amountInput = document.getElementById('monto');
+    const amountErrorText = document.getElementById('monto-error');
     const ivaInput = document.getElementById('iva');
     const list = document.getElementById('resultados');
     const aside = document.getElementById('resultados-aparte');
@@ -17,8 +18,10 @@
     let trackTimer = null;
 
     function state() {
+        const { value, error } = readAmount(amountInput.value);
         return {
-            amount: parseAmount(amountInput.value),
+            amount: value,
+            error,
             type: form.querySelector('input[name="medio"]:checked').value,
             iva: ivaInput.checked
         };
@@ -27,6 +30,7 @@
     function render() {
         if (!entities) return;
         const s = state();
+        showAmountError(s.error);
         list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva);
         // aria-live: write only on change, or each keystroke re-announces it.
         const asideNow = asideText(entities, s.type);
@@ -35,6 +39,7 @@
             aside.hidden = !asideNow;
         }
         clearTimeout(trackTimer);
+        if (s.error) return;
         trackTimer = setTimeout(() => {
             // entity = the cheapest provider for these inputs, as the old
             // simulator's entity field was the provider picked.
@@ -43,8 +48,40 @@
         }, 800);
     }
 
+    // "-500" or "1e6" used to be read as 500 or 16 (issue 71). Now the
+    // field says what is wrong and no result is shown.
+    function showAmountError(error) {
+        const message = amountError(error);
+        if (amountErrorText.textContent !== message) amountErrorText.textContent = message;
+        amountErrorText.hidden = !message;
+        if (message) amountInput.setAttribute('aria-invalid', 'true');
+        else amountInput.removeAttribute('aria-invalid');
+    }
+
+    function groupWhileTyping(event) {
+        if (event.isComposing) return;
+        const strict = (event.inputType || '').startsWith('delete');
+        const { text, caret } = formatTyping(amountInput.value, amountInput.selectionStart, strict);
+        if (text === amountInput.value) return;
+        amountInput.value = text;
+        if (document.activeElement === amountInput) amountInput.setSelectionRange(caret, caret);
+    }
+
+    // Backspace right after a thousands dot deletes the digit before it;
+    // otherwise the dot would come straight back and the key would do nothing.
+    function skipThousandsDot(event) {
+        const { selectionStart: at, selectionEnd: end, value } = amountInput;
+        if (at !== end || !/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(value)) return;
+        if (event.inputType === 'deleteContentBackward' && value[at - 1] === '.') {
+            amountInput.setSelectionRange(at - 1, at - 1);
+        } else if (event.inputType === 'deleteContentForward' && value[at] === '.') {
+            amountInput.setSelectionRange(at + 1, at + 1);
+        }
+    }
+
     function formatAmountField() {
-        const value = parseAmount(amountInput.value);
+        const { value, error } = readAmount(amountInput.value);
+        if (error) return;
         amountInput.value = value ? amountFmt.format(value) : '';
     }
 
@@ -61,7 +98,11 @@
         }
     }
 
-    amountInput.addEventListener('input', render);
+    amountInput.addEventListener('beforeinput', skipThousandsDot);
+    amountInput.addEventListener('input', (event) => {
+        groupWhileTyping(event);
+        render();
+    });
     amountInput.addEventListener('blur', formatAmountField);
     form.addEventListener('change', render);
     amountInput.addEventListener('focus', () => amountInput.select());

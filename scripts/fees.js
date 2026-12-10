@@ -131,17 +131,64 @@
             : pct(option.min);
     }
 
-    // "123.456" or "10000,50" -> number; anything else -> 0.
+    // Largest sale the calculator accepts: $100 millones. Above that a typo
+    // (an extra zero, a pasted account number) is far likelier than a sale.
+    const MAX_AMOUNT = 100000000;
+
+    const AMOUNT_ERRORS = {
+        invalid: 'Escribí el monto solo con números, por ejemplo 10.000.',
+        max: `El monto máximo es ${money(MAX_AMOUNT)}.`
+    };
+
+    // "123.456", "$ 25.000" or "10000,50" -> { value, error: '' }.
+    // Empty or zero -> value 0, no error. Anything with other characters
+    // ("-500", "1e6", "abc") -> error 'invalid'; above MAX_AMOUNT -> 'max'.
     // With no comma, a single dot followed by 1 or 2 digits is a decimal
     // point ("99.5", "1234.56"), as typed on a phone set to another locale.
-    function parseAmount(text) {
-        let clean = String(text).replace(/[^\d,.]/g, '');
+    function readAmount(text) {
+        let clean = String(text).replace(/[\s$]/g, '');
+        if (!clean) return { value: 0, error: '' };
+        if (!/^[\d.,]+$/.test(clean) || !/\d/.test(clean) || clean.split(',').length > 2) {
+            return { value: 0, error: 'invalid' };
+        }
         if (!clean.includes(',') && /^\d+\.\d{1,2}$/.test(clean)) {
             clean = clean.replace('.', ',');
         }
-        clean = clean.replace(/\./g, '').replace(',', '.');
-        const value = parseFloat(clean);
-        return Number.isFinite(value) && value > 0 ? value : 0;
+        const value = Number(clean.replace(/\./g, '').replace(',', '.'));
+        if (!Number.isFinite(value)) return { value: 0, error: 'invalid' };
+        if (value > MAX_AMOUNT) return { value: 0, error: 'max' };
+        return { value: value > 0 ? value : 0, error: '' };
+    }
+
+    function parseAmount(text) {
+        return readAmount(text).value;
+    }
+
+    function amountError(error) {
+        return AMOUNT_ERRORS[error] || '';
+    }
+
+    // Regroups thousands as the amount is typed: "12345" -> "12.345", keeping
+    // the caret after the same digit. Dots are thousands separators and the
+    // comma is the decimal one. Input with other characters is left as typed
+    // so the visitor sees what is wrong. Unless strict, "99." and "99.5" are
+    // left alone: the dot may be a decimal point (readAmount) or the start of
+    // a thousands group still being typed. Pass strict after a deletion, when
+    // every dot was put there as a thousands separator.
+    function formatTyping(text, caret, strict) {
+        const typed = String(text);
+        if (!/^[\d.,\s$]*$/.test(typed) || typed.split(',').length > 2) return { text: typed, caret };
+        if (!strict && !typed.includes(',') && /^\d+\.\d{0,2}$/.test(typed)) return { text: typed, caret };
+        const kept = (part) => part.replace(/[^\d,]/g, '').length;
+        const before = kept(typed.slice(0, caret));
+        const [whole, decimals] = typed.split(',');
+        const grouped = whole.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const out = decimals === undefined ? grouped : `${grouped},${decimals.replace(/\D/g, '')}`;
+        let pos = 0;
+        for (let seen = 0; pos < out.length && seen < before; pos++) {
+            if (/[\d,]/.test(out[pos])) seen++;
+        }
+        return { text: out, caret: pos };
     }
 
     function escapeHtml(text) {
@@ -224,6 +271,10 @@
         rateNote,
         rateLabel,
         parseAmount,
+        readAmount,
+        amountError,
+        formatTyping,
+        MAX_AMOUNT,
         escapeHtml,
         resultsHtml,
         asideText

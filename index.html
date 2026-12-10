@@ -261,8 +261,9 @@
                     <label class="calc-label" for="monto">Monto de la venta</label>
                     <div class="amount-field">
                         <span aria-hidden="true">$</span>
-                        <input id="monto" name="monto" type="text" inputmode="decimal" autocomplete="off" value="10.000" aria-describedby="monto-ayuda">
+                        <input id="monto" name="monto" type="text" inputmode="decimal" autocomplete="off" value="10.000" aria-describedby="monto-error monto-ayuda">
                     </div>
+                    <p id="monto-error" class="amount-error" aria-live="polite" hidden></p>
                     <p id="monto-ayuda" class="sr-only">En pesos. Los resultados se actualizan mientras escribís.</p>
 
                     <fieldset class="segmented">

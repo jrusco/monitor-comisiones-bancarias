@@ -51,6 +51,51 @@ test('reads a lone decimal dot as a decimal point', () => {
     assert.equal(fees.parseAmount('1.234.567'), 1234567);
 });
 
+test('reads valid amounts as before (issue 71)', () => {
+    assert.equal(fees.parseAmount('10.000'), 10000);
+    assert.equal(fees.parseAmount('1500,75'), 1500.75);
+    assert.equal(fees.parseAmount('$ 25.000'), 25000);
+    assert.equal(fees.parseAmount('10 000'), 10000);
+    assert.deepEqual(fees.readAmount(''), { value: 0, error: '' });
+    assert.deepEqual(fees.readAmount('0'), { value: 0, error: '' });
+});
+
+test('rejects signs, exponents and letters instead of dropping them (issue 71)', () => {
+    for (const text of ['-500', '1e6', 'abc', '10.000a', '+5', '1,2,3', '.', ',']) {
+        assert.deepEqual(fees.readAmount(text), { value: 0, error: 'invalid' }, text);
+        assert.equal(fees.parseAmount(text), 0, text);
+    }
+    assert.match(fees.amountError('invalid'), /solo con números/);
+});
+
+test('caps the amount at $100 millones (issue 71)', () => {
+    assert.equal(fees.parseAmount('100.000.000'), fees.MAX_AMOUNT);
+    assert.deepEqual(fees.readAmount('100.000.001'), { value: 0, error: 'max' });
+    assert.deepEqual(fees.readAmount('99999999999999'), { value: 0, error: 'max' });
+    assert.equal(fees.amountError('max'), 'El monto máximo es $100.000.000.');
+    assert.equal(fees.amountError(''), '');
+});
+
+test('groups thousands while typing and keeps the caret after the same digit', () => {
+    assert.deepEqual(fees.formatTyping('1234', 4), { text: '1.234', caret: 5 });
+    assert.deepEqual(fees.formatTyping('1.2345', 6), { text: '12.345', caret: 6 });
+    // a digit typed in the middle: caret stays right after it
+    assert.deepEqual(fees.formatTyping('1.2934', 3), { text: '12.934', caret: 2 });
+    assert.deepEqual(fees.formatTyping('12345,5', 7), { text: '12.345,5', caret: 8 });
+    assert.deepEqual(fees.formatTyping('$ 25000', 7), { text: '25.000', caret: 6 });
+    assert.deepEqual(fees.formatTyping('', 0), { text: '', caret: 0 });
+});
+
+test('leaves a possible decimal dot and invalid input as typed', () => {
+    assert.deepEqual(fees.formatTyping('99.', 3), { text: '99.', caret: 3 });
+    assert.deepEqual(fees.formatTyping('99.5', 4), { text: '99.5', caret: 4 });
+    assert.deepEqual(fees.formatTyping('10.000', 6), { text: '10.000', caret: 6 });
+    assert.deepEqual(fees.formatTyping('-5000', 5), { text: '-5000', caret: 5 });
+    assert.deepEqual(fees.formatTyping('1e6', 3), { text: '1e6', caret: 3 });
+    // after a deletion every dot is a thousands separator
+    assert.deepEqual(fees.formatTyping('1.23', 4, true), { text: '123', caret: 3 });
+});
+
 test('rate labels add IVA only when the source rate says so', () => {
     assert.equal(fees.rateLabel({ rate: '0.80% - 6.29% + IVA (según medio)' }), '0,8 a 6,29\u00a0% + IVA (según medio)');
     assert.equal(fees.rateLabel({ rate: '3.14% + IVA' }, false), '3,14\u00a0%');
