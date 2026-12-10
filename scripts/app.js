@@ -3,7 +3,10 @@
 // results when the inputs change, flags providers whose rates could not be
 // verified recently, and sends the GA4 events.
 (function () {
-    const { resultsHtml, asideText, parseAmount, options, DEFAULT_AMOUNT } = window.fees;
+    const {
+        resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
+        winnerText, options, DEFAULT_AMOUNT, AMOUNT_ERRORS
+    } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
@@ -11,14 +14,20 @@
     const ivaInput = document.getElementById('iva');
     const list = document.getElementById('resultados');
     const aside = document.getElementById('resultados-aparte');
+    const amountError = document.getElementById('monto-error');
+    const status = document.getElementById('resultados-estado');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
     let entities = null;
     let trackTimer = null;
+    let announceTimer = null;
+    let lastAmountValue = amountInput.value;
 
     function state() {
+        const { amount, error } = validateAmount(amountInput.value);
         return {
-            amount: parseAmount(amountInput.value),
+            amount,
+            error,
             type: form.querySelector('input[name="medio"]:checked').value,
             iva: ivaInput.checked
         };
@@ -27,7 +36,9 @@
     function render() {
         if (!entities) return;
         const s = state();
-        list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva);
+        showAmountError(s.error);
+        list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva, s.error);
+        announce(s);
         // aria-live: write only on change, or each keystroke re-announces it.
         const asideNow = asideText(entities, s.type);
         if (aside && aside.textContent !== asideNow) {
@@ -39,13 +50,61 @@
             // entity = the cheapest provider for these inputs, as the old
             // simulator's entity field was the provider picked.
             const top = options(entities, s.type)[0];
-            track('simulator_use', { payment_type: s.type, amount: s.amount, entity: top ? top.entityId : '' });
+            // amount_error tells an invalid or too large amount apart from an empty field.
+            track('simulator_use', {
+                payment_type: s.type,
+                amount: s.amount,
+                amount_error: s.error || '',
+                entity: top ? top.entityId : ''
+            });
         }, 800);
     }
 
+    // The error sits under the field, tied to it by aria-describedby.
+    function showAmountError(error) {
+        const text = error ? AMOUNT_ERRORS[error] : '';
+        if (amountError.textContent === text) return;
+        amountError.textContent = text;
+        amountError.hidden = !text;
+        const describedBy = ['monto-ayuda'].concat(text ? ['monto-error'] : []).join(' ');
+        amountInput.setAttribute('aria-describedby', describedBy);
+        if (text) amountInput.setAttribute('aria-invalid', 'true');
+        else amountInput.removeAttribute('aria-invalid');
+    }
+
+    // The results list changes on every keystroke, so it is not a live
+    // region. A screen reader hears one sentence, 500 ms after typing stops.
+    function announce(s) {
+        clearTimeout(announceTimer);
+        announceTimer = setTimeout(() => {
+            status.textContent = s.error
+                ? AMOUNT_ERRORS[s.error]
+                : winnerText(entities, s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
+        }, 500);
+    }
+
+    // Groups thousands while typing and keeps the caret next to the same digit.
+    function formatWhileTyping(event) {
+        const { prevGrouped, typedDot } = amountEditFlags(event.inputType, event.data, lastAmountValue);
+        const caret = amountInput.selectionStart ?? amountInput.value.length;
+        const next = formatAmountInput(amountInput.value, caret, prevGrouped, typedDot);
+        if (next && next.value !== amountInput.value) {
+            amountInput.value = next.value;
+            amountInput.setSelectionRange(next.caret, next.caret);
+        } else if (next && caret !== next.caret) {
+            amountInput.setSelectionRange(next.caret, next.caret);
+        }
+        lastAmountValue = amountInput.value;
+        render();
+    }
+
+    // On blur, show a valid amount in its final form ("99.5" -> "99,5").
+    // An invalid or too large value stays as typed, next to its error.
     function formatAmountField() {
-        const value = parseAmount(amountInput.value);
-        amountInput.value = value ? amountFmt.format(value) : '';
+        const { amount, error } = validateAmount(amountInput.value);
+        if (error) return;
+        amountInput.value = amount ? amountFmt.format(amount) : '';
+        lastAmountValue = amountInput.value;
     }
 
     function flagStaleProviders() {
@@ -61,7 +120,7 @@
         }
     }
 
-    amountInput.addEventListener('input', render);
+    amountInput.addEventListener('input', formatWhileTyping);
     amountInput.addEventListener('blur', formatAmountField);
     form.addEventListener('change', render);
     amountInput.addEventListener('focus', () => amountInput.select());
@@ -116,5 +175,5 @@
     // The prerendered list already matches the defaults; redraw only if the
     // browser restored other values (back button, autofill).
     const s = state();
-    if (s.amount !== DEFAULT_AMOUNT || s.type !== 'debito' || !s.iva) render();
+    if (s.error || s.amount !== DEFAULT_AMOUNT || s.type !== 'debito' || !s.iva) render();
 })();

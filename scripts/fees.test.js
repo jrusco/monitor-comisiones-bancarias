@@ -39,16 +39,19 @@ test('ranges show both pesos amounts with a $ sign', () => {
     assert.match(html, /Menor costo/);
 });
 
+const amountOf = (text) => fees.validateAmount(text).amount;
+
 test('parses Argentine amounts', () => {
-    assert.equal(fees.parseAmount('10.000'), 10000);
-    assert.equal(fees.parseAmount('1.234,5'), 1234.5);
-    assert.equal(fees.parseAmount('abc'), 0);
+    assert.equal(amountOf('10.000'), 10000);
+    assert.equal(amountOf('1.234,5'), 1234.5);
+    assert.equal(amountOf('abc'), 0);
 });
 
 test('reads a lone decimal dot as a decimal point', () => {
-    assert.equal(fees.parseAmount('99.5'), 99.5);
-    assert.equal(fees.parseAmount('1234.56'), 1234.56);
-    assert.equal(fees.parseAmount('1.234.567'), 1234567);
+    assert.equal(amountOf('99.5'), 99.5);
+    assert.equal(amountOf('1234.56'), 1234.56);
+    assert.equal(amountOf('1.234.567'), 1234567);
+    assert.equal(amountOf('.5'), 0.5);
 });
 
 test('rate labels add IVA only when the source rate says so', () => {
@@ -85,4 +88,117 @@ test('asideText covers IVA, non-immediate terms and unparseable rates', () => {
     assert.match(one('0.6% + IVA'), /Clave DNI: 0,6\s% \+ IVA, acreditación inmediata\./);
     assert.doesNotMatch(one('0.6% + IVA'), /sin IVA adicional/);
     assert.match(one('0.6%', '24 hs hábiles'), /acreditación en 24 hs hábiles\./);
+});
+
+test('rejects amounts with signs, exponents or letters instead of changing them (issue 71)', () => {
+    for (const text of ['-500', '1e6', 'abc', '10a', '+100', '1,2,3']) {
+        assert.deepEqual(fees.validateAmount(text), { amount: 0, error: 'invalid' }, text);
+    }
+});
+
+test('rejects dots that are neither thousands nor one decimal dot', () => {
+    for (const text of ['1.2.3', '1..5', '12.3456', '1.23.456', '12.34,5', '1,2.3']) {
+        assert.deepEqual(fees.validateAmount(text), { amount: 0, error: 'invalid' }, text);
+    }
+});
+
+test('accepts the dots a user types on the way to a valid amount', () => {
+    // "1.2" and "1.23" read as decimals until a third digit makes "1.234".
+    const cases = { '1.': 1, '1.2': 1.2, '1.23': 1.23, '1.234': 1234, '99.': 99, '1.234,': 1234, '12.345,6': 12345.6 };
+    for (const [text, amount] of Object.entries(cases)) {
+        assert.deepEqual(fees.validateAmount(text), { amount, error: null }, text);
+    }
+});
+
+test('caps the amount at MAX_AMOUNT (issue 71)', () => {
+    assert.equal(fees.MAX_AMOUNT, 100000000);
+    assert.deepEqual(fees.validateAmount('100.000.000'), { amount: 100000000, error: null });
+    assert.deepEqual(fees.validateAmount('100.000.001'), { amount: 0, error: 'max' });
+    assert.deepEqual(fees.validateAmount('99999999999999'), { amount: 0, error: 'max' });
+    assert.equal(fees.AMOUNT_ERRORS.max, 'El monto máximo es $100.000.000.');
+});
+
+test('valid amounts parse as before (issue 71)', () => {
+    const cases = { '10.000': 10000, '1500,75': 1500.75, '$ 25.000': 25000, '10 000': 10000, '99.5': 99.5, '1.234.567': 1234567 };
+    for (const [text, amount] of Object.entries(cases)) {
+        assert.deepEqual(fees.validateAmount(text), { amount, error: null }, text);
+    }
+    for (const text of ['', '0', '  ', '$']) {
+        assert.deepEqual(fees.validateAmount(text), { amount: 0, error: null }, JSON.stringify(text));
+    }
+});
+
+test('groups thousands while typing and keeps the caret by the same digit (issue 71)', () => {
+    const f = fees.formatAmountInput;
+    assert.deepEqual(f('1234', 4, false, false), { value: '1.234', caret: 5 });
+    assert.deepEqual(f('12345', 3, false, false), { value: '12.345', caret: 4 });
+    // A digit typed in the middle of a grouped number.
+    assert.deepEqual(f('1.2345', 3, true, false), { value: '12.345', caret: 2 });
+    // Backspace at the end of "1.234" leaves "1.23": thousands dots, not decimals.
+    assert.deepEqual(f('1.23', 4, true, false), { value: '123', caret: 3 });
+    // A decimal comma, typed or kept.
+    assert.deepEqual(f('1500,', 5, false, false), { value: '1.500,', caret: 6 });
+    assert.deepEqual(f('1.500,7', 7, true, false), { value: '1.500,7', caret: 7 });
+    // A dot typed after grouped digits is the decimal separator.
+    assert.deepEqual(f('1.234.', 6, true, true), { value: '1.234,', caret: 6 });
+    // Pasted text.
+    assert.deepEqual(f('$ 25.000', 8, false, false), { value: '25.000', caret: 6 });
+    assert.deepEqual(f('10 000', 6, false, false), { value: '10.000', caret: 6 });
+    assert.deepEqual(f('0010', 4, false, false), { value: '10', caret: 2 });
+});
+
+test('leaves possible decimal dots and invalid text as typed (issue 71)', () => {
+    const f = fees.formatAmountInput;
+    assert.equal(f('99.', 3, false, true), null);
+    assert.equal(f('99.5', 4, false, false), null);
+    assert.equal(f('10.0', 4, false, false), null);
+    assert.equal(f('-500', 4, false, false), null);
+    assert.equal(f('1e6', 3, false, false), null);
+    assert.equal(f('1,2,3', 5, false, false), null);
+    assert.equal(fees.hasOnlyGroupingDots('1.234'), true);
+    assert.equal(fees.hasOnlyGroupingDots('12.345,6'), true);
+    assert.equal(fees.hasOnlyGroupingDots('99.5'), false);
+    assert.equal(fees.hasOnlyGroupingDots('1234'), false);
+});
+
+test('pasted text ignores the grouping of the value it replaces', () => {
+    // Pasting "99.5" over the selected "10.000" must not read as 995.
+    const pasted = fees.amountEditFlags('insertFromPaste', null, '10.000');
+    assert.deepEqual(pasted, { prevGrouped: false, typedDot: false });
+    assert.equal(fees.formatAmountInput('99.5', 4, pasted.prevGrouped, pasted.typedDot), null);
+    assert.deepEqual(fees.validateAmount('99.5'), { amount: 99.5, error: null });
+    // Without the paste guard the old grouping would turn it into 995.
+    assert.deepEqual(fees.formatAmountInput('99.5', 4, true, false), { value: '995', caret: 3 });
+});
+
+test('a dot typed after a grouped value becomes the decimal comma', () => {
+    const typed = fees.amountEditFlags('insertText', '.', '1.234');
+    assert.deepEqual(typed, { prevGrouped: true, typedDot: true });
+    assert.deepEqual(fees.formatAmountInput('1.234.', 6, typed.prevGrouped, typed.typedDot), { value: '1.234,', caret: 6 });
+    assert.deepEqual(fees.amountEditFlags('insertText', '5', '99'), { prevGrouped: false, typedDot: false });
+});
+
+test('the results list renders the amount error state', () => {
+    assert.equal(
+        fees.resultsHtml(entities, 'debito', 0, true, 'invalid'),
+        '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>'
+    );
+    assert.match(fees.resultsHtml(entities, 'debito', 0, true, null), /Ingresá el monto/);
+});
+
+test('a tie between an exact rate and a published maximum says "como mínimo"', () => {
+    // Banco Provincia (exact 0,8 %) sorts before Payway (maximum 0,8 %) on QR.
+    const tie = [
+        { id: 'bapro', name: 'Banco Provincia', color: 'bg-x', fees: [{ concept: 'QR (Saldo en Cuenta)', term: 'Inmediato', rate: '0.8% + IVA' }] },
+        { id: 'bna', name: 'Payway', color: 'bg-y', ratesAreMaximum: true, fees: [{ concept: 'QR', term: 'Inmediato', rate: '0.8% + IVA' }] }
+    ];
+    assert.equal(fees.options(tie, 'qr')[0].name, 'Banco Provincia');
+    assert.equal(fees.winnerText(tie, 'qr', 10000, true), 'Menor costo: Banco Provincia y Payway, te quedan como mínimo $9.903.');
+});
+
+test('the status sentence names only the cheapest option (issue 70)', () => {
+    assert.equal(fees.winnerText(entities, 'debito', 10000, true), 'Menor costo: A, te quedan $9.806 a $9.831.');
+    const capped = [{ ...entities[0], ratesAreMaximum: true }];
+    assert.match(fees.winnerText(capped, 'debito', 10000, true), /te quedan como mínimo \$9\.806 a \$9\.831\.$/);
+    assert.equal(fees.winnerText(entities, 'debito', 0, true), '');
 });

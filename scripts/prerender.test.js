@@ -16,6 +16,17 @@ test('index.html matches what prerender builds from data.json', () => {
     );
 });
 
+test('the results list is not a live region; the status and error elements exist', () => {
+    const html = readHtml();
+    const list = html.match(/<ol[^>]*id="resultados"[^>]*>/);
+    assert.ok(list, '#resultados exists');
+    assert.doesNotMatch(list[0], /aria-live/);
+    const status = html.match(/<[^>]*id="resultados-estado"[^>]*>/);
+    assert.ok(status, '#resultados-estado exists');
+    assert.match(status[0], /role="status"/);
+    assert.match(html, /id="monto-error"/);
+});
+
 test('scraped rate text is escaped in the FAQ and cannot close the JSON-LD script', () => {
     const data = readData();
     const mp = data.find((e) => e.id === 'mercadopago');

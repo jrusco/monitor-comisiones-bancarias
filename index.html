@@ -272,6 +272,7 @@
                         <input id="monto" name="monto" type="text" inputmode="decimal" autocomplete="off" value="10.000" aria-describedby="monto-ayuda">
                     </div>
                     <p id="monto-ayuda" class="sr-only">En pesos. Los resultados se actualizan mientras escribís.</p>
+                    <p id="monto-error" class="amount-error" hidden></p>
 
                     <fieldset class="segmented">
                         <legend class="calc-label">Cómo te paga tu cliente</legend>
@@ -290,7 +291,7 @@
 
                 <div class="results">
                     <h2 class="results-title" id="resultados-titulo">Te quedan, de mayor a menor</h2>
-                    <ol class="results-list" id="resultados" aria-labelledby="resultados-titulo" aria-live="polite"><!-- build:results --><li class="result-row is-best">
+                    <ol class="results-list" id="resultados" aria-labelledby="resultados-titulo"><!-- build:results --><li class="result-row is-best">
                 <img src="assets/logos/bapro.svg" alt="" width="36" height="36" class="result-logo bg-bapro-dark">
                 <div class="result-who">
                     <span class="result-tag">Menor costo</span>
@@ -335,6 +336,7 @@
                     <p class="result-fee"><span class="sr-only">Comisión: </span>−$380</p>
                 </div>
             </li><!-- /build:results --></ol>
+                    <p class="sr-only" id="resultados-estado" role="status"></p>
                     <p class="results-aside" id="resultados-aparte" aria-live="polite" hidden></p>
                     <p class="results-note">Comisión del procesador sobre la venta. No incluye retenciones impositivas, cuotas ni costo del lector. <a href="#comparacion">Ver todas las tasas</a>.</p>
                 </div>
