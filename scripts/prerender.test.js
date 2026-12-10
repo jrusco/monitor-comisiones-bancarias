@@ -86,3 +86,21 @@ test('every FAQ answer opens with a lead and its JSON-LD text keeps the table nu
     assert.match(mpUala, /Débito: Ualá [\d,]+ % \+ IVA; Mercado Pago [\d,]+ % \+ IVA\./);
     for (const q of faq.mainEntity) assert.doesNotMatch(q.acceptedAnswer.text, /<|—/);
 });
+
+test('og:image and twitter:image point at the same 1200x630 PNG in the repo', () => {
+    const html = readHtml();
+    const meta = (attr, name) => {
+        const m = html.match(new RegExp(`<meta ${attr}="${name}" content="([^"]+)"`));
+        assert.ok(m, `missing ${name}`);
+        return m[1];
+    };
+    const og = meta('property', 'og:image');
+    assert.equal(meta('name', 'twitter:image'), og);
+    const png = fs.readFileSync(path.join(root, path.basename(new URL(og).pathname)));
+    assert.equal(png.readUInt32BE(16), Number(meta('property', 'og:image:width')));
+    assert.equal(png.readUInt32BE(20), Number(meta('property', 'og:image:height')));
+    assert.ok(
+        png.equals(fs.readFileSync(path.join(root, 'og-image.png'))),
+        'og-image.png must be a copy of the current preview. Run: node scripts/render-og-image.js'
+    );
+});
