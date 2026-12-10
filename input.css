@@ -164,6 +164,7 @@ a:hover { color: var(--color-ink); }
 .ad-block { padding-block: 0.5rem 1rem; text-align: center; }
 .ad-label { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 0.25rem; }
 .ad-slot { background: var(--color-sunken); border-radius: 10px; overflow: hidden; }
+.ad-slot ins.adsbygoogle { width: 100%; height: 100%; }
 .ad-slot-top { height: 100px; }
 .ad-slot-bottom { height: 100px; }
 @media (min-width: 800px) {
