@@ -5,7 +5,8 @@
 //
 // Uses a local Chrome or Chromium in headless mode. Set CHROME to its path
 // if it is not in a standard location. If you rename the output file, update
-// og:image and twitter:image in index.html.
+// og:image and twitter:image in index.html. scripts/prerender.test.js
+// checks that they match this file.
 'use strict';
 
 const { execFileSync } = require('node:child_process');
@@ -18,22 +19,28 @@ const HEIGHT = 630;
 const root = path.resolve(__dirname, '..');
 const source = path.join(__dirname, 'og-image.html');
 const output = path.join(root, 'og-image-v2.png');
+// Links shared before the rename still point at og-image.png.
+const legacy = path.join(root, 'og-image.png');
 
-const candidates = [
-    process.env.CHROME,
+const defaults = [
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/usr/bin/google-chrome',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
-].filter(Boolean);
+];
 
-const chrome = candidates.find((p) => fs.existsSync(p));
+if (process.env.CHROME && !fs.existsSync(process.env.CHROME)) {
+    console.error(`CHROME is set to ${process.env.CHROME}, which does not exist.`);
+    process.exit(1);
+}
+const chrome = process.env.CHROME || defaults.find((p) => fs.existsSync(p));
 if (!chrome) {
     console.error('No Chrome or Chromium found. Set CHROME to its path.');
     process.exit(1);
 }
 
+fs.rmSync(output, { force: true });
 execFileSync(chrome, [
     '--headless',
     '--disable-gpu',
@@ -47,6 +54,10 @@ execFileSync(chrome, [
 ], { stdio: 'inherit' });
 
 // PNG IHDR: width and height are big-endian at bytes 16 and 20.
+if (!fs.existsSync(output)) {
+    console.error(`Chrome did not write ${path.relative(root, output)}.`);
+    process.exit(1);
+}
 const png = fs.readFileSync(output);
 const w = png.readUInt32BE(16);
 const h = png.readUInt32BE(20);
@@ -54,4 +65,5 @@ if (w !== WIDTH || h !== HEIGHT) {
     console.error(`Expected ${WIDTH}x${HEIGHT}, got ${w}x${h}.`);
     process.exit(1);
 }
-console.log(`Wrote ${path.relative(root, output)} (${w}x${h}, ${Math.round(png.length / 1024)} KB)`);
+fs.copyFileSync(output, legacy);
+console.log(`Wrote ${path.relative(root, output)} and ${path.relative(root, legacy)} (${w}x${h}, ${Math.round(png.length / 1024)} KB)`);

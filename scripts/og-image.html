@@ -9,6 +9,7 @@
 <head>
 <meta charset="UTF-8">
 <title>og-image</title>
+<link rel="stylesheet" href="../tailwind.min.css">
 <style>
   @font-face {
     font-family: 'Figtree';
@@ -16,17 +17,18 @@
     font-weight: 300 900;
     font-display: block;
   }
+  /* Colors come from the site's theme (input.css @theme) and the entity
+     classes in data.json, through tailwind.min.css. */
   :root {
-    --paper: #fffdf8;
-    --surface: #ffffff;
-    --sunken: #f3f1ea;
-    --line: #e7e2d6;
-    --ink: #1b1b1f;
-    --ink-soft: #55534c;
-    --ink-muted: #6a675f;
-    --keep: #0a7d55;
-    --keep-tint: #eef7f1;
-    --fee: #b4441a;
+    --paper: var(--color-paper);
+    --surface: var(--color-surface);
+    --line: var(--color-line);
+    --ink: var(--color-ink);
+    --ink-soft: var(--color-ink-soft);
+    --ink-muted: var(--color-ink-muted);
+    --keep: var(--color-keep);
+    --keep-tint: var(--color-keep-tint);
+    --fee: var(--color-fee);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
@@ -84,10 +86,6 @@
   .bar { height: 12px; border-radius: 6px; }
   .bar.keep { width: 92px; background: var(--keep); }
   .bar.fee { width: 40px; background: var(--fee); opacity: 0.85; }
-  .bg-payway { background: #057ea3; }
-  .bg-bapro { background: #2e7d32; }
-  .bg-mp { background: #00bcff; }
-  .bg-uala { background: #022a9a; }
 </style>
 </head>
 <body>
@@ -103,10 +101,10 @@
     <div class="amount"><span class="cur">$</span><span class="val">10.000</span></div>
     <div class="segmented"><span class="on">Débito</span><span>Crédito</span><span>QR</span></div>
     <p class="results-title">Te quedan</p>
-    <div class="row"><img class="logo bg-mp" src="../assets/logos/mercadopago.svg" alt=""><span class="name">Mercado Pago</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
-    <div class="row"><img class="logo bg-uala" src="../assets/logos/uala-logo.png" alt=""><span class="name">Ualá</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
-    <div class="row"><img class="logo bg-payway" src="../assets/logos/payway.svg" alt=""><span class="name">Payway</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
-    <div class="row"><img class="logo bg-bapro" src="../assets/logos/bapro.svg" alt=""><span class="name">Banco Provincia</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
+    <div class="row"><img class="logo bg-mercadopago-primary" src="../assets/logos/mercadopago.svg" alt=""><span class="name">Mercado Pago</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
+    <div class="row"><img class="logo bg-uala-primary" src="../assets/logos/uala-logo.png" alt=""><span class="name">Ualá</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
+    <div class="row"><img class="logo bg-bna-primary" src="../assets/logos/payway.svg" alt=""><span class="name">Payway</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
+    <div class="row"><img class="logo bg-bapro-dark" src="../assets/logos/bapro.svg" alt=""><span class="name">Banco Provincia</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
   </div>
 </body>
 </html>
