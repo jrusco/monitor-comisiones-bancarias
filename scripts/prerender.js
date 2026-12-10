@@ -358,8 +358,6 @@ function build(entities, html) {
         html = html.replace(re, (_, open, close) => `${open}${content}${close}`);
     }
 
-    // Below 375 px the full badge overflows the header (issue 69), so the CSS
-    // swaps "Actualizado el" for "Act."; screen readers keep the long form.
     const updatedHtml = summary.datetime
         ? `<span class="updated-long">Actualizado el</span><span class="updated-short" aria-hidden="true">Act.</span> ${esc(formatDate(summary.datetime))}`
         : 'Sin fecha de verificación';

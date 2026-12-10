@@ -87,7 +87,6 @@ a:hover { color: var(--color-ink); }
 .wordmark-tld { color: var(--color-ink-muted); font-weight: 400; }
 .site-updated { font-size: 0.8125rem; color: var(--color-ink-muted); text-align: right; white-space: nowrap; }
 .updated-short { display: none; }
-/* The .com.ar suffix plus the badge overflow the header up to 424 px. */
 @media (max-width: 424px) { .wordmark-tld { display: none; } }
 @media (max-width: 374px) {
     .updated-short { display: inline; }
@@ -169,7 +168,6 @@ a:hover { color: var(--color-ink); }
 
 /* ---------- Ads: fixed reserved height so filling them shifts nothing ---------- */
 .ad-block { padding-block: 0.5rem 1rem; text-align: center; }
-/* An unfilled slot would leave an empty grey box: drop it, label included. */
 .ad-block:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
 .ad-label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 0.25rem; }
 .ad-slot { background: var(--color-sunken); border-radius: 10px; overflow: hidden; }
@@ -205,7 +203,6 @@ a:hover { color: var(--color-ink); }
 .provider-notes { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.5rem; padding-left: 1.1rem; list-style: disc; }
 .provider-notes li + li { margin-top: 0.25rem; }
 .provider-foot { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.625rem; }
-/* WCAG 2.2 target size (2.5.8): at least 24 px tall. */
 .provider-foot a { display: inline-flex; align-items: center; min-height: 24px; }
 .provider-stale { font-size: 0.8125rem; color: #7a4a00; background: #fff4d6; border-radius: 8px; padding: 0.375rem 0.625rem; margin-top: 0.5rem; }
 
