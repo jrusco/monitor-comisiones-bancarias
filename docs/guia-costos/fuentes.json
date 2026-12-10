@@ -1,0 +1,308 @@
+{
+  "mp_caba": {
+    "valor": "débito 2,99% al instante o 2,75% a 2 días; crédito 5,99% al instante, 5,19% a 5 días o 4,19% a 10 días",
+    "vigente": "2026-03-06",
+    "verificado": "2026-12-10",
+    "fuente": "Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán)",
+    "url": "https://www.mercadopago.com.ar/ayuda/2779"
+  },
+  "mp_pba_plazos": {
+    "valor": "débito 2,89% a 2 días; crédito 5,45% a 5 días",
+    "vigente": "2026-03-06",
+    "verificado": "2026-12-10",
+    "fuente": "Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla Buenos Aires, Chubut, Córdoba y Entre Ríos)",
+    "url": "https://www.mercadopago.com.ar/ayuda/2779"
+  },
+  "mp_extranjeras": {
+    "valor": "+3%",
+    "vigente": "2026-03-06",
+    "verificado": "2026-12-10",
+    "fuente": "Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (nota sobre tarjetas de crédito extranjeras y Sucrédito)",
+    "url": "https://www.mercadopago.com.ar/ayuda/2779"
+  },
+  "payway_aranceles": {
+    "valor": "débito 1,4% (Visa, Cabal, Discover) y 1,6% (Mastercard); crédito y prepaga 2%; American Express 2,8%; pagos con transferencia 0,8% (aranceles máximos, por terminal o QR)",
+    "vigente": "sin fecha publicada",
+    "verificado": "2026-12-10",
+    "fuente": "Payway, «¿Cuáles son los plazos de acreditación y aranceles de una venta?»",
+    "url": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
+  },
+  "payway_monotributo_debito": {
+    "valor": "0%",
+    "vigente": "sin fecha publicada",
+    "verificado": "2026-12-10",
+    "fuente": "Payway, nota al pie de la tabla de aranceles («Para Monotributistas, el arancel percibido para productos de débito es 0%»)",
+    "url": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
+  },
+  "payway_plazos": {
+    "valor": "débito 1 día hábil; crédito en 1 pago 5, 8, 10 o 18 días hábiles según categoría BCRA (8 para micro y pequeñas, 10 para medianas y grandes de gastronomía, salud, turismo y alojamiento, 18 para el resto de las grandes); Cuotas MiPyME 10 días hábiles; pagos con transferencia inmediato",
+    "vigente": "sin fecha publicada",
+    "verificado": "2026-12-10",
+    "fuente": "Payway, «¿Cuáles son los plazos de acreditación y aranceles de una venta?»",
+    "url": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
+  },
+  "bcra_a7305": {
+    "valor": "8 días hábiles para micro y pequeños comercios; 10 para medianas empresas; 18 para grandes empresas",
+    "vigente": "2021-07-01",
+    "verificado": "2026-12-10",
+    "fuente": "BCRA, «Sobre la reducción de plazos para la liquidación de ventas con tarjeta de crédito» (Comunicación A 7305)",
+    "url": "https://www.bcra.gob.ar/noticias/sobre-la-reduccion-de-plazos-para-la-liquidacion-de-ventas-con-tarjeta-de-credito/"
+  },
+  "payway_conectividad": {
+    "valor": "$6.100 + IVA por mes por terminal activa",
+    "n": 6100,
+    "vigente": "desde agosto (el aviso no publica el año)",
+    "verificado": "2026-12-10",
+    "fuente": "Payway, «Nuevos términos y condiciones y valores del servicio»",
+    "url": "https://ayuda.payway.com.ar/novedades/nuevos-terminos-y-condiciones-y-valores-del-servicio"
+  },
+  "payway_contracargos": {
+    "valor": "el límite de contracargos baja de 2% a 1,5% de las operaciones; quien lo supere paga un cargo adicional",
+    "vigente": "desde el 1 de agosto (el aviso no publica el año)",
+    "verificado": "2026-12-10",
+    "fuente": "Payway, «Nuevos términos y condiciones y valores del servicio»",
+    "url": "https://ayuda.payway.com.ar/novedades/nuevos-terminos-y-condiciones-y-valores-del-servicio"
+  },
+  "payway_pdf_precios": {
+    "valor": "terminal POS $3.999 + IVA por mes; multa por contracargo $415 + IVA; falta de cierre de lote $200 + IVA hasta 50 transacciones",
+    "vigente": "PDF sin fecha; el servidor informa última modificación 2025-08-04",
+    "verificado": "2026-12-10",
+    "fuente": "Payway, «Precios vigentes según tu modalidad de venta» (PDF)",
+    "url": "https://payway-com-ar.s3.us-east-1.amazonaws.com/PDF-PRECIOS.pdf"
+  },
+  "bapro_aranceles": {
+    "valor": "débito vía Payway 1,2% + IVA (Visa) y 1,4% + IVA (Mastercard); débito vía Fiserv 0,8% + IVA en 24 horas hábiles; crédito en 1 pago vía Fiserv 1,8% + IVA y vía Payway 2% + IVA, en 8, 10 o 18 días hábiles; American Express 2,8%; cuotas acreditadas a las 48 horas hábiles",
+    "vigente": "sin fecha publicada",
+    "verificado": "2026-12-10",
+    "fuente": "Banco Provincia, «Potenciá los ingresos de tu comercio», sección «Aranceles y plazos vigentes»",
+    "url": "https://www.bancoprovincia.com.ar/web/adhesion_comercios"
+  },
+  "bapro_promo_terminal": {
+    "valor": "mantenimiento de terminal bonificado 12 meses para altas entre el 01/08/2026 y el 30/09/2026 (Provincia de Buenos Aires y CABA)",
+    "vigente": "2026-08-01 a 2026-09-30",
+    "verificado": "2026-12-10",
+    "fuente": "Banco Provincia, «Potenciá los ingresos de tu comercio», legales de la bonificación",
+    "url": "https://www.bancoprovincia.com.ar/web/adhesion_comercios"
+  },
+  "bapro_inactividad": {
+    "valor": "Payway: la terminal es «activa» si vende al menos $1.000 por mes; Fiserv: la bonificación se pierde tras 3 meses consecutivos sin ventas",
+    "vigente": "2026-08-01 a 2026-09-30 (legales de la promoción)",
+    "verificado": "2026-12-10",
+    "fuente": "Banco Provincia, «Potenciá los ingresos de tu comercio», legales de la bonificación",
+    "url": "https://www.bancoprovincia.com.ar/web/adhesion_comercios"
+  },
+  "bapro_coef_3": {
+    "valor": "1,2059",
+    "n": 1.2059,
+    "vigente": "sin fecha publicada (ejemplo del banco)",
+    "verificado": "2026-12-10",
+    "fuente": "Banco Provincia, «Potenciá los ingresos de tu comercio», ejemplo de 3 cuotas",
+    "url": "https://www.bancoprovincia.com.ar/web/adhesion_comercios"
+  },
+  "getnet_aranceles": {
+    "valor": "plazo estándar: débito hasta 1% + IVA (1 día hábil), crédito en 1 pago hasta 2% + IVA (8 días hábiles); acreditación inmediata: débito hasta 1,53% + IVA, crédito hasta 7,28% + IVA, solo con cuenta Santander; +0,7% en Visa y Mastercard internacionales; QR con dinero en cuenta 0,80% + IVA",
+    "nums": {
+      "debito": 0.01,
+      "credito": 0.02
+    },
+    "vigente": "sin fecha publicada",
+    "verificado": "2026-12-10",
+    "fuente": "Getnet Argentina, «Aranceles y costos de cobro»",
+    "url": "https://www.getnet.net/ar/aranceles"
+  },
+  "getnet_coef": {
+    "valor": "coeficientes con emisor bancario: 3 cuotas 1,1100; 6 cuotas 1,2018; 12 cuotas 1,4412 (tasa directa publicada para 12 cuotas: 27,10%)",
+    "nums": {
+      "c3": 1.11,
+      "c6": 1.2018,
+      "c12": 1.4412,
+      "tasa12": 0.271
+    },
+    "vigente": "sin fecha publicada",
+    "verificado": "2026-12-10",
+    "fuente": "Getnet Argentina, «Aranceles y costos de cobro», tabla «Tasas por financiamiento»",
+    "url": "https://www.getnet.net/ar/aranceles"
+  },
+  "getnet_terminal": {
+    "valor": "$51.500 + IVA por mes por terminal, con 12 meses bonificados para altas hasta el 31/12/2026",
+    "n": 51500,
+    "vigente": "altas hasta 2026-12-31",
+    "verificado": "2026-12-10",
+    "fuente": "Getnet Argentina, página principal, legales (***)",
+    "url": "https://www.getnet.net/ar/"
+  },
+  "bna_conecta": {
+    "valor": "membresía $175.000 + IVA por mes; con bonificación por segmento: micro $17.500 + IVA (90%), pequeña $87.500 + IVA (50%), mediana tramo 1 $122.500 + IVA (30%), mediana tramo 2 $140.000 + IVA (20%), grande sin bonificación",
+    "vigente": "sin fecha única publicada para este cargo",
+    "verificado": "2026-12-10",
+    "fuente": "Banco Nación, «Comisiones y cargos, cartera comercial» (PDF)",
+    "url": "https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf"
+  },
+  "bna_gestion": {
+    "valor": "0,25% + IVA con mínimo de US$ 50, por gestión de aceptación o cobro de cobranzas de comercio exterior",
+    "vigente": "sin fecha única publicada para este cargo",
+    "verificado": "2026-12-10",
+    "fuente": "Banco Nación, «Comisiones y cargos, cartera comercial» (PDF), sección cobranzas de comercio exterior",
+    "url": "https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf"
+  },
+  "bna_comprobante": {
+    "valor": "cobro con QR de $17.577,50 en BNA +Pagos Nación con comisión $105,46 + IVA $22,15 y comisión por cuenta y orden de terceros $35,16 + IVA $7,38",
+    "nums": {
+      "venta": 17577.5,
+      "comision": 105.46,
+      "comision_iva": 22.15,
+      "terceros": 35.16,
+      "terceros_iva": 7.38
+    },
+    "vigente": "2026-02-23 (fecha del comprobante)",
+    "verificado": "2026-12-02",
+    "fuente": "comprobante de un cobro con QR en BNA +Pagos Nación, aportado al proyecto en el PR 26. No es una tarifa publicada",
+    "url": "https://github.com/jrusco/monitor-comisiones-bancarias/pull/26"
+  },
+  "pct_bcra": {
+    "valor": "0,6% a 0,8% del monto; gratis los primeros 3 meses calendario completos para comercios pequeños, hasta 1.000 UVA por mes",
+    "vigente": "texto ordenado actualizado al 2026-09-08 (Com. A 8477)",
+    "verificado": "2026-12-10",
+    "fuente": "BCRA, texto ordenado «Sistema Nacional de Pagos – Transferencias – Normas complementarias», secciones 5.1.2.2 y 6.3.1",
+    "url": "https://www.bcra.gob.ar/archivos/Pdfs/Texord/t-snp-tr-nc.pdf"
+  },
+  "usd_debito": {
+    "valor": "los comercios pueden cobrar en dólares con tarjeta de débito desde el 28/02/2025",
+    "vigente": "2025-02-28",
+    "verificado": "2026-12-10",
+    "fuente": "BCRA, Comunicación A 8180",
+    "url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8180.pdf"
+  },
+  "ley25065": {
+    "valor": "el art. 15 vigente solo obliga al emisor a informar la tasa de financiación; no fija un tope de arancel para el comercio",
+    "vigente": "texto según DNU 70/2023, art. 19 (BO 2023-12-21)",
+    "verificado": "2026-12-10",
+    "fuente": "Ley 25.065 de Tarjetas de Crédito, texto actualizado",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion"
+  },
+  "dnu70": {
+    "valor": "art. 19 sustituye el art. 15 de la Ley 25.065",
+    "vigente": "BO 2023-12-21",
+    "verificado": "2026-12-10",
+    "fuente": "DNU 70/2023",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-395521/texto"
+  },
+  "ley25065_original": {
+    "valor": "desde 2005 la Ley 26.010 había fijado en el art. 15 un máximo de descuento al comercio de 3% en crédito y 1,5% en débito bancario; el DNU 70/2023 eliminó ese tope",
+    "vigente": "BO 2005-01-11 a 2023-12",
+    "verificado": "2026-12-10",
+    "fuente": "Ley 25.065, texto actualizado con la nota de sustitución del art. 15 por la Ley 26.010 (BO 11/1/2005) y luego por el DNU 70/2023",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion"
+  },
+  "ley27253": {
+    "valor": "prohíbe comisiones transaccionales en las operaciones con débito que la ley alcanza y manda al Poder Ejecutivo eliminar ese costo para los monotributistas",
+    "vigente": "2016-06",
+    "verificado": "2026-12-10",
+    "fuente": "Ley 27.253, art. 10",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-262612/texto"
+  },
+  "iva_general": {
+    "valor": "21%",
+    "n": 0.21,
+    "vigente": "alícuota general vigente",
+    "verificado": "2026-12-10",
+    "fuente": "Getnet Argentina, «Aranceles y costos de cobro»: su ejemplo cobra $1.210 de arancel por $50.000 al 2% + IVA, es decir IVA del 21% sobre la comisión",
+    "url": "https://www.getnet.net/ar/aranceles"
+  },
+  "monotributo_iva": {
+    "valor": "el monotributista no discrimina ni computa IVA; el responsable inscripto computa como crédito fiscal el IVA de las comisiones",
+    "vigente": "régimen vigente",
+    "verificado": "2026-12-10",
+    "fuente": "ARCA, Monotributo",
+    "url": "https://www.arca.gob.ar/monotributo/"
+  },
+  "icyd_alicuota": {
+    "valor": "0,6% sobre los créditos y 0,6% sobre los débitos en cuentas bancarias",
+    "vigente": "Ley 25.413, vigente",
+    "verificado": "2026-12-10",
+    "fuente": "Ley 25.413, art. 1 (máximo de 6 por mil); la alícuota general de 6 por mil la fija el Decreto 380/2001",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-66533/texto"
+  },
+  "icyd_registro": {
+    "valor": "las cuentas que pueden tener exención o alícuota reducida tienen que inscribirse en el «Registro de beneficios fiscales» de ARCA",
+    "vigente": "régimen vigente",
+    "verificado": "2026-12-10",
+    "fuente": "ARCA, «Impuesto sobre los créditos y débitos en cuentas bancarias y otras operatorias»",
+    "url": "https://www.arca.gob.ar/creditosyDebitos/"
+  },
+  "icyd_computo": {
+    "valor": "33% del impuesto pagado se computa contra Ganancias; 100% para micro y pequeñas empresas; 60% para industrias manufactureras medianas tramo 1",
+    "vigente": "régimen vigente",
+    "verificado": "2026-12-10",
+    "fuente": "ARCA, «Cómputo en Ganancias»",
+    "url": "https://www.arca.gob.ar/creditosyDebitos/casos-especiales/computo-en-ganancias.asp"
+  },
+  "icyd_billeteras_2025": {
+    "valor": "en las últimas horas del 31/12/2025 ARCA notificó a billeteras registradas como proveedores de servicios de pago que dejarían de estar excluidas del impuesto en 2026, y horas después revirtió la medida: siguen excluidas",
+    "vigente": "2025-12-31",
+    "verificado": "2026-12-10",
+    "fuente": "iProUP (prensa), «ARCA da marcha atrás: Mercado Pago y billeteras exentas de un impuesto clave». ARCA no publicó una norma sobre la marcha atrás",
+    "url": "https://www.iproup.com/finanzas/63582-arca-excluye-de-impuesto-clave-a-mercado-pago-app-ypf-y-otras-billeteras"
+  },
+  "decreto475": {
+    "valor": "amplía las exenciones del impuesto para cuentas de uso exclusivo de empresas de pagos y cobranzas, movilizadores de fondos para consumidores finales, proveedores de activos virtuales, operadores de tarjetas y transportadoras de caudales; varios de esos casos exigen registro previo",
+    "vigente": "2026-06-18",
+    "verificado": "2026-12-10",
+    "fuente": "Decreto 475/2026",
+    "url": "https://www.argentina.gob.ar/normativa/nacional/norma-426788/texto"
+  },
+  "rg5817": {
+    "valor": "las microempresas pueden computar hasta 30% del impuesto sobre créditos y débitos pagado como pago a cuenta de hasta 15% de sus contribuciones patronales, por remuneraciones devengadas hasta diciembre de 2026",
+    "vigente": "2026-01-01 a 2026-12-31",
+    "verificado": "2026-12-10",
+    "fuente": "ARCA, RG 5817/2026 (modifica la RG 5405 según RG 5632/2024)",
+    "url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/337607/20260121"
+  },
+  "sircreb_sirtac": {
+    "valor": "SIRCREB unifica las retenciones de Ingresos Brutos sobre acreditaciones bancarias según el padrón de cada contribuyente; SIRTAC aplica una retención única de Ingresos Brutos sobre los cobros de comercio electrónico con medios de pago digitales, sin importar dónde estén inscriptos el vendedor o el comprador. Ambos los administra la Comisión Arbitral del Convenio Multilateral",
+    "vigente": "sistemas vigentes",
+    "verificado": "2026-12-10",
+    "fuente": "Argentina.gob.ar, «Sistemas administrados por la Comisión Arbitral (COMARB)», con la tabla de adhesión por jurisdicción",
+    "url": "https://www.argentina.gob.ar/node/201085"
+  },
+  "arba_billeteras": {
+    "valor": "retención de Ingresos Brutos de 0,01% a 5% según padrón sobre acreditaciones en cuentas de pago",
+    "vigente": "2025-10-01 (agentes ya inscriptos en SIRCUPA) y 2025-11-01 (resto)",
+    "verificado": "2026-12-10",
+    "fuente": "ARBA, Resolución Normativa 25/2025",
+    "url": "https://www.arba.gov.ar/Intranet/Legislacion/Normas/Resoluciones/2025/Res025-2025.pdf"
+  },
+  "caba_sellos": {
+    "valor": "deja sin efecto el impuesto de sellos sobre los resúmenes de tarjetas de crédito emitidos a los titulares entre el 22/12/2022 y el 09/03/2023 y ordena devolverlo",
+    "vigente": "2023-05-20",
+    "verificado": "2026-12-10",
+    "fuente": "CABA, Ley 6.644",
+    "url": "https://boletinoficial.buenosaires.gob.ar/normativaba/norma/662868"
+  },
+  "cuotas_mipyme": {
+    "valor": "Cuota Simple terminó el 30 de junio de 2025 y desde el 1 de julio de 2025 Payway ofrece, como programa privado, Cuotas MiPyME: 3 cuotas 5,93% + IVA y 6 cuotas 11,24% + IVA",
+    "nums": {
+      "c3": 0.0593,
+      "c6": 0.1124
+    },
+    "vigente": "2025-07-01",
+    "verificado": "2026-12-10",
+    "fuente": "Cámara Argentina de Comercio, «Payway presentó en la CAC el nuevo Plan Cuotas MiPyME»",
+    "url": "https://www.cac.com.ar/noticias/pay-way-presento-en-la-cac-el-nuevo-plan-cuotas-mipyme"
+  },
+  "cuota_simple": {
+    "valor": "en enero de 2024 el programa Ahora 12 pasó a llamarse Cuota Simple",
+    "vigente": "BO 2024-01-24",
+    "verificado": "2026-12-10",
+    "fuente": "Ministerio de Economía, Resolución 7/2024",
+    "url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/302063/20240124"
+  },
+  "indec_ipc": {
+    "valor": "2,2% mensual y 33,1% interanual (octubre de 2026)",
+    "n": 0.022,
+    "vigente": "2026-10",
+    "verificado": "2026-12-10",
+    "fuente": "INDEC, Índice de precios al consumidor (variación mensual); la variación interanual de 33,1% la publicó la prensa con el informe del 12/11/2026",
+    "url": "https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31"
+  }
+}
