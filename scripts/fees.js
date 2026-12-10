@@ -1,0 +1,189 @@
+// Shared fee logic for the calculator. Runs in the browser (window.fees)
+// and in Node (require), so the prerendered HTML and the live calculator
+// always rank and format the same way.
+(function (root, factory) {
+    const api = factory();
+    if (typeof module === 'object' && module.exports) {
+        module.exports = api;
+    }
+    root.fees = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    const IVA = 0.21;
+    const DEFAULT_AMOUNT = 10000;
+
+    const PAYMENT_TYPES = [
+        { id: 'debito', label: 'Débito' },
+        { id: 'credito', label: 'Crédito' },
+        { id: 'qr', label: 'QR' }
+    ];
+
+    // "1.4% - 1.6% + IVA (según marca)" -> [1.4, 1.6]
+    function parseRates(rate) {
+        return [...String(rate).matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)]
+            .map((m) => parseFloat(m[1].replace(',', '.')));
+    }
+
+    // Which calculator tab a fee row belongs to. A fee may be in no tab
+    // (Clave DNI, Link de Pago); it still shows in the full table.
+    function paymentType(concept) {
+        if (/Débito/i.test(concept)) return 'debito';
+        if (/Crédito/i.test(concept)) return 'credito';
+        if (/QR/i.test(concept)) return 'qr';
+        return null;
+    }
+
+    // "Point - Débito" -> "Point"; "Débito (Terminal/QR)" -> "Terminal o QR"
+    function productLabel(concept) {
+        const paren = concept.match(/\(([^)]+)\)/);
+        if (paren) return paren[1].replace('/', ' o ');
+        const dash = concept.split(' - ');
+        if (dash.length > 1) return dash[0];
+        return '';
+    }
+
+    function rateNote(rate) {
+        const note = String(rate).match(/\(([^)]+)\)\s*$/);
+        return note ? note[1] : '';
+    }
+
+    // Display text for a fee's rate: "3.14% + IVA" -> "3,14 % + IVA";
+    // "0.80% - 6.29% + IVA (según medio)" -> "0,8 a 6,29 % + IVA (según medio)".
+    // withIVA adds "+ IVA" only when the source rate says IVA applies.
+    // Returns plain text: escape it before putting it in HTML.
+    function rateLabel(fee, withIVA = true) {
+        if (!fee) return '';
+        const rates = parseRates(fee.rate);
+        if (!rates.length) return String(fee.rate);
+        const text = rateText({ min: Math.min(...rates), max: Math.max(...rates) });
+        const iva = withIVA && /IVA/i.test(fee.rate) ? ' + IVA' : '';
+        const note = rateNote(fee.rate);
+        return `${text}${iva}${note ? ` (${note})` : ''}`;
+    }
+
+    function options(entities, type) {
+        const rows = [];
+        for (const entity of entities) {
+            for (const fee of entity.fees) {
+                if (paymentType(fee.concept) !== type) continue;
+                const rates = parseRates(fee.rate);
+                if (rates.length === 0) continue;
+                rows.push({
+                    entityId: entity.id,
+                    name: entity.name,
+                    logoUrl: entity.logoUrl || '',
+                    color: entity.color,
+                    product: productLabel(fee.concept),
+                    term: fee.term,
+                    note: rateNote(fee.rate),
+                    min: Math.min(...rates),
+                    max: Math.max(...rates)
+                });
+            }
+        }
+        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.name.localeCompare(b.name, 'es'));
+        return rows;
+    }
+
+    function calculate(option, amount, includeIVA) {
+        const factor = includeIVA ? 1 + IVA : 1;
+        const feeMin = amount * (option.min / 100) * factor;
+        const feeMax = amount * (option.max / 100) * factor;
+        return {
+            feeMin,
+            feeMax,
+            keepMin: amount - feeMax,
+            keepMax: amount - feeMin,
+            isRange: option.max !== option.min
+        };
+    }
+
+    const moneyFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+    const pctFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+
+    function money(value) {
+        return '$' + moneyFmt.format(Math.round(value));
+    }
+
+    function pct(value) {
+        return pctFmt.format(value) + ' %';
+    }
+
+    function rateText(option) {
+        return option.max !== option.min
+            ? `${pctFmt.format(option.min)} a ${pct(option.max)}`
+            : pct(option.min);
+    }
+
+    // "123.456" or "10000,50" -> number; anything else -> 0.
+    // With no comma, a single dot followed by 1 or 2 digits is a decimal
+    // point ("99.5", "1234.56"), as typed on a phone set to another locale.
+    function parseAmount(text) {
+        let clean = String(text).replace(/[^\d,.]/g, '');
+        if (!clean.includes(',') && /^\d+\.\d{1,2}$/.test(clean)) {
+            clean = clean.replace('.', ',');
+        }
+        clean = clean.replace(/\./g, '').replace(',', '.');
+        const value = parseFloat(clean);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // One <li> per option. Same markup in the prerender and the browser.
+    function resultsHtml(entities, type, amount, includeIVA) {
+        const rows = options(entities, type);
+        if (!amount) {
+            return '<li class="result-empty">Ingresá el monto de la venta para ver cuánto te queda.</li>';
+        }
+        const top = rows[0];
+        return rows.map((option) => {
+            const r = calculate(option, amount, includeIVA);
+            // Ties share the tag: two providers at 0,8 % are both the cheapest.
+            const best = option.min === top.min && option.max === top.max;
+            const keep = r.isRange ? `${money(r.keepMin)} a ${money(r.keepMax)}` : money(r.keepMax);
+            const fee = r.isRange ? `−${money(r.feeMin)} a ${money(r.feeMax)}` : `−${money(r.feeMin)}`;
+            const product = option.product ? ` <span class="result-product">${escapeHtml(option.product)}</span>` : '';
+            const note = option.note ? ` · ${escapeHtml(option.note)}` : '';
+            const logo = option.logoUrl
+                ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
+                : `<span class="result-logo ${escapeHtml(option.color)}" aria-hidden="true"></span>`;
+            return `<li class="result-row${best ? ' is-best' : ''}">
+                ${logo}
+                <div class="result-who">
+                    ${best ? '<span class="result-tag">Menor costo</span>' : ''}
+                    <p class="result-name">${escapeHtml(option.name)}${product}</p>
+                    <p class="result-meta">${rateText(option)} + IVA · ${escapeHtml(option.term)}${note}</p>
+                </div>
+                <div class="result-money">
+                    <p class="result-keep"><span class="sr-only">Te quedan </span>${keep}</p>
+                    <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
+                </div>
+            </li>`;
+        }).join('');
+    }
+
+    return {
+        IVA,
+        DEFAULT_AMOUNT,
+        PAYMENT_TYPES,
+        parseRates,
+        paymentType,
+        productLabel,
+        options,
+        calculate,
+        money,
+        pct,
+        rateText,
+        rateNote,
+        rateLabel,
+        parseAmount,
+        escapeHtml,
+        resultsHtml
+    };
+});
