@@ -64,12 +64,25 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const faqLd = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
     const credit = faqLd.find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
-    assert.match(credit, /Payway \(vía BNA\), arancel máximo 2\s%/);
+    assert.match(credit, /Payway \(vía BNA\)[^.]*: arancel máximo 2\s%/);
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
-    assert.match(faqHtml, /Payway \(vía BNA\), arancel máximo 2\s%/);
+    assert.match(faqHtml, /Payway \(vía BNA\)[\s\S]*?<td>arancel máximo 2\s%/);
 
     // Clave DNI: the FAQ and its JSON-LD say it is not a QR payment (issue 68).
     const qr = faqLd.find((q) => /QR o con Point/.test(q.name)).acceptedAnswer.text;
     assert.ok(qr.includes(require('./fees').CLAVE_DNI_NOT_QR));
-    assert.match(faqHtml, /Clave DNI[^<]*, que no es un pago con QR/);
+    assert.match(faqHtml, /La Clave DNI no es un pago con QR/);
+});
+
+test('every FAQ answer opens with a lead and its JSON-LD text keeps the table numbers', () => {
+    const { html } = build(readData(), readHtml());
+    const bodies = [...html.matchAll(/<div class="faq-body">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+    assert.ok(bodies.length > 0);
+    for (const body of bodies) assert.match(body, /^<p class="faq-lead">/);
+
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
+    const mpUala = faq.mainEntity.find((q) => /Mercado Pago o Ualá/.test(q.name)).acceptedAnswer.text;
+    assert.match(mpUala, /Débito: Ualá [\d,]+ % \+ IVA; Mercado Pago [\d,]+ % \+ IVA\./);
+    for (const q of faq.mainEntity) assert.doesNotMatch(q.acceptedAnswer.text, /<|—/);
 });
