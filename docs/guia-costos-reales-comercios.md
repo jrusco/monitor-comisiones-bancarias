@@ -309,7 +309,7 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 [^decreto475]: Decreto 475/2026. Vigente: 2026-06-18. Verificado: 2026-12-10. <https://www.argentina.gob.ar/normativa/nacional/norma-426788/texto>
 [^rg5817]: ARCA, RG 5817/2026 (modifica la RG 5405 según RG 5632/2024). Vigente: 2026-01-01 a 2026-12-31. Verificado: 2026-12-10. <https://www.boletinoficial.gob.ar/detalleAviso/primera/337607/20260121>
 [^sircreb_sirtac]: Argentina.gob.ar, «Sistemas administrados por la Comisión Arbitral (COMARB)», con la tabla de adhesión por jurisdicción. Vigente: sistemas vigentes. Verificado: 2026-12-10. <https://www.argentina.gob.ar/node/201085>
-[^arba_billeteras]: ARBA, Resolución Normativa 25/2025. Vigente: 2025-10-01 (agentes ya inscriptos en SIRCUPA) y 2025-11-01 (resto). Verificado: 2026-12-10. <https://www.arba.gov.ar/Intranet/Legislacion/Normas/Resoluciones/2025/Res025-2025.pdf>
+[^arba_billeteras]: ARBA, Resolución Normativa 25/2025. Vigente: 2025-10-01 (agentes ya inscriptos en SIRCUPA) y 2025-11-01 (resto). Verificado: 2026-12-10. <https://normas.gba.gob.ar/ar-b/resolucion/2025/25/534395>
 [^caba_sellos]: CABA, Ley 6.644. Vigente: 2023-05-20. Verificado: 2026-12-10. <https://boletinoficial.buenosaires.gob.ar/normativaba/norma/662868>
 [^cuotas_mipyme]: Cámara Argentina de Comercio, «Payway presentó en la CAC el nuevo Plan Cuotas MiPyME». Vigente: 2025-07-01. Verificado: 2026-12-10. <https://www.cac.com.ar/noticias/pay-way-presento-en-la-cac-el-nuevo-plan-cuotas-mipyme>
 [^cuota_simple]: Ministerio de Economía, Resolución 7/2024. Vigente: BO 2024-01-24. Verificado: 2026-12-10. <https://www.boletinoficial.gob.ar/detalleAviso/primera/302063/20240124>
