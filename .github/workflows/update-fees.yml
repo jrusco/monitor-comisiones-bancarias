@@ -82,12 +82,12 @@ jobs:
         run: |
           SIZE=$(wc -c < tailwind.min.css)
           echo "tailwind.min.css size: ${SIZE} bytes"
-          if [ "$SIZE" -lt 30000 ]; then
-            echo "ERROR: tailwind.min.css is too small (${SIZE} bytes, expected >30KB)"
+          if [ "$SIZE" -lt 15000 ]; then
+            echo "ERROR: tailwind.min.css is too small (${SIZE} bytes, expected >15KB)"
             echo "This likely means a Tailwind version/config mismatch. Check @import vs @tailwind directives."
             exit 1
           fi
-          for class in "bg-blue-600" "text-white" "rounded-xl" "px-4" "font-bold"; do
+          for class in "result-row" "calc-card" "provider-grid" "bg-mercadopago-primary" "bg-uala-primary"; do
             if ! grep -q "$class" tailwind.min.css; then
               echo "ERROR: Missing critical Tailwind utility class: $class"
               exit 1

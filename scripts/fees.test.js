@@ -1,0 +1,46 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fees = require('./fees');
+
+const entities = [
+    { id: 'a', name: 'A', color: 'bg-a', fees: [
+        { concept: 'Débito (Terminal/QR)', term: '1 día', rate: '1.4% - 1.6% + IVA (según marca)' },
+        { concept: 'QR (Transferencias)', term: 'Inmediato', rate: '0.8% + IVA' },
+        { concept: 'Mantenimiento', term: 'Mensual', rate: 'Bonificado' }
+    ] },
+    { id: 'b', name: 'B', color: 'bg-b', fees: [
+        { concept: 'Point - Débito', term: 'En el momento', rate: '3.14% + IVA' }
+    ] }
+];
+
+test('parses single rates and ranges', () => {
+    assert.deepEqual(fees.parseRates('3.14% + IVA'), [3.14]);
+    assert.deepEqual(fees.parseRates('0.80% - 6.29% + IVA (según medio)'), [0.8, 6.29]);
+    assert.deepEqual(fees.parseRates('Bonificado o Variable'), []);
+});
+
+test('sorts options by lowest rate and skips fees without a rate', () => {
+    const rows = fees.options(entities, 'debito');
+    assert.deepEqual(rows.map((r) => r.name), ['A', 'B']);
+    assert.equal(rows[0].product, 'Terminal o QR');
+    assert.equal(fees.options(entities, 'qr').length, 1);
+});
+
+test('adds 21% IVA to the fee', () => {
+    const [b] = fees.options([entities[1]], 'debito');
+    const r = fees.calculate(b, 10000, true);
+    assert.equal(Math.round(r.feeMin * 100) / 100, 379.94);
+    assert.equal(fees.money(r.keepMax), '$9.620');
+});
+
+test('ranges show both pesos amounts with a $ sign', () => {
+    const html = fees.resultsHtml(entities, 'debito', 10000, true);
+    assert.match(html, /−\$169 a \$194/);
+    assert.match(html, /Menor costo/);
+});
+
+test('parses Argentine amounts', () => {
+    assert.equal(fees.parseAmount('10.000'), 10000);
+    assert.equal(fees.parseAmount('1.234,5'), 1234.5);
+    assert.equal(fees.parseAmount('abc'), 0);
+});

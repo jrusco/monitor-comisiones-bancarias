@@ -6,21 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Primary SEO -->
-    <title>Comparar Comisiones Cobro con Tarjeta | Argentina 2026</title>
-    <meta name="description" content="Compará comisiones de Mercado Pago, Ualá, Payway (vía BNA) y Banco Provincia para cobrar con tarjeta de débito y crédito. Datos actualizados semanalmente desde fuentes oficiales.">
+    <title>Comisiones por cobrar con tarjeta (diciembre 2026): Mercado Pago, Ualá, Payway</title>
+    <meta name="description" content="Calculá cuánto te cobran por vender con débito, crédito o QR en Mercado Pago, Ualá, Payway y Banco Provincia. Tasas oficiales, verificadas cada semana.">
     <link rel="canonical" href="https://cobrocontarjeta.com.ar/">
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
-
-    <!-- Geographic targeting -->
-    <meta name="geo.region" content="AR">
-    <meta name="geo.placename" content="Argentina">
     <link rel="alternate" href="https://cobrocontarjeta.com.ar/" hreflang="es-AR">
     <link rel="alternate" href="https://cobrocontarjeta.com.ar/" hreflang="x-default">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Comparador de Comisiones por Cobro con Tarjeta en Argentina">
-    <meta property="og:description" content="Compará comisiones de Mercado Pago, Ualá, Payway (vía BNA) y Banco Provincia. Datos actualizados semanalmente desde fuentes oficiales.">
+    <meta property="og:title" content="¿Cuánto te cobran por vender con tarjeta?">
+    <meta property="og:description" content="Calculadora de comisiones de Mercado Pago, Ualá, Payway y Banco Provincia. Tasas oficiales, verificadas cada semana.">
     <meta property="og:url" content="https://cobrocontarjeta.com.ar/">
     <meta property="og:locale" content="es_AR">
     <meta property="og:site_name" content="Cobro con Tarjeta Argentina">
@@ -30,76 +26,21 @@
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Comparador de Comisiones por Cobro con Tarjeta en Argentina">
-    <meta name="twitter:description" content="Compará comisiones de Mercado Pago, Ualá, Payway (vía BNA) y Banco Provincia. Datos actualizados semanalmente.">
+    <meta name="twitter:title" content="¿Cuánto te cobran por vender con tarjeta?">
+    <meta name="twitter:description" content="Calculadora de comisiones de Mercado Pago, Ualá, Payway y Banco Provincia. Tasas oficiales, verificadas cada semana.">
     <meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image.png">
-
-    <!-- Preconnect to CDN origins -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" href="data.json" as="fetch" crossorigin>
 
     <!-- Favicon & Theme -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta name="theme-color" content="#1e40af">
+    <meta name="theme-color" content="#fffdf8">
 
-    <!-- Stylesheets -->
+    <!-- Self-hosted font (Figtree, SIL OFL) and styles -->
+    <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/tailwind.min.css">
-    <style>
-        #globalLastUpdated { max-width: 11rem; white-space: normal; text-align: right; }
-        @media (min-width: 768px) {
-            #globalLastUpdated { max-width: 26rem; }
-        }
-        .sr-only {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0, 0, 0, 0);
-            white-space: nowrap;
-            border: 0;
-        }
-        .skip-link:focus {
-            position: fixed;
-            top: 0.75rem;
-            left: 0.75rem;
-            z-index: 100;
-            width: auto;
-            height: auto;
-            margin: 0;
-            padding: 0.5rem 1rem;
-            overflow: visible;
-            clip: auto;
-            white-space: normal;
-            background: #fff;
-            color: #1e3a8a;
-            border-radius: 0.5rem;
-            font-weight: 600;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
-            outline: 2px solid #2563eb;
-            outline-offset: 2px;
-        }
-        #toggleSimulator,
-        #closeDetail {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            min-width: 44px;
-            min-height: 44px;
-        }
-        #toggleIcon::before { content: "+"; }
-        #feeSimulator:not(.collapsed) #toggleIcon::before { content: "−"; }
-        #closeDetail::before { content: "×"; }
-    </style>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
 
     <!-- Google AdSense -->
-    <link rel="preconnect" href="//pagead2.googlesyndication.com">
-    <link rel="dns-prefetch" href="//pagead2.googlesyndication.com">
+    <link rel="preconnect" href="https://pagead2.googlesyndication.com">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9911542239640489"
          crossorigin="anonymous"></script>
 
@@ -112,25 +53,7 @@
         gtag('config', 'G-P3TXD7HDBH');
     </script>
 
-    <!-- Chosen Palette: Slate (Backgrounds/Text) + Blue (Primary) + Emerald (Success/Money) -->
-    <!-- Application Structure Plan: 
-         1. Header: Context and objective.
-         2. Market Context (Chart): Visual comparison of "Acquirer" (Banks) vs "Aggregator" (Fintech) fee structures to set expectations.
-         3. Entity Selector (Grid): Interactive cards for the 5 requested entities.
-         4. Resource Detail View (Dynamic): The core informational section. Updates based on selection to show:
-            - Official Fee Page URL.
-            - API/Developer Resource URL.
-            - Summary of typical costs.
-            - Key characteristics (Immediate vs 14 days).
-    -->
-    <!-- Visualization & Content Choices:
-         - Chart.js Bar Chart: Compares acquirer/processor public rates vs aggregator fees to explain why MP/Ualá rates differ from Payway/Bapro.
-         - Interactive Cards: To act as the navigation menu for the specific entities.
-         - Dynamic DOM Updating: To display the specific "Source Report" data (URLs/APIs) without reloading the page.
-    -->
-    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
-
-    <!-- Structured Data -->
+    <!-- Structured data: generated by scripts/prerender.js from data.json -->
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -140,7 +63,7 @@
       "@id": "https://cobrocontarjeta.com.ar/#app",
       "name": "Cobro con Tarjeta Argentina",
       "alternateName": "Monitor de Comisiones Bancarias",
-      "description": "Comparador de comisiones por cobro con tarjeta de débito y crédito en Argentina",
+      "description": "Calculadora y comparador de comisiones por cobrar con tarjeta de débito, crédito y QR en Argentina.",
       "url": "https://cobrocontarjeta.com.ar/",
       "applicationCategory": "FinanceApplication",
       "operatingSystem": "All",
@@ -157,25 +80,35 @@
       }
     },
     {
-      "@type": "BreadcrumbList",
-      "itemListElement": [
+      "@type": "Dataset",
+      "@id": "https://cobrocontarjeta.com.ar/#datos",
+      "name": "Comisiones por cobro con tarjeta en Argentina",
+      "description": "Comisiones públicas de Mercado Pago, Ualá, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.",
+      "url": "https://cobrocontarjeta.com.ar/",
+      "inLanguage": "es-AR",
+      "isAccessibleForFree": true,
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "creator": {
+        "@type": "Person",
+        "name": "jrusco",
+        "url": "https://github.com/jrusco"
+      },
+      "dateModified": "2026-12-06T11:08:10.000Z",
+      "spatialCoverage": {
+        "@type": "Country",
+        "name": "Argentina"
+      },
+      "distribution": [
         {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Inicio",
-          "item": "https://cobrocontarjeta.com.ar/"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Comparador de Comisiones"
+          "@type": "DataDownload",
+          "encodingFormat": "application/json",
+          "contentUrl": "https://cobrocontarjeta.com.ar/data.json"
         }
       ]
     },
     {
       "@type": "ItemList",
       "name": "Procesadores de pago en Argentina",
-      "description": "Comparativa de comisiones de procesadores de pago con tarjeta en Argentina",
       "numberOfItems": 4,
       "itemListElement": [
         {
@@ -183,48 +116,8 @@
           "position": 1,
           "item": {
             "@type": "PaymentService",
-            "name": "Mercado Pago",
-            "provider": {
-              "@type": "Organization",
-              "name": "Mercado Pago",
-              "url": "https://www.mercadopago.com.ar"
-            },
-            "areaServed": {
-              "@type": "Country",
-              "name": "Argentina"
-            },
-            "feesAndCommissionsSpecification": "https://www.mercadopago.com.ar/ayuda/cuanto-cuesta-recibir-pagos-con-point_2779"
-          }
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "item": {
-            "@type": "PaymentService",
-            "name": "Ualá Bis",
-            "provider": {
-              "@type": "Organization",
-              "name": "Ualá",
-              "url": "https://www.uala.com.ar"
-            },
-            "areaServed": {
-              "@type": "Country",
-              "name": "Argentina"
-            },
-            "feesAndCommissionsSpecification": "https://www.ualabis.com.ar/lectores"
-          }
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "item": {
-            "@type": "PaymentService",
             "name": "Payway (vía BNA)",
-            "provider": {
-              "@type": "BankOrCreditUnion",
-              "name": "Banco de la Nación Argentina",
-              "url": "https://www.bna.com.ar"
-            },
+            "url": "https://cobrocontarjeta.com.ar/#entidad-bna",
             "areaServed": {
               "@type": "Country",
               "name": "Argentina"
@@ -234,20 +127,44 @@
         },
         {
           "@type": "ListItem",
-          "position": 4,
+          "position": 2,
           "item": {
             "@type": "PaymentService",
             "name": "Banco Provincia",
-            "provider": {
-              "@type": "BankOrCreditUnion",
-              "name": "Banco de la Provincia de Buenos Aires",
-              "url": "https://www.bancoprovincia.com.ar"
-            },
+            "url": "https://cobrocontarjeta.com.ar/#entidad-bapro",
             "areaServed": {
               "@type": "Country",
               "name": "Argentina"
             },
             "feesAndCommissionsSpecification": "https://www.bancoprovincia.com.ar/web/adhesion_comercios"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "item": {
+            "@type": "PaymentService",
+            "name": "Mercado Pago",
+            "url": "https://cobrocontarjeta.com.ar/#entidad-mercadopago",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Argentina"
+            },
+            "feesAndCommissionsSpecification": "https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "item": {
+            "@type": "PaymentService",
+            "name": "Ualá (Bis)",
+            "url": "https://cobrocontarjeta.com.ar/#entidad-uala",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Argentina"
+            },
+            "feesAndCommissionsSpecification": "https://www.ualabis.com.ar/lectores"
           }
         }
       ]
@@ -260,7 +177,7 @@
           "name": "¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Mercado Pago cobra 3.25% + IVA por ventas con tarjeta de débito a través de Point, con acreditación en el momento. Para cobros por QR, la comisión varía entre 0.80% y 6.29% + IVA según el medio de pago utilizado por el comprador."
+            "text": "Mercado Pago cobra 3,14 % + IVA por ventas con débito en Point, con acreditación en el momento. Con QR la comisión va de 0,8 a 6,29 % + IVA (según medio). Las tasas corresponden a la provincia de Buenos Aires. Ver la página oficial de costos."
           }
         },
         {
@@ -268,7 +185,7 @@
           "name": "¿Qué conviene más: Mercado Pago o Ualá para cobrar con tarjeta?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Depende de tu volumen y tipo de ventas. Ualá Bis cobra 2.9% + IVA en débito (vs 3.25% de Mercado Pago Point). En crédito, Ualá cobra 4.4% + IVA mientras Mercado Pago cobra 4.39% + IVA con acreditación a 10 días. Ambos acreditan en el momento para débito."
+            "text": "En débito, Ualá Bis es más barato: Ualá cobra 2,9 % + IVA y Mercado Pago Point 3,14 % + IVA, ambos con acreditación en el momento. En crédito en el momento, Ualá cobra 4,9 % + IVA y Mercado Pago 6,29 % + IVA; si esperás 10 días, Mercado Pago baja a 4,4 % + IVA. Usá la calculadora de arriba para ver cuánto te queda según tu monto."
           }
         },
         {
@@ -276,7 +193,7 @@
           "name": "¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Depende del canal: Banco Provincia publica alrededor de 1.8% + IVA en crédito; Payway (terminal que ofrece BNA) publica aranceles máximos de 2% + IVA en crédito. Los agregadores (Mercado Pago, Ualá) suelen cobrar más, con acreditación inmediata. Desde el DNU 70/2023 no hay tope legal al arancel al comercio; el BCRA solo regula el intercambio entre bancos."
+            "text": "Por una venta de $10.000 con crédito, IVA incluido: Banco Provincia, 1,8 % + IVA a 8-10 días hábiles: $218; Payway (vía BNA), 2 % + IVA a 8 días hábiles (micro/pequeña): $242; Mercado Pago, 4,4 % + IVA a 10 días: $532; Ualá (Bis), 4,9 % + IVA en el momento: $593; Mercado Pago, 6,29 % + IVA en el momento: $761. Desde el DNU 70/2023 no hay tope legal al arancel que te cobran; el BCRA solo regula el intercambio entre bancos. Sobre la comisión se aplica 21 % de IVA."
           }
         },
         {
@@ -284,7 +201,7 @@
           "name": "¿Cuáles son las tarifas Payway si adherís por Banco Nación?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "BNA distribuye terminales Payway; las tarifas públicas del procesador (no un contrato BNA publicado) son hasta 1,4% débito Visa/Cabal, 1,6% débito Mastercard y 2% crédito en terminal/QR, más 0,8% en QR con transferencias. Son aranceles máximos de Payway; tu contrato puede bonificar o negociar distinto."
+            "text": "Banco Nación no publica un arancel propio: ofrece terminales Payway. Los aranceles máximos públicos de Payway son 1,4 a 1,6 % + IVA (según marca) en débito y 2 % + IVA en crédito (8 días hábiles (micro/pequeña)); el QR con transferencias cuesta 0,8 % + IVA. Tu contrato puede tener otras condiciones. Fuente Payway."
           }
         },
         {
@@ -292,7 +209,7 @@
           "name": "¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Un banco adquirente (p. ej. Banco Provincia) captura ventas con tarjeta y negocia el arancel con el comercio; desde el DNU 70/2023 no hay tope legal al arancel al comercio, solo regula el intercambio (BCRA). Un agregador procesa bajo su propia cuenta, fija sus comisiones y suele acreditar más rápido."
+            "text": "Un banco adquirente, como Banco Provincia, procesa tus ventas con tarjeta y negocia el arancel con tu comercio. Un agregador, como Mercado Pago o Ualá, procesa bajo su propia cuenta y fija sus comisiones: suelen ser más altas, pero el alta es más simple y la acreditación más rápida."
           }
         },
         {
@@ -300,15 +217,15 @@
           "name": "¿Cada cuánto se actualizan las comisiones en este sitio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Las comisiones se actualizan automáticamente cada semana. Los scrapers consultan las páginas oficiales de cada entidad y actualizan los datos si detectan cambios. Todos los datos provienen de fuentes oficiales verificables."
+            "text": "Todas las semanas. Un proceso automático consulta las páginas oficiales de cada entidad los domingos y actualiza los datos si cambiaron. Cada entidad muestra su fecha de verificación y el enlace a la fuente. El código es abierto."
           }
         },
         {
           "@type": "Question",
-          "name": "¿Cómo se comparan las comisiones de cobro por QR vs Point/POS?",
+          "name": "¿Qué conviene más, cobrar con QR o con Point?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "El cobro por QR generalmente tiene comisiones más bajas que un dispositivo POS/Point. En Mercado Pago, el QR cobra entre 0.80% y 6.29% + IVA según el medio de pago, mientras que el Point cobra 3.25% + IVA en débito. Banco Provincia ofrece QR con saldo en cuenta a 0.8% + IVA."
+            "text": "Depende de cómo pague tu cliente. En Mercado Pago, el QR va de 0,8 a 6,29 % + IVA (según medio) y el Point cobra 3,14 % + IVA en débito. Banco Provincia cobra 0,8 % + IVA por QR con saldo en cuenta y 0,6 % + IVA con Clave DNI. El QR no necesita lector, pero tu cliente tiene que escanear el código."
           }
         }
       ]
@@ -318,1523 +235,325 @@
     </script>
 </head>
 
-<body class="text-slate-800">
-<noscript>
-    <div style="max-width: 1280px; margin: 2rem auto; padding: 0 1rem;">
-        <div style="background: white; border-radius: 12px; padding: 1.5rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-            <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem; color: #1e293b;">Comparación de Comisiones por Cobro con Tarjeta</h2>
-            <p style="color: #64748b; margin-bottom: 1.5rem; font-size: 0.875rem;">Esta tabla muestra las comisiones actualizadas de cada procesador. Para ver la versión interactiva, habilite JavaScript.</p>
-
-            
-            <div style="margin-bottom: 2rem; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 1rem; font-weight: bold; font-size: 1.125rem;">
-                    Payway (vía BNA)
-                </div>
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f1f5f9; border-bottom: 1px solid #e2e8f0;">
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Tipo de pago</th>
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Cuándo cobrás</th>
-                            <th style="padding: 0.75rem; text-align: right; font-size: 0.875rem; color: #475569;">Comisión</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Débito (Terminal/QR)</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">1 día hábil</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">1.4% - 1.6% + IVA (según marca)</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Crédito (Terminal/QR)</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">8 días hábiles (micro/pequeña)</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">2% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">QR (Transferencias)</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">Inmediato</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">0.8% + IVA</td>
-                        </tr>
-                        
-                    </tbody>
-                </table>
-                <div style="padding: 0.75rem; background: #fef3c7; border-top: 1px solid #fde68a; font-size: 0.75rem; color: #92400e;">
-                    Las tasas no incluyen IVA ni retenciones. Verificá en la <a href="https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.
-                </div>
-            </div>
-            
-            <div style="margin-bottom: 2rem; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 1rem; font-weight: bold; font-size: 1.125rem;">
-                    Banco Provincia
-                </div>
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f1f5f9; border-bottom: 1px solid #e2e8f0;">
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Tipo de pago</th>
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Cuándo cobrás</th>
-                            <th style="padding: 0.75rem; text-align: right; font-size: 0.875rem; color: #475569;">Comisión</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Débito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">48 hs</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">0.8% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Crédito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">8-10 días hábiles</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">1.8% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Clave DNI (Token)</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">Inmediato</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">0.6% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">QR (Saldo en Cuenta)</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">Inmediato</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">0.8% + IVA</td>
-                        </tr>
-                        
-                    </tbody>
-                </table>
-                <div style="padding: 0.75rem; background: #fef3c7; border-top: 1px solid #fde68a; font-size: 0.75rem; color: #92400e;">
-                    Las tasas no incluyen IVA ni retenciones. Verificá en la <a href="https://www.bancoprovincia.com.ar/web/adhesion_comercios" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.
-                </div>
-            </div>
-            
-            <div style="margin-bottom: 2rem; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 1rem; font-weight: bold; font-size: 1.125rem;">
-                    Mercado Pago
-                </div>
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f1f5f9; border-bottom: 1px solid #e2e8f0;">
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Tipo de pago</th>
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Cuándo cobrás</th>
-                            <th style="padding: 0.75rem; text-align: right; font-size: 0.875rem; color: #475569;">Comisión</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Point - Débito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">En el momento</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">3.14% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Point - Crédito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">En el momento</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">6.29% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Point - Crédito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">10 días</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">4.40% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">QR</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">En el momento</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">0.80% - 6.29% + IVA (según medio)</td>
-                        </tr>
-                        
-                    </tbody>
-                </table>
-                <div style="padding: 0.75rem; background: #fef3c7; border-top: 1px solid #fde68a; font-size: 0.75rem; color: #92400e;">
-                    Las tasas no incluyen IVA ni retenciones. Verificá en la <a href="https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.
-                </div>
-            </div>
-            
-            <div style="margin-bottom: 2rem; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 1rem; font-weight: bold; font-size: 1.125rem;">
-                    Ualá (Bis)
-                </div>
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f1f5f9; border-bottom: 1px solid #e2e8f0;">
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Tipo de pago</th>
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Cuándo cobrás</th>
-                            <th style="padding: 0.75rem; text-align: right; font-size: 0.875rem; color: #475569;">Comisión</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">mPOS - Débito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">En el momento</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">2.9% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">mPOS - Crédito</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">En el momento</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">4.9% + IVA</td>
-                        </tr>
-                        
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">Link de Pago</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">En el momento</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">4.9% + IVA</td>
-                        </tr>
-                        
-                    </tbody>
-                </table>
-                <div style="padding: 0.75rem; background: #fef3c7; border-top: 1px solid #fde68a; font-size: 0.75rem; color: #92400e;">
-                    Las tasas no incluyen IVA ni retenciones. Verificá en la <a href="https://www.ualabis.com.ar/lectores" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.
-                </div>
-            </div>
-            
-        </div>
-    </div>
-</noscript>
-
-
+<body>
     <a class="skip-link sr-only" href="#contenido">Saltar al contenido</a>
 
-    <!-- Navbar -->
-    <nav class="bg-slate-900 border-b border-slate-700 sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center gap-3 py-2" style="min-height:4rem">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center text-white">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
-                        </svg>
-                    </div>
-                    <span class="font-semibold text-lg tracking-tight text-white">cobrocontarjeta<span class="text-slate-400 font-normal text-sm">.com.ar</span></span>
-                </div>
-                <div class="flex items-center space-x-4">
-                    <time id="globalLastUpdated" datetime=""
-                          class="text-xs font-medium leading-tight bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full status-badge">
-                        Fecha de verificación por entidad
-                    </time>
-                </div>
-            </div>
+    <header class="site-header">
+        <div class="wrap site-header-inner">
+            <a href="/" class="wordmark" aria-label="cobrocontarjeta.com.ar, inicio">
+                <span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
+            </a>
+            <p class="site-updated"><!-- build:updated --><time id="globalLastUpdated" datetime="2026-12-06T11:08:10.000Z">Actualizado el 6 dic 2026</time><!-- /build:updated --></p>
         </div>
-    </nav>
+    </header>
 
-    <!-- Main Content -->
-    <main id="contenido" tabindex="-1" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main id="contenido" tabindex="-1">
 
-        <!-- Hero Section -->
-        <section id="heroSection" class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-8 shadow-lg text-white animate-entrance" style="animation-delay: 0.05s; opacity: 0;">
-            <h1 class="text-2xl md:text-3xl font-bold mb-2 text-center">Compará comisiones de cobrar a tus clientes con tarjeta</h1>
-            <p class="text-white mb-6 max-w-2xl text-center mx-auto">Y encontrá la opción más conveniente para tu negocio</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
-                <div class="bg-black/25 backdrop-blur-xs rounded-lg p-4 border border-white/20">
-                    <p class="text-white text-sm font-medium mb-1">Menor comisión Débito</p>
-                    <p id="heroMinDebit" class="text-2xl font-bold">0.8% <span class="text-sm font-normal text-white">(Banco Provincia)</span></p>
+        <!-- Calculator: the page's main job -->
+        <section class="wrap calc-section" aria-labelledby="titulo">
+            <div class="calc-intro">
+                <h1 id="titulo">¿Cuánto te cobran por vender con tarjeta?</h1>
+                <p class="lead">Compará Mercado Pago, Ualá, Payway y Banco Provincia con sus tasas oficiales de <!-- build:month -->diciembre 2026<!-- /build:month -->.</p>
+            </div>
+
+            <div class="calc-grid">
+                <form class="calc-card" id="calculadora" aria-label="Calculadora de comisiones" onsubmit="return false">
+                    <label class="calc-label" for="monto">Monto de la venta</label>
+                    <div class="amount-field">
+                        <span aria-hidden="true">$</span>
+                        <input id="monto" name="monto" type="text" inputmode="decimal" autocomplete="off" value="10.000" aria-describedby="monto-ayuda">
+                    </div>
+                    <p id="monto-ayuda" class="sr-only">En pesos. Los resultados se actualizan mientras escribís.</p>
+
+                    <fieldset class="segmented">
+                        <legend class="calc-label">Cómo te paga tu cliente</legend>
+                        <div class="segmented-options">
+                            <label><input type="radio" name="medio" value="debito" checked><span>Débito</span></label>
+                            <label><input type="radio" name="medio" value="credito"><span>Crédito</span></label>
+                            <label><input type="radio" name="medio" value="qr"><span>QR</span></label>
+                        </div>
+                    </fieldset>
+
+                    <label class="iva-toggle">
+                        <input type="checkbox" id="iva" checked>
+                        <span>Sumar IVA (21 %) a la comisión</span>
+                    </label>
+                </form>
+
+                <div class="results">
+                    <h2 class="results-title" id="resultados-titulo">Te quedan, de mayor a menor</h2>
+                    <ol class="results-list" id="resultados" aria-labelledby="resultados-titulo" aria-live="polite"><!-- build:results --><li class="result-row is-best">
+                <img src="assets/logos/bapro.svg" alt="" width="36" height="36" class="result-logo bg-bapro-dark">
+                <div class="result-who">
+                    <span class="result-tag">Menor costo</span>
+                    <p class="result-name">Banco Provincia</p>
+                    <p class="result-meta">0,8 % + IVA · 48 hs</p>
                 </div>
-                <div class="bg-black/25 backdrop-blur-xs rounded-lg p-4 border border-white/20">
-                    <p class="text-white text-sm font-medium mb-1">Menor comisión Crédito</p>
-                    <p id="heroMinCredit" class="text-2xl font-bold">1.8% <span class="text-sm font-normal text-white">(Banco Provincia)</span></p>
+                <div class="result-money">
+                    <p class="result-keep"><span class="sr-only">Te quedan </span>$9.903</p>
+                    <p class="result-fee"><span class="sr-only">Comisión: </span>−$97</p>
+                </div>
+            </li><li class="result-row">
+                <img src="assets/logos/bna.svg" alt="" width="36" height="36" class="result-logo bg-bna-primary">
+                <div class="result-who">
+                    
+                    <p class="result-name">Payway (vía BNA) <span class="result-product">Terminal o QR</span></p>
+                    <p class="result-meta">1,4 a 1,6 % + IVA · 1 día hábil · según marca</p>
+                </div>
+                <div class="result-money">
+                    <p class="result-keep"><span class="sr-only">Te quedan </span>$9.806 a $9.831</p>
+                    <p class="result-fee"><span class="sr-only">Comisión: </span>−$169 a $194</p>
+                </div>
+            </li><li class="result-row">
+                <img src="assets/logos/uala-logo.png" alt="" width="36" height="36" class="result-logo bg-uala-primary">
+                <div class="result-who">
+                    
+                    <p class="result-name">Ualá (Bis) <span class="result-product">mPOS</span></p>
+                    <p class="result-meta">2,9 % + IVA · En el momento</p>
+                </div>
+                <div class="result-money">
+                    <p class="result-keep"><span class="sr-only">Te quedan </span>$9.649</p>
+                    <p class="result-fee"><span class="sr-only">Comisión: </span>−$351</p>
+                </div>
+            </li><li class="result-row">
+                <img src="assets/logos/mercadopago.svg" alt="" width="36" height="36" class="result-logo bg-mercadopago-primary">
+                <div class="result-who">
+                    
+                    <p class="result-name">Mercado Pago <span class="result-product">Point</span></p>
+                    <p class="result-meta">3,14 % + IVA · En el momento</p>
+                </div>
+                <div class="result-money">
+                    <p class="result-keep"><span class="sr-only">Te quedan </span>$9.620</p>
+                    <p class="result-fee"><span class="sr-only">Comisión: </span>−$380</p>
+                </div>
+            </li><!-- /build:results --></ol>
+                    <p class="results-note">Comisión del procesador sobre la venta. No incluye retenciones impositivas, cuotas ni costo del lector. <a href="#comparacion">Ver todas las tasas</a>.</p>
                 </div>
             </div>
         </section>
 
-        <!-- Ad: between the hero and the chart on desktop.
-             Phones reorder this below the chart (input.css) so the comparison
-             stays in the first screen. The size rules are the approved
-             exact-size responsive snippet (AdSense Help, "How to modify your
-             responsive ad code"): a short banner on phones, 728×90 from 800px.
-             data-ad-format and data-full-width-responsive are omitted on purpose;
-             full-width responsive was expanding this unit into a viewport square. -->
-        <div id="ad-hero" class="ad-container bg-white rounded-xl shadow-xs border border-slate-100 p-2 text-center overflow-hidden"
-             role="complementary" aria-label="Publicidad">
-            <p class="ad-label text-xs text-slate-600 mb-1 uppercase tracking-wider">Publicidad</p>
-            <style>
-                .adslot_hero { display: block; width: 100%; height: 50px; }
-                @media (min-width: 500px) { .adslot_hero { height: 60px; } }
-                @media (min-width: 800px) { .adslot_hero { width: 728px; max-width: 100%; height: 90px; margin-inline: auto; } }
-            </style>
-            <ins class="adsbygoogle adslot_hero"
-                 data-ad-client="ca-pub-9911542239640489"
-                 data-ad-slot="2024019641"></ins>
-            <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-        </div>
-
-        <!-- Chart Section -->
-        <section class="bg-white rounded-xl shadow-xs border border-slate-100 p-6">
-            <div class="mb-4">
-                <h2 class="text-xl font-semibold text-slate-900">¿Cuánto te cobran por venta?</h2>
+        <!-- Ad: after results, never between inputs and results -->
+        <aside class="wrap ad-block" aria-label="Publicidad">
+            <p class="ad-label">Publicidad</p>
+            <div class="ad-slot ad-slot-top">
+                <ins class="adsbygoogle adslot_hero"
+                     style="display:block"
+                     data-ad-client="ca-pub-9911542239640489"
+                     data-ad-slot="2024019641"></ins>
             </div>
-            <!-- Chart Container -->
-            <div class="chart-container">
-                <canvas id="feesChart" role="img"
-                    aria-label="Gráfico de barras: comisión de débito y crédito por entidad"
-                    aria-describedby="feesChartSummary"></canvas>
-                <table id="feesChartSummary" class="sr-only">
-                    <caption>Comisiones por entidad (sin IVA)</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">Entidad</th>
-                            <th scope="col">Débito</th>
-                            <th scope="col">Crédito</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
+        </aside>
+
+        <!-- Full comparison -->
+        <section class="wrap section" id="comparacion" aria-labelledby="comparacion-titulo">
+            <h2 id="comparacion-titulo" class="section-title">Todas las comisiones por entidad</h2>
+            <p class="section-lead">Tasas publicadas por cada entidad; a cada comisión se le suma 21 % de IVA. Tu contrato puede tener otras condiciones.</p>
+            <div class="provider-grid"><!-- build:table -->
+            <article class="provider" id="entidad-bna" data-entity="bna" data-updated="2026-12-09T01:19:22Z">
+                <header class="provider-head">
+                    <img src="assets/logos/bna.svg" alt="" width="40" height="40" class="provider-logo bg-bna-primary" loading="lazy">
+                    <div>
+                        <h3 class="provider-name">Payway (vía BNA)</h3>
+                        <p class="provider-type">Procesador — tarifas públicas</p>
+                    </div>
+                </header>
+                <table class="fee-table">
+                    <caption class="sr-only">Comisiones de Payway (vía BNA)</caption>
+                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
+                    <tbody>
+                    <tr>
+                        <th scope="row">Débito (Terminal/QR)</th>
+                        <td>1 día hábil</td>
+                        <td class="num">1,4 a 1,6 % (según marca)</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Crédito (Terminal/QR)</th>
+                        <td>8 días hábiles (micro/pequeña)</td>
+                        <td class="num">2 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">QR (Transferencias)</th>
+                        <td>Inmediato</td>
+                        <td class="num">0,8 %</td>
+                    </tr>
+                    </tbody>
                 </table>
-                <p id="chartPlaceholder" class="text-center text-sm text-slate-600 py-12">
-                    Cargando grafico comparativo...
-                </p>
-            </div>
+                <p class="provider-foot"><span class="provider-verified">Verificado el 9 de dic de 2026</span> · <a href="https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones" rel="noopener" target="_blank">Fuente oficial</a></p>
+            </article>
+            <article class="provider" id="entidad-bapro" data-entity="bapro" data-updated="2026-12-06T11:08:12Z">
+                <header class="provider-head">
+                    <img src="assets/logos/bapro.svg" alt="" width="40" height="40" class="provider-logo bg-bapro-dark" loading="lazy">
+                    <div>
+                        <h3 class="provider-name">Banco Provincia</h3>
+                        <p class="provider-type">Banco (Adquirente)</p>
+                    </div>
+                </header>
+                <table class="fee-table">
+                    <caption class="sr-only">Comisiones de Banco Provincia</caption>
+                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
+                    <tbody>
+                    <tr>
+                        <th scope="row">Débito</th>
+                        <td>48 hs</td>
+                        <td class="num">0,8 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Crédito</th>
+                        <td>8-10 días hábiles</td>
+                        <td class="num">1,8 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Clave DNI (Token)</th>
+                        <td>Inmediato</td>
+                        <td class="num">0,6 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">QR (Saldo en Cuenta)</th>
+                        <td>Inmediato</td>
+                        <td class="num">0,8 %</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="provider-foot"><span class="provider-verified">Verificado el 6 de dic de 2026</span> · <a href="https://www.bancoprovincia.com.ar/web/adhesion_comercios" rel="noopener" target="_blank">Fuente oficial</a></p>
+            </article>
+            <article class="provider" id="entidad-mercadopago" data-entity="mercadopago" data-updated="2026-12-06T11:08:10Z">
+                <header class="provider-head">
+                    <img src="assets/logos/mercadopago.svg" alt="" width="40" height="40" class="provider-logo bg-mercadopago-primary" loading="lazy">
+                    <div>
+                        <h3 class="provider-name">Mercado Pago</h3>
+                        <p class="provider-type">Agregador (Fintech)</p>
+                    </div>
+                </header>
+                <table class="fee-table">
+                    <caption class="sr-only">Comisiones de Mercado Pago</caption>
+                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
+                    <tbody>
+                    <tr>
+                        <th scope="row">Point - Débito</th>
+                        <td>En el momento</td>
+                        <td class="num">3,14 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Point - Crédito</th>
+                        <td>En el momento</td>
+                        <td class="num">6,29 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Point - Crédito</th>
+                        <td>10 días</td>
+                        <td class="num">4,4 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">QR</th>
+                        <td>En el momento</td>
+                        <td class="num">0,8 a 6,29 % (según medio)</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="provider-foot"><span class="provider-verified">Verificado el 6 de dic de 2026</span> · <a href="https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu" rel="noopener" target="_blank">Fuente oficial</a></p>
+            </article>
+            <article class="provider" id="entidad-uala" data-entity="uala" data-updated="2026-12-06T11:08:13Z">
+                <header class="provider-head">
+                    <img src="assets/logos/uala-logo.png" alt="" width="40" height="40" class="provider-logo bg-uala-primary" loading="lazy">
+                    <div>
+                        <h3 class="provider-name">Ualá (Bis)</h3>
+                        <p class="provider-type">Agregador (Fintech)</p>
+                    </div>
+                </header>
+                <table class="fee-table">
+                    <caption class="sr-only">Comisiones de Ualá (Bis)</caption>
+                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
+                    <tbody>
+                    <tr>
+                        <th scope="row">mPOS - Débito</th>
+                        <td>En el momento</td>
+                        <td class="num">2,9 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">mPOS - Crédito</th>
+                        <td>En el momento</td>
+                        <td class="num">4,9 %</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Link de Pago</th>
+                        <td>En el momento</td>
+                        <td class="num">4,9 %</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="provider-foot"><span class="provider-verified">Verificado el 6 de dic de 2026</span> · <a href="https://www.ualabis.com.ar/lectores" rel="noopener" target="_blank">Fuente oficial</a></p>
+            </article><!-- /build:table --></div>
         </section>
 
-        <!-- Entity Directory (Grouped by Type) -->
-        <section>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="entityGrid">
-                <!-- Javascript will populate grouped cards here -->
-            </div>
+        <!-- FAQ: generated from data.json so the numbers match the table -->
+        <section class="wrap section" id="preguntas" aria-labelledby="preguntas-titulo">
+            <h2 id="preguntas-titulo" class="section-title">Preguntas frecuentes</h2>
+            <div class="faq"><!-- build:faq -->
+            <details class="faq-item" open>
+                <summary><h3>¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?</h3></summary>
+                <div class="faq-body"><p>Mercado Pago cobra <strong>3,14 % + IVA</strong> por ventas con débito en Point, con acreditación en el momento. Con QR la comisión va de 0,8 a 6,29 % + IVA (según medio). Las tasas corresponden a la provincia de Buenos Aires. <a href="https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu" rel="noopener" target="_blank">Ver la página oficial de costos</a>.</p></div>
+            </details>
+            <details class="faq-item">
+                <summary><h3>¿Qué conviene más: Mercado Pago o Ualá para cobrar con tarjeta?</h3></summary>
+                <div class="faq-body"><p>En débito, Ualá Bis es más barato: Ualá cobra <strong>2,9 % + IVA</strong> y Mercado Pago Point <strong>3,14 % + IVA</strong>, ambos con acreditación en el momento. En crédito en el momento, Ualá cobra 4,9 % + IVA y Mercado Pago 6,29 % + IVA; si esperás 10 días, Mercado Pago baja a 4,4 % + IVA. Usá la calculadora de arriba para ver cuánto te queda según tu monto.</p></div>
+            </details>
+            <details class="faq-item">
+                <summary><h3>¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?</h3></summary>
+                <div class="faq-body"><p>Por una venta de $10.000 con crédito, IVA incluido: Banco Provincia, 1,8 % + IVA a 8-10 días hábiles: $218; Payway (vía BNA), 2 % + IVA a 8 días hábiles (micro/pequeña): $242; Mercado Pago, 4,4 % + IVA a 10 días: $532; Ualá (Bis), 4,9 % + IVA en el momento: $593; Mercado Pago, 6,29 % + IVA en el momento: $761. Desde el DNU 70/2023 no hay tope legal al arancel que te cobran; el BCRA solo regula el intercambio entre bancos. Sobre la comisión se aplica 21 % de IVA.</p></div>
+            </details>
+            <details class="faq-item">
+                <summary><h3>¿Cuáles son las tarifas Payway si adherís por Banco Nación?</h3></summary>
+                <div class="faq-body"><p>Banco Nación no publica un arancel propio: ofrece terminales Payway. Los aranceles máximos públicos de Payway son <strong>1,4 a 1,6 % + IVA (según marca)</strong> en débito y <strong>2 % + IVA</strong> en crédito (8 días hábiles (micro/pequeña)); el QR con transferencias cuesta 0,8 % + IVA. Tu contrato puede tener otras condiciones. <a href="https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones" rel="noopener" target="_blank">Fuente Payway</a>.</p></div>
+            </details>
+            <details class="faq-item">
+                <summary><h3>¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?</h3></summary>
+                <div class="faq-body"><p>Un banco adquirente, como Banco Provincia, procesa tus ventas con tarjeta y negocia el arancel con tu comercio. Un agregador, como Mercado Pago o Ualá, procesa bajo su propia cuenta y fija sus comisiones: suelen ser más altas, pero el alta es más simple y la acreditación más rápida.</p></div>
+            </details>
+            <details class="faq-item">
+                <summary><h3>¿Cada cuánto se actualizan las comisiones en este sitio?</h3></summary>
+                <div class="faq-body"><p>Todas las semanas. Un proceso automático consulta las páginas oficiales de cada entidad los domingos y actualiza los datos si cambiaron. Cada entidad muestra su fecha de verificación y el enlace a la fuente. El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.</p></div>
+            </details>
+            <details class="faq-item">
+                <summary><h3>¿Qué conviene más, cobrar con QR o con Point?</h3></summary>
+                <div class="faq-body"><p>Depende de cómo pague tu cliente. En Mercado Pago, el QR va de 0,8 a 6,29 % + IVA (según medio) y el Point cobra 3,14 % + IVA en débito. Banco Provincia cobra 0,8 % + IVA por QR con saldo en cuenta y 0,6 % + IVA con Clave DNI. El QR no necesita lector, pero tu cliente tiene que escanear el código.</p></div>
+            </details><!-- /build:faq --></div>
         </section>
 
-        <!-- Entity Detail View (Dynamic) -->
-        <section id="detailSection" class="hidden transition-all duration-500">
-            <div class="detail-entrance bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden max-w-2xl mx-auto">
-                <!-- Dynamic Header -->
-                <div id="detailHeader" class="entity-header-accent text-white p-6 flex justify-between items-start">
-                    <div class="flex items-center gap-4">
-                        <img id="detailLogo" src="" alt="Logo" class="w-14 h-14 rounded-full bg-white/20 p-1 shadow-lg object-contain">
-                        <div>
-                            <h2 id="detailTitle" class="text-2xl font-bold">Nombre Entidad</h2>
-                            <span id="detailType" class="inline-block mt-2 px-3 py-1 bg-white/20 rounded-full text-xs font-medium backdrop-blur-xs">Tipo</span>
-                            <time id="detailTimestamp" datetime="" class="hidden block mt-1 text-xs text-white/70"></time>
-                        </div>
-                    </div>
-                    <button type="button" id="closeDetail" onclick="closeDetail()"
-                        aria-label="Cerrar detalles"
-                        class="text-white/70 hover:text-white transition-colors text-2xl font-bold"></button>
-                </div>
-
-                <div class="detail-body p-6 space-y-6">
-                    <!-- Fee list (Primary Focus).
-                         Phones get a stacked list so the rate is never clipped.
-                         From 640px up the original table is unchanged. -->
-                    <p id="detailStaleNote" role="status" class="hidden p-3 bg-yellow-50 border border-yellow-100 text-xs text-yellow-800 rounded-lg"></p>
-                    <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
-                        <div class="overflow-x-auto custom-scroll">
-                            <div class="detail-fee-cards text-sm" role="region" aria-label="Comisiones por tipo de pago">
-                                <div class="px-3 py-3 bg-slate-100 text-slate-600 font-semibold border-b border-slate-200 flex flex-wrap gap-2">
-                                    <span>Tipo de pago</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span>Cuándo cobrás</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span>Comisión</span>
-                                </div>
-                                <div id="detailFeeCards" class="divide-y divide-slate-100"></div>
-                            </div>
-                            <table class="detail-fee-table w-full text-sm text-left">
-                                <thead class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
-                                    <tr>
-                                        <th class="px-4 py-3">Tipo de pago</th>
-                                        <th class="px-4 py-3">Cuándo cobrás</th>
-                                        <th class="px-4 py-3 text-right">Comisión</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="detailTableBody" class="divide-y divide-slate-100">
-                                    <!-- JS populated -->
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="p-3 bg-yellow-50 border-t border-yellow-100 text-xs text-yellow-800">
-                            Las tasas no incluyen IVA ni retenciones. Verificá en la fuente oficial.
-                        </div>
-                    </div>
-
-                    <!-- Official Source -->
-                    <div id="detailFeeSource" class="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-200">
-                        <div>
-                            <p class="text-sm font-medium text-slate-700">Fuente oficial de comisiones</p>
-                            <p class="text-xs text-slate-500 mt-0.5">Consultá las tasas actualizadas</p>
-                        </div>
-                        <a id="detailFeeLink" href="#" target="_blank"
-                            class="px-4 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors font-bold text-sm whitespace-nowrap">
-                            Ir al sitio &rarr;
-                        </a>
-                    </div>
-
-                    <!-- Developer Section (Collapsed) -->
-                    <details id="apiSection" class="border border-slate-200 rounded-lg">
-                        <summary class="px-4 py-3 cursor-pointer text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
-                            Información para desarrolladores
-                        </summary>
-                        <div class="p-4 border-t border-slate-200 bg-slate-900 rounded-b-lg">
-                            <p class="text-xs text-slate-400 mb-2">Endpoint de referencia</p>
-                            <code id="detailApiUrl" class="text-emerald-400 font-mono text-xs break-all block mb-3"></code>
-                            <a id="detailApiLink" href="#" target="_blank"
-                                class="text-xs text-white hover:text-emerald-400 underline decoration-emerald-400/50">
-                                Ver documentación completa &rarr;
-                            </a>
-                        </div>
-                    </details>
-                </div>
-            </div>
+        <section class="wrap section" id="como-funciona" aria-labelledby="como-titulo">
+            <h2 id="como-titulo" class="section-title">Cómo funciona</h2>
+            <dl class="how">
+                <div><dt>Fuentes oficiales</dt><dd>Cada tasa sale de la página pública de la entidad, enlazada en su ficha.</dd></div>
+                <div><dt>Actualización semanal</dt><dd>Un proceso automático revisa las fuentes todos los domingos y actualiza lo que cambió.</dd></div>
+                <div><dt>Código abierto</dt><dd>Podés revisar cómo se calcula todo en <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">GitHub</a>.</dd></div>
+            </dl>
         </section>
 
+        <aside class="wrap ad-block" aria-label="Publicidad">
+            <p class="ad-label">Publicidad</p>
+            <div class="ad-slot ad-slot-bottom">
+                <ins class="adsbygoogle"
+                     style="display:block"
+                     data-ad-client="ca-pub-9911542239640489"
+                     data-ad-slot="7743250186"
+                     data-ad-format="horizontal"
+                     data-full-width-responsive="true"></ins>
+            </div>
+        </aside>
     </main>
 
-    <!-- Transaction Fee Simulator Widget -->
-    <aside id="feeSimulator" class="fee-simulator collapsed animate-entrance" style="opacity: 0; animation-delay: 0.35s;" aria-label="Simulador de comisiones">
-        <div class="simulator-container bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
-            <!-- Header -->
-            <div id="simulatorHeader" class="simulator-header bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-3 flex justify-between items-center">
-                <h3 class="text-sm font-bold flex items-center gap-2">
-                    <span class="text-lg">💰</span>
-                    <span>Simulador de Comisiones</span>
-                </h3>
-                <button id="toggleSimulator" type="button"
-                    class="text-white/80 hover:text-white transition-colors"
-                    aria-expanded="false"
-                    aria-controls="simulatorBody"
-                    aria-label="Abrir simulador de comisiones">
-                    <span id="toggleIcon"></span>
-                </button>
-            </div>
-
-            <!-- Body (collapsible) -->
-            <div id="simulatorBody" class="simulator-body p-4 space-y-4">
-                <!-- Amount Input -->
-                <div>
-                    <label for="saleAmount" class="block text-xs font-medium text-slate-600 mb-1">
-                        Monto de venta
-                    </label>
-                    <div class="relative">
-                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">$</span>
-                        <input
-                            type="number"
-                            id="saleAmount"
-                            placeholder="0.00"
-                            min="0"
-                            max="99999999"
-                            step="0.01"
-                            autocomplete="off"
-                            aria-label="Monto de la venta en pesos argentinos"
-                            aria-describedby="feeResult"
-                            class="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                        />
-                    </div>
-                </div>
-
-                <!-- Entity Selector -->
-                <div>
-                    <label for="entitySelector" class="block text-xs font-medium text-slate-600 mb-1">
-                        Procesador de pagos
-                    </label>
-                    <select
-                        id="entitySelector"
-                        class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white"
-                    >
-                        <option value="">Seleccionar procesador...</option>
-                        <!-- Populated by JS -->
-                    </select>
-                </div>
-
-                <!-- Payment Type Selector (populated dynamically) -->
-                <div id="paymentTypeContainer" class="hidden">
-                    <label for="paymentTypeSelector" class="block text-xs font-medium text-slate-600 mb-1">
-                        Tipo de pago
-                    </label>
-                    <select
-                        id="paymentTypeSelector"
-                        class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white"
-                    >
-                        <option value="">Seleccionar tipo...</option>
-                        <!-- Populated by JS when entity is selected -->
-                    </select>
-                </div>
-
-                <!-- IVA Toggle -->
-                <div>
-                    <label class="flex items-center gap-2 cursor-pointer group">
-                        <input
-                            type="checkbox"
-                            id="ivaToggle"
-                            class="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 cursor-pointer"
-                            checked
-                        />
-                        <span class="text-sm text-slate-700 group-hover:text-slate-900 transition-colors">
-                            Incluir IVA (21%)
-                        </span>
-                    </label>
-                </div>
-
-                <!-- Result Display -->
-                <div class="pt-2 border-t border-slate-200">
-                    <p class="text-xs font-semibold text-red-600 uppercase tracking-wide mb-1">
-                        💳 Vas a pagar en comisión
-                    </p>
-                    <p id="feeResult" role="status" aria-live="polite" class="text-2xl font-bold text-red-600 font-mono">
-                        $ 0,00
-                    </p>
-                    <p id="feeBreakdown" class="text-xs text-slate-500 mt-1">
-                        <!-- Shows percentage used -->
-                    </p>
-                </div>
-            </div>
-        </div>
-    </aside>
-
-    <!-- Ad: Pre-Footer -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-        <div id="ad-pre-footer"
-             class="ad-container bg-white rounded-xl shadow-xs border border-slate-100 p-2 text-center overflow-hidden"
-             role="complementary" aria-label="Publicidad">
-            <p class="text-xs text-slate-600 mb-1 uppercase tracking-wider">Publicidad</p>
-            <ins class="adsbygoogle"
-                 style="display:block"
-                 data-ad-client="ca-pub-9911542239640489"
-                 data-ad-slot="7743250186"
-                 data-ad-format="horizontal"
-                 data-full-width-responsive="true"></ins>
-        </div>
-    </div>
-
-    <!-- FAQ Section -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h2 class="text-2xl font-bold text-slate-900 mb-6">Preguntas frecuentes sobre comisiones</h2>
-
-        <div class="space-y-4">
-            <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group" open>
-                <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?</h3>
-                    <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>Mercado Pago cobra <strong>3.25% + IVA</strong> por ventas con tarjeta de débito
-                    a través de Point, con acreditación en el momento. Para cobros por QR, la comisión
-                    varía entre 0.80% y 6.29% + IVA según el medio de pago utilizado por el comprador.
-                    Podés consultar las tarifas oficiales en la
-                    <a href="https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu" rel="noopener" target="_blank"
-                       class="text-blue-600 underline hover:text-blue-800">página de costos de Mercado Pago</a>.</p>
-                </div>
-            </details>
-
-            <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group">
-                <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Qué conviene más: Mercado Pago o Ualá para cobrar con tarjeta?</h3>
-                    <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>Depende de tu volumen y tipo de ventas. <strong>Ualá Bis cobra 2.9% + IVA en débito</strong>
-                    (vs 3.25% de Mercado Pago Point), lo que lo hace más económico para ventas con débito.
-                    En crédito, Ualá cobra 4.4% + IVA mientras Mercado Pago cobra 4.39% + IVA con acreditación a 10 días.
-                    Ambos acreditan en el momento para débito. Usá el simulador de arriba para comparar
-                    cuánto recibirías según tu monto de venta.</p>
-                </div>
-            </details>
-
-            <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group">
-                <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?</h3>
-                    <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>El descuento depende del canal. <strong>Banco Provincia</strong> publica alrededor de
-                    <strong>1.8% + IVA</strong> en crédito; <strong>Payway</strong> (terminal que ofrece BNA)
-                    publica un máximo de <strong>2% + IVA</strong> en terminal/QR. Los
-                    <strong>agregadores</strong> (Mercado Pago, Ualá) suelen cobrar más con acreditación
-                    inmediata. Desde el <strong>DNU 70/2023</strong> no hay tope legal al arancel al comercio;
-                    el BCRA regula el intercambio entre bancos, no tu contrato final. Sobre la comisión se
-                    aplica <strong>21% de IVA</strong>.</p>
-                </div>
-            </details>
-
-            <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group">
-                <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Cuáles son las tarifas Payway si adherís por Banco Nación?</h3>
-                    <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>Banco Nación no publica un arancel propio al comercio: ofrece terminales
-                    <strong>Payway</strong>. En la ayuda oficial de Payway, los <strong>aranceles máximos</strong>
-                    en terminal/QR son hasta <strong>1,4% + IVA</strong> débito Visa/Cabal,
-                    <strong>1,6% + IVA</strong> débito Mastercard y <strong>2% + IVA</strong> crédito (PyME micro/pequeña:
-                    8 días hábiles). El QR con transferencias (PCT) figura a <strong>0,8% + IVA</strong>.
-                    Son tarifas del procesador, no una promesa del banco; tu contrato puede diferir.
-                    <a href="https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones" rel="noopener" target="_blank"
-                       class="text-blue-600 underline hover:text-blue-800">Fuente Payway</a>.</p>
-                </div>
-            </details>
-
-            <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group">
-                <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?</h3>
-                    <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>Un <strong>banco adquirente</strong> (como Banco Provincia) capta ventas con tarjeta y
-                    negocia el arancel con el comercio; desde el <strong>DNU 70/2023</strong> no existe un tope
-                    legal al arancel al comercio (solo subsiste el tope de <strong>intercambio</strong> del BCRA).
-                    BNA suele operar vía <strong>procesadores</strong> como Payway, cuyas tarifas públicas listamos
-                    aparte. Un <strong>agregador</strong> (Mercado Pago, Ualá) procesa bajo su cuenta y fija
-                    comisiones propias, en general más altas pero con alta más simple y acreditación rápida.</p>
-                </div>
-            </details>
-
-            <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group">
-                <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Cada cuánto se actualizan las comisiones en este sitio?</h3>
-                    <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>Las comisiones se actualizan <strong>automáticamente cada semana</strong> (domingos a las
-                    3 AM UTC). Nuestros scrapers consultan las páginas oficiales de cada entidad y, si detectan
-                    cambios, actualizan los datos automáticamente. No usamos valores fijos ni estimaciones:
-                    todos los datos provienen de fuentes oficiales verificables. Podés ver el
-                    <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank"
-                       class="text-blue-600 underline hover:text-blue-800">código fuente en GitHub</a>.</p>
-                </div>
-            </details>
-
-            <details class="bg-white rounded-xl shadow-xs border border-slate-100 overflow-hidden group">
-                <summary class="px-6 py-4 cursor-pointer font-semibold text-slate-800 hover:bg-slate-50 transition-colors list-none flex justify-between items-center">
-                    <h3 class="text-base font-semibold">¿Cómo se comparan las comisiones de cobro por QR vs Point/POS?</h3>
-                    <svg class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </summary>
-                <div class="px-6 pb-4 text-slate-600 text-sm leading-relaxed">
-                    <p>El cobro por <strong>QR</strong> generalmente tiene comisiones más bajas que un dispositivo
-                    POS/Point porque no requiere hardware. En Mercado Pago, el QR cobra entre 0.80% y 6.29% + IVA
-                    según el medio de pago del comprador (débito, crédito, saldo en cuenta), mientras que el Point
-                    cobra 3.25% + IVA en débito. Banco Provincia ofrece QR con saldo en cuenta a 0.8% + IVA y
-                    Clave DNI (token) a 0.6% + IVA. La diferencia principal está en la experiencia de usuario:
-                    QR requiere que el comprador escanee un código, mientras que Point/POS acepta contactless y
-                    chip directamente.</p>
-                </div>
-            </details>
-        </div>
-    </section>
-
-    <!-- Methodology Section -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-        <div class="bg-white rounded-xl shadow-xs border border-slate-100 p-6">
-            <h2 class="text-xl font-bold text-slate-900 mb-4">Cómo funciona este comparador</h2>
-            <div class="prose prose-sm prose-slate max-w-none">
-                <p>Este comparador recopila las comisiones de cobro con tarjeta de débito y crédito de las
-                principales entidades de pago de Argentina. Los datos se obtienen <strong>directamente de
-                las páginas oficiales</strong> de cada entidad mediante scrapers automatizados que se
-                ejecutan semanalmente.</p>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 not-prose">
-                    <div class="bg-slate-50 rounded-lg p-4">
-                        <p class="font-semibold text-slate-800 text-sm mb-1">Fuentes oficiales</p>
-                        <p class="text-xs text-slate-500">Todas las tasas provienen de las páginas oficiales
-                        de cada entidad. No usamos valores estimados ni datos de terceros.</p>
-                    </div>
-                    <div class="bg-slate-50 rounded-lg p-4">
-                        <p class="font-semibold text-slate-800 text-sm mb-1">Actualización automática</p>
-                        <p class="text-xs text-slate-500">Los scrapers se ejecutan todos los domingos a las
-                        3 AM UTC. Si detectan cambios, los datos se actualizan automáticamente.</p>
-                    </div>
-                    <div class="bg-slate-50 rounded-lg p-4">
-                        <p class="font-semibold text-slate-800 text-sm mb-1">Código abierto</p>
-                        <p class="text-xs text-slate-500">El código fuente es público y verificable en
-                        <a href="https://github.com/jrusco/monitor-comisiones-bancarias"
-                           rel="noopener" target="_blank"
-                           class="text-blue-600 underline">GitHub</a>. Cualquiera puede auditar la metodología.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <footer class="bg-slate-900 text-slate-400 py-12 mt-12 border-t border-slate-800">
-        <div class="max-w-3xl mx-auto px-4 text-center space-y-8">
-
-            <!-- Brand -->
-            <div>
-                <div class="flex items-center justify-center gap-2 mb-2">
-                    <div class="w-7 h-7 bg-blue-500 rounded-lg flex items-center justify-center text-white flex-shrink-0">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
-                        </svg>
-                    </div>
-                    <span class="font-semibold text-white">cobrocontarjeta<span class="text-slate-400 font-normal text-sm">.com.ar</span></span>
-                </div>
-                <p class="text-sm text-slate-400">Comparador de comisiones para comercios argentinos</p>
-            </div>
-
-            <!-- GitHub CTA -->
-            <div>
-                <a href="https://github.com/jrusco/monitor-comisiones-bancarias"
-                   target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg transition-colors text-sm border border-slate-700">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-                    </svg>
-                    Código abierto en GitHub
-                </a>
-            </div>
-
-            <!-- Bottom bar -->
-            <div class="border-t border-slate-800 pt-6">
-                <p class="text-xs text-slate-400">
-                    Licencia Apache 2.0 &nbsp;·&nbsp;
-                    Herramienta independiente sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.
-                </p>
-            </div>
-
+    <footer class="site-footer">
+        <div class="wrap">
+            <p class="wordmark wordmark-small"><span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
+            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
+            <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
         </div>
     </footer>
 
-    <script src="scripts/verification-date.js"></script>
+    <script src="scripts/verification-date.js" defer></script>
+    <script src="scripts/fees.js" defer></script>
+    <script defer src="scripts/app.js"></script>
     <script>
-        const { formatDate, isStale, staleWarning, verificationSummary } = window.verificationDate;
-
-        const tailwindColors = {
-            'bg-blue-600': '#2563eb',
-            'bg-blue-500': '#3b82f6',
-            'bg-sky-400': '#38bdf8',
-            'bg-emerald-600': '#059669',
-            'bg-emerald-500': '#10b981',
-            'bg-sky-500': '#0ea5e9',
-            'bg-amber-400': '#fbbf24',
-            'bg-pink-500': '#ec4899',
-            'bg-orange-500': '#f97316',
-            'bg-indigo-500': '#6366f1',
-            'bg-purple-500': '#a855f7',
-            'bg-red-500': '#ef4444',
-            'bg-slate-600': '#475569',
-            'bg-bna-primary': '#057EA3',  // Official BNA teal
-            'bg-bapro-primary': '#FFFFFF',
-            'bg-bapro-dark': '#2E7D32',
-            'bg-mercadopago-primary': '#00bcff',
-            'bg-mercadopago-dark': '#0a0080',
-            'bg-uala-primary': '#022A9A'
-        };
-
-        function getColorHex(tailwindClass) {
-            return tailwindColors[tailwindClass] || '#475569';
-        }
-
-        function renderLastUpdated(entities) {
-            const el = document.getElementById('globalLastUpdated');
-            if (!el) return;
-
-            const summary = verificationSummary(entities);
-            el.textContent = summary.text;
-            if (summary.datetime) {
-                el.setAttribute('datetime', summary.datetime);
-            } else {
-                el.removeAttribute('datetime');
-            }
-            el.classList.toggle('bg-emerald-500/20', summary.fresh);
-            el.classList.toggle('text-emerald-400', summary.fresh);
-            el.classList.toggle('bg-amber-400', !summary.fresh);
-            el.classList.toggle('text-slate-900', !summary.fresh);
-        }
-
-
-        const simulatorState = {
-            amount: 0,
-            selectedEntity: null,
-            selectedFeeIndex: null,
-            includeIVA: true
-        };
-
-        function formatCurrency(amount) {
-            return amount.toLocaleString('es-AR', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        }
-
-        function initSimulator(entities) {
-            const entitySelector = document.getElementById('entitySelector');
-            entities.forEach(entity => {
-                const option = document.createElement('option');
-                option.value = entity.id;
-                option.textContent = entity.name;
-                entitySelector.appendChild(option);
-            });
-
-            document.getElementById('saleAmount').addEventListener('input', handleAmountChange);
-            document.getElementById('entitySelector').addEventListener('change', handleEntityChange);
-            document.getElementById('paymentTypeSelector').addEventListener('change', handlePaymentTypeChange);
-            document.getElementById('ivaToggle').addEventListener('change', handleIVAToggle);
-            document.getElementById('simulatorHeader').addEventListener('click', toggleSimulatorCollapse);
-
-            window.addEventListener('resize', syncFooterClearance);
-            document.fonts?.ready?.then(syncFooterClearance);
-
-            simulatorState.includeIVA = document.getElementById('ivaToggle').checked;
-
-            simulatorState.amount = 0;
-
-            syncSimulatorToggle();
-
-            const defaultEntityId = 'mercadopago';
-            const defaultEntity = entities.find(e => e.id === defaultEntityId);
-
-            if (defaultEntity) {
-                entitySelector.value = defaultEntityId;
-                entitySelector.dispatchEvent(new Event('change'));
-            } else if (entities.length > 0) {
-                console.warn('Default entity (mercadopago) not found, using first available entity');
-                entitySelector.value = entities[0].id;
-                entitySelector.dispatchEvent(new Event('change'));
-            }
-
-            syncFooterClearance();
-        }
-
-        // Keep footer text clear of the fixed simulator, collapsed or expanded.
-        // A hidden simulator leaves the footer's own padding in place.
-        function syncFooterClearance() {
-            const sim = document.getElementById('feeSimulator');
-            const footer = document.querySelector('footer');
-            if (!footer) return;
-            const hidden = !sim || sim.hidden || getComputedStyle(sim).display === 'none';
-            if (hidden) {
-                // py-12 only — no clearance, and no gap added above the footer.
-                footer.style.paddingBottom = '3rem';
-                return;
-            }
-            const height = sim.getBoundingClientRect().height;
-            const bottom = parseFloat(getComputedStyle(sim).bottom) || 0;
-            let safe = 0;
-            if (window.innerWidth <= 768) {
-                const probe = document.createElement('div');
-                probe.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);pointer-events:none;';
-                document.body.appendChild(probe);
-                safe = probe.offsetHeight;
-                probe.remove();
-            }
-            footer.style.paddingBottom = Math.ceil(height + bottom + safe + 8) + 'px';
-        }
-
-        function handleAmountChange(e) {
-            let value = parseFloat(e.target.value) || 0;
-
-            if (value < 0) {
-                value = 0;
-                e.target.value = 0;
-            }
-            if (value > 99999999) {
-                value = 99999999;
-                e.target.value = 99999999;
-            }
-
-            simulatorState.amount = value;
-            recalculateFee();
-        }
-
-        function handleEntityChange(e) {
-            const entityId = e.target.value;
-            const entities = window.appData.entities;
-
-            if (!entityId) {
-                simulatorState.selectedEntity = null;
-                simulatorState.selectedFeeIndex = null;
-                document.getElementById('paymentTypeContainer').classList.add('hidden');
-                recalculateFee();
-                return;
-            }
-
-            const entity = entities.find(e => e.id === entityId);
-
-            if (!entity) {
-                console.warn(`Entity not found: ${entityId}`);
-                simulatorState.selectedEntity = null;
-                simulatorState.selectedFeeIndex = null;
-                document.getElementById('paymentTypeContainer').classList.add('hidden');
-                recalculateFee();
-                return;
-            }
-
-            simulatorState.selectedEntity = entity;
-
-            const paymentTypeSelector = document.getElementById('paymentTypeSelector');
-
-            while (paymentTypeSelector.firstChild) {
-                paymentTypeSelector.removeChild(paymentTypeSelector.firstChild);
-            }
-            const placeholderOption = document.createElement('option');
-            placeholderOption.value = '';
-            placeholderOption.textContent = 'Seleccionar tipo...';
-            paymentTypeSelector.appendChild(placeholderOption);
-
-            if (!entity.fees || entity.fees.length === 0) {
-                console.warn(`Entity ${entity.name} has no fees configured`);
-                const noFeesOption = document.createElement('option');
-                noFeesOption.value = '';
-                noFeesOption.textContent = 'Sin comisiones configuradas';
-                noFeesOption.disabled = true;
-                paymentTypeSelector.appendChild(noFeesOption);
-                document.getElementById('paymentTypeContainer').classList.remove('hidden');
-                paymentTypeSelector.disabled = true;
-                simulatorState.selectedFeeIndex = null;
-                recalculateFee();
-                return;
-            }
-            paymentTypeSelector.disabled = false;
-
-            entity.fees.forEach((fee, index) => {
-                const option = document.createElement('option');
-                option.value = index;
-                option.textContent = `${fee.concept} - ${fee.term}`;
-                paymentTypeSelector.appendChild(option);
-            });
-
-            document.getElementById('paymentTypeContainer').classList.remove('hidden');
-
-            if (entityId === 'mercadopago') {
-                const qrIndex = entity.fees.findIndex(fee => fee.concept.includes('QR'));
-                if (qrIndex !== -1) {
-                    paymentTypeSelector.value = qrIndex;
-                    paymentTypeSelector.dispatchEvent(new Event('change'));
-                    return;
-                }
-            }
-
-            simulatorState.selectedFeeIndex = null;
-            recalculateFee();
-        }
-
-        function handlePaymentTypeChange(e) {
-            const feeIndex = e.target.value;
-            simulatorState.selectedFeeIndex = feeIndex !== '' ? parseInt(feeIndex) : null;
-            recalculateFee();
-        }
-
-        function handleIVAToggle(e) {
-            simulatorState.includeIVA = e.target.checked;
-            recalculateFee();
-        }
-
-        function syncSimulatorToggle() {
-            const simulator = document.getElementById('feeSimulator');
-            const toggle = document.getElementById('toggleSimulator');
-            if (!simulator || !toggle) return;
-            const collapsed = simulator.classList.contains('collapsed');
-            toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-            toggle.setAttribute('aria-label', collapsed
-                ? 'Abrir simulador de comisiones'
-                : 'Cerrar simulador de comisiones');
-        }
-
-        function toggleSimulatorCollapse() {
-            const simulator = document.getElementById('feeSimulator');
-
-            simulator.classList.toggle('collapsed');
-            syncSimulatorToggle();
-            syncFooterClearance();
-        }
-
-        function recalculateFee() {
-            const resultEl = document.getElementById('feeResult');
-            const breakdownEl = document.getElementById('feeBreakdown');
-
-            const showIdleResult = (text, breakdown) => {
-                resultEl.textContent = text;
-                resultEl.classList.remove('result-updated', 'text-red-600', 'text-slate-400');
-                resultEl.classList.add('text-slate-900');
-                breakdownEl.textContent = breakdown;
-            };
-
-            if (!simulatorState.amount) {
-                showIdleResult('—', 'Ingresá un monto para calcular');
-                return;
-            }
-
-            if (!simulatorState.selectedEntity || simulatorState.selectedFeeIndex === null) {
-                showIdleResult('$ 0,00', '');
-                return;
-            }
-
-            const fee = simulatorState.selectedEntity.fees[simulatorState.selectedFeeIndex];
-
-            const rateMatches = [...fee.rate.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)];
-
-            if (rateMatches.length === 0) {
-                resultEl.textContent = '$ -';
-                resultEl.classList.remove('text-red-600');
-                resultEl.classList.add('text-slate-400');
-
-                while (breakdownEl.firstChild) {
-                    breakdownEl.removeChild(breakdownEl.firstChild);
-                }
-                const warningSpan = document.createElement('span');
-                warningSpan.className = 'text-yellow-600';
-                warningSpan.textContent = '⚠️ Tasa variable - consultar con proveedor';
-                breakdownEl.appendChild(warningSpan);
-                return;
-            }
-
-            resultEl.classList.remove('text-slate-400');
-
-            const rates = rateMatches.map(match => parseFloat(match[1].replace(',', '.')));
-            const ivaFactor = simulatorState.includeIVA ? 1.21 : 1;
-            const ivaText = simulatorState.includeIVA ? ' + IVA' : '';
-            const amountText = formatCurrency(simulatorState.amount);
-            const feeForRate = (rate) => simulatorState.amount * (rate / 100) * ivaFactor;
-
-            let totalFee;
-            if (rates.length >= 2) {
-                const minRate = Math.min(...rates);
-                const maxRate = Math.max(...rates);
-                const minFee = feeForRate(minRate);
-                const maxFee = feeForRate(maxRate);
-                totalFee = maxFee;
-                // Non-breaking spaces keep "$ 968,00" intact inside the 320px panel.
-                const money = (amount) => `$\u00A0${formatCurrency(amount)}`;
-                resultEl.textContent = `${money(minFee)} – ${money(maxFee)}`;
-                const medioNote = /según\s+medio/i.test(fee.rate) ? ' (según medio de pago)' : '';
-                breakdownEl.textContent = `${minRate} % – ${maxRate} %${ivaText} sobre $${amountText}${medioNote}`;
-            } else {
-                const baseRate = rates[0];
-                totalFee = feeForRate(baseRate);
-                resultEl.textContent = `$ ${formatCurrency(totalFee)}`;
-
-                if (fee.rate.includes('-')) {
-                    while (breakdownEl.firstChild) {
-                        breakdownEl.removeChild(breakdownEl.firstChild);
-                    }
-                    breakdownEl.appendChild(document.createTextNode(`${baseRate}%${ivaText} sobre $${amountText}`));
-                    breakdownEl.appendChild(document.createElement('br'));
-                    const infoSpan = document.createElement('span');
-                    infoSpan.className = 'text-blue-600';
-                    infoSpan.textContent = `ℹ️ Tasa desde ${baseRate}% (puede variar)`;
-                    breakdownEl.appendChild(infoSpan);
-                } else {
-                    breakdownEl.textContent = `${baseRate}%${ivaText} sobre $${amountText}`;
-                }
-            }
-
-            if (totalFee > 0) {
-                resultEl.classList.remove('text-slate-900');
-                resultEl.classList.add('text-red-600');
-            } else {
-                resultEl.classList.remove('text-red-600');
-                resultEl.classList.add('text-slate-900');
-            }
-
-            resultEl.classList.remove('result-updated');
-            void resultEl.offsetWidth; // Force reflow
-            resultEl.classList.add('result-updated');
-
-            clearTimeout(window._simTrackTimer);
-            window._simTrackTimer = setTimeout(() => {
-                trackSimulatorUse(
-                    simulatorState.selectedEntity?.name,
-                    simulatorState.amount
-                );
-            }, 800);
-        }
-
-
-        function lazyLoadChart(entities) {
-            const chartSection = document.querySelector('.chart-container');
-            if (!chartSection) return;
-
-            const observer = new IntersectionObserver((entries) => {
-                if (entries[0].isIntersecting) {
-                    observer.disconnect();
-                    const chartScript = document.createElement('script');
-                    chartScript.src = 'https://cdn.jsdelivr.net/npm/chart.js';
-                    chartScript.onload = () => {
-                        const pluginScript = document.createElement('script');
-                        pluginScript.src = 'https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2';
-                        pluginScript.onload = () => renderChart(entities);
-                        document.head.appendChild(pluginScript);
-                    };
-                    document.head.appendChild(chartScript);
-                }
-            }, { rootMargin: '300px' });
-
-            observer.observe(chartSection);
-        }
-
-        async function initApp() {
-            try {
-                const response = await fetch('data.json');
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                const entities = await response.json();
-
-                window.appData = { entities };
-
-                renderLastUpdated(entities);  // Update navbar timestamp
-                renderHeroMetrics(entities);  // Must run first to set min rates
-                updateChartSummary(buildChartSeries(entities));
-                lazyLoadChart(entities);
-                renderEntityGrid(entities);
-                initSimulator(entities);  // Initialize fee simulator
-
-            } catch (error) {
-                console.error("Failed to load entity data:", error);
-                const grid = document.getElementById('entityGrid');
-                grid.innerHTML = `<p class="text-red-500 col-span-full">Error: No se pudieron cargar los datos de las entidades. Por favor, intente de nuevo más tarde.</p>`;
-            }
-        }
-
-        function renderEntityGrid(entities) {
-            const grid = document.getElementById('entityGrid');
-
-            const groups = {
-                'Bancos tradicionales': entities.filter(e => e.type.includes('Banco')),
-                'Billeteras digitales': entities.filter(e => e.type.includes('Agregador') || e.type.includes('Fintech')),
-                'Procesadores': entities.filter(e => e.type.includes('Procesador'))
-            };
-            const columns = [
-                ['Bancos tradicionales', 'Procesadores'],
-                ['Billeteras digitales'],
-            ];
-
-            const hasLowestFee = (entity) => {
-                const extractRate = (rateStr) => {
-                    const match = rateStr.match(/(\d+[\.,]?\d*)/);
-                    return match ? parseFloat(match[0].replace(',', '.')) : null;
-                };
-
-                return entity.fees.some(fee => {
-                    const rate = extractRate(fee.rate);
-                    if (rate === null) return false;
-                    if (fee.concept.includes('Débito') && rate === window.appData?.minDebitRate) return true;
-                    if (fee.concept.includes('Crédito') && rate === window.appData?.minCreditRate) return true;
-                    return false;
-                });
-            };
-
-            const renderGroup = (groupName, groupEntities) => `
-                <div class="space-y-3">
-                    <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider px-1">${groupName}</h3>
-                    <div class="space-y-3">
-                        ${groupEntities.map(entity => `
-                            <button id="${entity.id}" type="button"
-                                    onclick="showEntityDetail('${entity.id}')"
-                                    aria-expanded="false"
-                                    aria-controls="detailSection"
-                                    class="entity-card card-hover animate-entrance opacity-0 w-full bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-4 transition-all group text-left relative"
-                                    style="--entity-color: ${getColorHex(entity.color)}">
-                                ${hasLowestFee(entity) ? '<span class="absolute -top-2 -right-2 bg-emerald-700 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-xs">Menor costo</span>' : ''}
-                                <div class="w-10 h-10 rounded-full ${entity.color} flex items-center justify-center shadow-md group-hover:scale-110 transition-transform flex-shrink-0 overflow-hidden">
-                                    ${entity.logoUrl ? `<img src="${entity.logoUrl}" alt="${entity.name}" class="w-full h-full object-contain">` : `<span class="${entity.color === 'bg-mercadopago-primary' ? 'text-mercadopago-dark' : 'text-white'} font-bold text-sm">${entity.logo}</span>`}
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <h4 class="font-bold text-slate-800 text-sm leading-tight">${entity.name}</h4>
-                                    <p class="text-xs mt-1 ${isStale(entity.lastUpdated) ? 'text-yellow-800 font-semibold' : 'text-slate-500'}">${entity.lastUpdated ? `Verificado: ${formatDate(entity.lastUpdated)}` : 'Sin verificación'}</p>
-                                    ${isStale(entity.lastUpdated) ? `<p class="mt-1 text-xs text-yellow-800 bg-yellow-50 border border-yellow-100 rounded-lg px-2 py-1">${staleWarning(entity.lastUpdated)}</p>` : ''}
-                                </div>
-                                <span class="text-xs font-semibold ${entity.textColor} bg-slate-50 px-2 py-1 rounded flex-shrink-0">
-                                    Ver detalles &rarr;
-                                </span>
-                            </button>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-
-            grid.innerHTML = columns.map((groupNames) => {
-                const sections = groupNames
-                    .map((name) => [name, groups[name]])
-                    .filter(([, groupEntities]) => groupEntities.length > 0);
-                if (!sections.length) return '';
-                return `<div class="space-y-6">${sections.map(([name, ents]) => renderGroup(name, ents)).join('')}</div>`;
-            }).filter(Boolean).join('');
-        }
-
-        function renderHeroMetrics(entities) {
-            const extractRate = (rateStr) => {
-                const match = rateStr.match(/(\d+[\.,]?\d*)/);
-                return match ? parseFloat(match[0].replace(',', '.')) : null;
-            };
-
-            let minDebit = { rate: Infinity, entities: [] };
-            let minCredit = { rate: Infinity, entities: [] };
-
-            entities.forEach(entity => {
-                entity.fees.forEach(fee => {
-                    const rate = extractRate(fee.rate);
-                    if (rate === null) return;
-
-                    if (fee.concept.includes('Débito')) {
-                        if (rate < minDebit.rate) {
-                            minDebit = { rate, entities: [{ name: entity.name, logo: entity.logo }] };
-                        } else if (rate === minDebit.rate) {
-                            minDebit.entities.push({ name: entity.name, logo: entity.logo });
-                        }
-                    }
-
-                    if (fee.concept.includes('Crédito')) {
-                        if (rate < minCredit.rate) {
-                            minCredit = { rate, entities: [{ name: entity.name, logo: entity.logo }] };
-                        } else if (rate === minCredit.rate) {
-                            minCredit.entities.push({ name: entity.name, logo: entity.logo });
-                        }
-                    }
-                });
-            });
-
-            const debitEl = document.getElementById('heroMinDebit');
-            const creditEl = document.getElementById('heroMinCredit');
-
-            if (minDebit.rate !== Infinity) {
-                const entityList = minDebit.entities.length > 1
-                    ? minDebit.entities.map(e => e.logo).join(' / ')
-                    : minDebit.entities[0].name;
-                debitEl.innerHTML = `${minDebit.rate}% <span class="text-base font-normal text-white">- ${entityList}</span>`;
-            }
-
-            if (minCredit.rate !== Infinity) {
-                const entityList = minCredit.entities.length > 1
-                    ? minCredit.entities.map(e => e.logo).join(' / ')
-                    : minCredit.entities[0].name;
-                creditEl.innerHTML = `${minCredit.rate}% <span class="text-base font-normal text-white">- ${entityList}</span>`;
-            }
-
-            window.appData = window.appData || {};
-            window.appData.minDebitRate = minDebit.rate;
-            window.appData.minCreditRate = minCredit.rate;
-        }
-
-        let detailTrigger = null;
-
-        function setEntityExpanded(activeId) {
-            document.querySelectorAll('#entityGrid button[aria-controls="detailSection"]').forEach(btn => {
-                btn.setAttribute('aria-expanded', btn.id === activeId ? 'true' : 'false');
-            });
-        }
-
-        function showEntityDetail(id) {
-            const entities = window.appData.entities;
-            const entity = entities.find(e => e.id === id);
-            if (!entity) return;
-
-            trackEntityClick(id);
-            detailTrigger = document.getElementById(id);
-            setEntityExpanded(id);
-            document.getElementById('detailSection').setAttribute('data-entity-id', id);
-
-            const detailHeader = document.getElementById('detailHeader');
-            detailHeader.style.setProperty('--entity-color', getColorHex(entity.color));
-
-            document.getElementById('detailLogo').src = entity.logoUrl || '';
-            document.getElementById('detailLogo').alt = entity.name + ' Logo';
-            document.getElementById('detailTitle').textContent = entity.name;
-            document.getElementById('detailType').textContent = entity.type;
-
-            const detailTimestamp = document.getElementById('detailTimestamp');
-            const staleNote = document.getElementById('detailStaleNote');
-            if (entity.lastUpdated) {
-                detailTimestamp.textContent = `Verificado: ${formatDate(entity.lastUpdated)}`;
-                detailTimestamp.setAttribute('datetime', entity.lastUpdated);
-                detailTimestamp.classList.remove('hidden');
-            } else {
-                detailTimestamp.classList.add('hidden');
-                detailTimestamp.removeAttribute('datetime');
-            }
-            if (isStale(entity.lastUpdated)) {
-                staleNote.textContent = staleWarning(entity.lastUpdated);
-                staleNote.classList.remove('hidden');
-            } else {
-                staleNote.textContent = '';
-                staleNote.classList.add('hidden');
-            }
-
-            const feeSource = document.getElementById('detailFeeSource');
-            const feeLink = document.getElementById('detailFeeLink');
-            if (entity.feeUrl) {
-                feeSource.classList.remove('hidden');
-                feeLink.href = entity.feeUrl;
-            } else {
-                feeSource.classList.add('hidden');
-                feeLink.removeAttribute('href');
-            }
-
-            const apiSection = document.getElementById('apiSection');
-            if (entity.hasApi) {
-                apiSection.style.display = 'block';
-                document.getElementById('detailApiUrl').textContent = entity.apiUrl;
-                document.getElementById('detailApiLink').href = entity.apiDocs || '#';
-            } else {
-                apiSection.style.display = 'none';
-            }
-
-            const feeRow = (fee) => `
-                <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-4 py-3 font-medium text-slate-700">${fee.concept}</td>
-                    <td class="px-4 py-3 text-slate-500">${fee.term}</td>
-                    <td class="px-4 py-3 text-right font-mono text-slate-800 font-bold">${fee.rate}</td>
-                </tr>
-            `;
-            const feeCard = (fee) => `
-                <div class="px-3 py-3">
-                    <p class="font-medium text-slate-700">${fee.concept}</p>
-                    <p class="text-slate-500">${fee.term}</p>
-                    <p class="mt-1 fee-rate">
-                        <span class="font-semibold text-slate-500">Comisión</span>
-                        <span class="font-bold text-slate-800">${fee.rate}</span>
-                    </p>
-                </div>
-            `;
-            document.getElementById('detailTableBody').innerHTML = entity.fees.map(feeRow).join('');
-            document.getElementById('detailFeeCards').innerHTML = entity.fees.map(feeCard).join('');
-
-            const section = document.getElementById('detailSection');
-            section.classList.remove('hidden');
-            section.classList.add('block');
-
-            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            const closeBtn = document.getElementById('closeDetail');
-            if (closeBtn) closeBtn.focus({ preventScroll: true });
-
-            const entitySelector = document.getElementById('entitySelector');
-            if (entitySelector && entitySelector.value !== id) {
-                entitySelector.value = id;
-                entitySelector.dispatchEvent(new Event('change'));
-            }
-        }
-
-        function closeDetail() {
-            const section = document.getElementById('detailSection');
-            section.classList.add('hidden');
-            section.classList.remove('block');
-            setEntityExpanded(null);
-            if (detailTrigger && document.body.contains(detailTrigger)) {
-                detailTrigger.focus();
-            }
-            detailTrigger = null;
-        }
-
-        function buildChartSeries(entities) {
-            const getRate = (entityId, concept, term) => {
-                const entity = entities.find(e => e.id === entityId);
-                if (!entity) return null;
-                const fee = entity.fees.find(f => f.concept.includes(concept) && (term === '' || f.term.includes(term)));
-                const rateMatch = fee ? fee.rate.match(/(\d+[\.,]?\d*)/) : null;
-                return rateMatch ? parseFloat(rateMatch[0].replace(',', '.')) : null;
-            };
-
-            const entityData = [
-                { name: 'Payway (vía BNA)', id: 'bna' },
-                { name: 'Banco Provincia', id: 'bapro' },
-                { name: 'Mercado Pago', id: 'mercadopago' },
-                { name: 'Ualá', id: 'uala' }
-            ];
-
-            const labels = entityData.map(e => e.name);
-
-            const debitData = entityData.map(e => {
-                let rate = getRate(e.id, 'Débito', 'En el momento');
-                if (rate === null) rate = getRate(e.id, 'Débito', '');
-                return rate;
-            });
-
-            const creditData = entityData.map(e => {
-                let rate = getRate(e.id, 'Crédito', '14 días');
-                if (rate === null) rate = getRate(e.id, 'Crédito', 'días hábiles');
-                if (rate === null) rate = getRate(e.id, 'Crédito', '');
-                return rate;
-            });
-
-            return { labels, debitData, creditData };
-        }
-
-        function formatChartRate(value) {
-            return value !== null ? value + '%' : '';
-        }
-
-        function updateChartSummary(series) {
-            const tbody = document.querySelector('#feesChartSummary tbody');
-            if (!tbody || !series) return;
-            tbody.replaceChildren();
-            series.labels.forEach((label, i) => {
-                const tr = document.createElement('tr');
-                const rowHeader = document.createElement('th');
-                rowHeader.scope = 'row';
-                rowHeader.textContent = label;
-                const debitCell = document.createElement('td');
-                debitCell.textContent = formatChartRate(series.debitData[i]);
-                const creditCell = document.createElement('td');
-                creditCell.textContent = formatChartRate(series.creditData[i]);
-                tr.append(rowHeader, debitCell, creditCell);
-                tbody.appendChild(tr);
-            });
-        }
-
-        function renderChart(entities) {
-            const placeholder = document.getElementById('chartPlaceholder');
-            if (placeholder) placeholder.remove();
-            const series = buildChartSeries(entities);
-            updateChartSummary(series);
-            const canvas = document.getElementById('feesChart');
-            const ctx = canvas.getContext('2d');
-
-            new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: series.labels,
-                    datasets: [
-                        {
-                            label: 'Débito',
-                            data: series.debitData,
-                            backgroundColor: '#14b8a6',
-                            borderRadius: 4,
-                            barPercentage: 0.7
-                        },
-                        {
-                            label: 'Crédito',
-                            data: series.creditData,
-                            backgroundColor: '#8b5cf6',
-                            borderRadius: 4,
-                            barPercentage: 0.7
-                        }
-                    ]
-                },
-                plugins: [ChartDataLabels],
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                usePointStyle: true,
-                                padding: 20
-                            }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function (context) {
-                                    return context.dataset.label + ': ' + context.parsed.x + '% + IVA';
-                                }
-                            }
-                        },
-                        datalabels: {
-                            anchor: 'end',
-                            align: 'end',
-                            color: '#334155',
-                            font: {
-                                weight: 'bold',
-                                size: 11
-                            },
-                            formatter: function(value) {
-                                return value !== null ? value + '%' : '';
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            beginAtZero: true,
-                            max: 8,
-                            grid: { color: '#f1f5f9' },
-                            ticks: {
-                                callback: function(value) {
-                                    return value + '%';
-                                }
-                            }
-                        },
-                        y: {
-                            grid: { display: false }
-                        }
-                    }
-                }
-            });
-
-            canvas.setAttribute('role', 'img');
-            canvas.setAttribute('aria-label', 'Gráfico de barras: comisión de débito y crédito por entidad');
-            canvas.setAttribute('aria-describedby', 'feesChartSummary');
-        }
-
-        document.addEventListener('DOMContentLoaded', initApp);
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key !== 'Escape') return;
-            const section = document.getElementById('detailSection');
-            if (section && !section.classList.contains('hidden')) {
-                e.preventDefault();
-                closeDetail();
-                return;
-            }
-            const simulator = document.getElementById('feeSimulator');
-            if (simulator && !simulator.classList.contains('collapsed')) {
-                e.preventDefault();
-                toggleSimulatorCollapse();
-                const toggle = document.getElementById('toggleSimulator');
-                if (toggle) toggle.focus();
-            }
-        });
-
-        function trackSimulatorUse(entityName, amount) {
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'simulator_use', {
-                    entity: entityName,
-                    amount: amount,
-                });
-            }
-        }
-
-        function trackEntityClick(entityId) {
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'entity_view', {
-                    entity_id: entityId,
-                });
-            }
-        }
-
-        document.querySelectorAll('details').forEach(d => {
-            if (!d.querySelector('summary h3')) return;
-            d.addEventListener('toggle', () => {
-                if (d.open && typeof gtag !== 'undefined') {
-                    const question = d.querySelector('h3')?.textContent?.substring(0, 50);
-                    gtag('event', 'faq_open', { question });
-                }
-            });
-        });
-
-        document.querySelectorAll('a[target="_blank"]').forEach(a => {
-            a.addEventListener('click', () => {
-                if (typeof gtag !== 'undefined') {
-                    gtag('event', 'outbound_click', {
-                        url: a.href,
-                        entity: a.closest('[data-entity-id]')?.dataset.entityId || 'unknown',
-                    });
-                }
-            });
-        });
-
-        (function() {
-            var adEl = document.getElementById('ad-pre-footer');
-            if (!adEl) return;
-
-            if ('IntersectionObserver' in window) {
-                var observer = new IntersectionObserver(function(entries) {
-                    if (entries[0].isIntersecting) {
-                        (adsbygoogle = window.adsbygoogle || []).push({});
-                        observer.disconnect();
-                    }
-                }, { rootMargin: '200px' });
-                observer.observe(adEl);
-            } else {
-                (adsbygoogle = window.adsbygoogle || []).push({});
-            }
-        })();
-
+        (adsbygoogle = window.adsbygoogle || []).push({});
+        (adsbygoogle = window.adsbygoogle || []).push({});
     </script>
 </body>
 
