@@ -104,3 +104,15 @@ test('og:image and twitter:image point at the same 1200x630 PNG in the repo', ()
         'og-image.png must be a copy of the current preview. Run: node scripts/render-og-image.js'
     );
 });
+
+test('the header badge keeps the long label for screen readers', () => {
+    const { html } = build(readData(), readHtml());
+    const badge = html.match(/<!-- build:updated -->([\s\S]*?)<!-- \/build:updated -->/)[1];
+    assert.match(badge, /<span class="updated-long">Actualizado el <\/span>/);
+    assert.match(badge, /<span class="updated-short" aria-hidden="true">Act\. <\/span>/);
+
+    const undated = readData().map((e) => ({ ...e, lastUpdated: undefined }));
+    const none = build(undated, readHtml()).html.match(/<!-- build:updated -->([\s\S]*?)<!-- \/build:updated -->/)[1];
+    assert.match(none, />Sin fecha de verificación</);
+    assert.doesNotMatch(none, /<span/);
+});
