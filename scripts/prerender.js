@@ -126,57 +126,165 @@ function build(entities, html) {
         ? `, ambos con acreditación ${lower(mpDebit.term)}`
         : ` (Ualá acredita ${lower(ualaDebit.term)} y Mercado Pago ${lower(mpDebit.term)})`;
 
-    const creditRank = fees.options(entities, 'credito').map((o) => {
-        const r = fees.calculate(o, fees.DEFAULT_AMOUNT, true);
-        return `${o.name}, ${fees.optionRateText(o)} ${/momento|inmediato/i.test(o.term) ? o.term.toLowerCase() : 'a ' + o.term}: ${fees.money(r.feeMax)}`;
-    });
+    const creditRank = fees.options(entities, 'credito').map((o) => ({
+        name: o.name,
+        term: /momento|inmediato/i.test(o.term) ? o.term.toLowerCase() : `a ${o.term}`,
+        rate: fees.optionRateText(o),
+        fee: esc(fees.money(fees.calculate(o, fees.DEFAULT_AMOUNT, true).feeMax))
+    }));
 
+    // Each answer follows a template (see docs/faq-estilo.md):
+    //   lead   one sentence that answers the question, key figure in <strong>
+    //   table  optional { head: [...], rows: [[rowHeader, ...cells]] } for numbers to compare
+    //   points optional short bullets ("Depende de…", differences, steps)
+    //   note   optional fine print: caveats, region, contract conditions
+    //   source optional link to the official page
+    // All strings are HTML already escaped. The JSON-LD answer is built from
+    // the same parts, flattened to plain sentences.
     const faq = [
         {
+            // Tasa
             q: '¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?',
-            a: `Mercado Pago cobra <strong>${rateHtml(mpDebit)}</strong> por ventas con débito en Point, con acreditación ${lower(mpDebit.term)}.` +
-                ` Con QR la comisión va de ${rateHtml(mpQR)}.` +
-                ` Las tasas corresponden a la provincia de Buenos Aires. ${sourceLink(byId.mercadopago, 'Ver la página oficial de costos')}.`
+            lead: `Mercado Pago cobra <strong>${rateHtml(mpDebit)}</strong> por ventas con débito en Point, con acreditación ${lower(mpDebit.term)}.`,
+            table: {
+                head: ['Medio', 'Comisión', 'Acreditación'],
+                rows: [
+                    ['Point, débito', rateHtml(mpDebit), esc(mpDebit.term)],
+                    ['QR', rateHtml(mpQR), esc(mpQR.term)]
+                ]
+            },
+            note: 'Tasas de la provincia de Buenos Aires.',
+            source: sourceLink(byId.mercadopago, 'Página oficial de costos de Mercado Pago')
         },
         {
+            // Comparación
             q: '¿Qué conviene más: Mercado Pago o Ualá para cobrar con tarjeta?',
-            a: `En débito, ${cheaper(ualaDebit, mpDebit, 'Ualá Bis', 'Mercado Pago')}: Ualá cobra <strong>${rateHtml(ualaDebit)}</strong> y Mercado Pago Point <strong>${rateHtml(mpDebit)}</strong>${debitSettlement}.` +
-                ` En crédito, Ualá cobra ${rateHtml(ualaCredit)} con acreditación ${lower(ualaCredit.term)}; Mercado Pago cobra ${rateHtml(mpCreditNow)} ${lower(mpCreditNow.term)} o ${rateHtml(mpCredit10)} si esperás ${lower(mpCredit10.term)}.` +
-                ' Usá la calculadora de arriba para ver cuánto te queda según tu monto.'
+            lead: `En débito, <strong>${cheaper(ualaDebit, mpDebit, 'Ualá', 'Mercado Pago')}</strong>: ${rateHtml(ualaDebit)} contra ${rateHtml(mpDebit)}${debitSettlement}.`,
+            table: {
+                head: ['', 'Ualá', 'Mercado Pago'],
+                rows: [
+                    ['Débito', rateHtml(ualaDebit), rateHtml(mpDebit)],
+                    [`Crédito, ${lower(mpCreditNow.term)}`, rateHtml(ualaCredit), rateHtml(mpCreditNow)],
+                    [`Crédito a ${lower(mpCredit10.term)}`, '—', rateHtml(mpCredit10)]
+                ]
+            },
+            points: [
+                'Si necesitás la plata en el momento, Ualá cobra menos en débito y en crédito.',
+                `Si podés esperar ${lower(mpCredit10.term)}, Mercado Pago baja el crédito a ${rateHtml(mpCredit10)}.`
+            ],
+            note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
         },
         creditRank.length && {
+            // Ranking
             q: '¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?',
-            a: `Por una venta de ${fees.money(fees.DEFAULT_AMOUNT)} con crédito, IVA incluido: ${esc(creditRank.join('; '))}.` +
-                ' Desde el DNU 70/2023 no hay tope legal al arancel que te cobran; el BCRA solo regula el intercambio entre bancos. Sobre la comisión se aplica 21 % de IVA.'
+            lead: `Por una venta de ${fees.money(fees.DEFAULT_AMOUNT)} con crédito te descuentan <strong>entre ${creditRank[0].fee} y ${creditRank[creditRank.length - 1].fee}</strong>, IVA incluido.`,
+            table: {
+                head: ['Opción', 'Comisión', 'Te descuentan'],
+                rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
+            },
+            note: 'No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.'
         },
         {
+            // Tasa (procesador)
             q: '¿Cuáles son las tarifas Payway si adherís por Banco Nación?',
-            a: `Banco Nación no publica un arancel propio: ofrece terminales Payway. Los aranceles máximos públicos de Payway son <strong>${rateHtml(bnaDebit)}</strong> en débito` +
-                ` y <strong>${rateHtml(bnaCredit)}</strong> en crédito, con acreditación a ${esc(bnaCredit.term)}` +
-                `; el QR con transferencias cuesta ${rateHtml(bnaQR)}.` +
-                ` Tu contrato puede tener otras condiciones. ${sourceLink(byId.bna, 'Fuente Payway')}.`
+            lead: `Payway cobra <strong>${rateHtml(bnaDebit)}</strong> en débito y <strong>${rateHtml(bnaCredit)}</strong> en crédito. Son sus aranceles máximos públicos.`,
+            table: {
+                head: ['Medio', 'Arancel máximo', 'Acreditación'],
+                rows: [
+                    ['Débito', rateHtml(bnaDebit), esc(bnaDebit.term)],
+                    ['Crédito', rateHtml(bnaCredit), esc(bnaCredit.term)],
+                    ['QR con transferencias', rateHtml(bnaQR), esc(bnaQR.term)]
+                ]
+            },
+            note: 'Banco Nación no publica un arancel propio: ofrece terminales Payway. Tu contrato puede tener otras condiciones.',
+            source: sourceLink(byId.bna, 'Tarifas públicas de Payway')
         },
         {
+            // Definición
             q: '¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?',
-            a: 'Un banco adquirente, como Banco Provincia, procesa tus ventas con tarjeta y negocia el arancel con tu comercio. Un agregador, como Mercado Pago o Ualá, procesa bajo su propia cuenta y fija sus comisiones: suelen ser más altas, pero el alta es más simple y la acreditación más rápida.'
+            lead: 'Un agregador, como Mercado Pago o Ualá, cobra tus ventas con su propia cuenta. Un banco adquirente, como Banco Provincia, las procesa a nombre de tu comercio.',
+            table: {
+                head: ['', 'Agregador', 'Banco adquirente'],
+                rows: [
+                    ['Comisión', 'Más alta, la fija el agregador', 'Más baja, se negocia con tu comercio'],
+                    ['Alta', 'Simple, desde el celular', 'Con cuenta y trámite en el banco'],
+                    ['Acreditación', 'Suele ser en el momento', 'Suele tardar días hábiles']
+                ]
+            }
         },
         {
+            // Cómo funciona
             q: '¿Cada cuánto se actualizan las comisiones en este sitio?',
-            a: 'Todas las semanas. Un proceso automático consulta las páginas oficiales de cada entidad los domingos y actualiza los datos si cambiaron. Cada entidad muestra su fecha de verificación y el enlace a la fuente. El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.'
+            lead: '<strong>Todas las semanas</strong>, los domingos.',
+            points: [
+                'Un proceso automático revisa la página oficial de cada entidad y actualiza los datos si cambiaron.',
+                'Cada entidad muestra su fecha de verificación y el enlace a la fuente.',
+                'El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.'
+            ]
         },
         {
+            // Decisión
             q: '¿Qué conviene más, cobrar con QR o con Point?',
-            a: `Depende de cómo pague tu cliente. En Mercado Pago, el QR va de ${rateHtml(mpQR)} y el Point cobra ${rateHtml(mpDebit)} en débito.` +
-                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${esc(fees.rateLabel(baproDNI))} con Clave DNI${lacksIVA(baproDNI) ? ' (la fuente no publica IVA adicional)' : ''}, que ${fees.CLAVE_DNI_NOT_QR}` +
-                ' El QR no necesita lector, pero tu cliente tiene que escanear el código.'
+            lead: 'Depende de cómo te pague tu cliente: <strong>el QR es más barato cuando paga con saldo en cuenta</strong>. Con tarjeta, el QR cuesta parecido al Point.',
+            table: {
+                head: ['Opción', 'Comisión'],
+                rows: [
+                    ['Mercado Pago, QR', rateHtml(mpQR)],
+                    ['Mercado Pago, Point débito', rateHtml(mpDebit)],
+                    ['Banco Provincia, QR con saldo en cuenta', rateHtml(baproQR)],
+                    ['Banco Provincia, Clave DNI', rateHtml(baproDNI)]
+                ]
+            },
+            points: [
+                'Elegí QR si tus clientes pagan con billeteras o saldo en cuenta: no necesitás lector.',
+                'Elegí Point si tus clientes pagan con tarjeta física y sin celular.'
+            ],
+            note: `La Clave DNI ${esc(fees.CLAVE_DNI_NOT_QR)}`
         }
     ].filter(Boolean);
+
+    function answerHtml(item) {
+        const parts = [`<p class="faq-lead">${item.lead}</p>`];
+        if (item.table) {
+            const head = item.table.head.map((h) => `<th scope="col">${h}</th>`).join('');
+            const rows = item.table.rows.map(([th, ...cells]) =>
+                `<tr><th scope="row">${th}</th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
+            parts.push(`<table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`);
+        }
+        if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${p}</li>`).join('')}</ul>`);
+        const fine = [item.note, item.source].filter(Boolean).join(' ');
+        if (fine) parts.push(`<p class="faq-note">${fine}</p>`);
+        return parts.join('');
+    }
+
+    // Plain-text answer for JSON-LD: each table row becomes one sentence.
+    // Comparison tables (empty first header) name the column for each value;
+    // other tables just list the row's values.
+    function answerText(item) {
+        const sentences = [item.lead];
+        if (item.table) {
+            const labelled = item.table.head[0] === '';
+            const cols = item.table.head.slice(1);
+            const lcFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+            for (const [th, ...cells] of item.table.rows) {
+                const values = cells
+                    .map((c, i) => [cols[i], lcFirst(c)])
+                    .filter(([, c]) => c !== '—')
+                    .map(([col, c]) => (!labelled ? c : /^\d/.test(c) ? `${col} ${c}` : `${col}: ${c}`));
+                sentences.push(`${th.replace(/ <span class="faq-sub">(.*?)<\/span>/, ', $1')}: ${values.join(labelled ? '; ' : ', ')}.`);
+            }
+        }
+        if (item.points) sentences.push(...item.points);
+        if (item.note) sentences.push(item.note);
+        return stripTags(sentences.join(' ')).replace(/\s+/g, ' ').trim();
+    }
 
     const faqHtml = faq.map((item, i) => `
             <details class="faq-item"${i === 0 ? ' open' : ''}>
                 <summary><h3>${esc(item.q)}</h3></summary>
-                <div class="faq-body"><p>${item.a}</p></div>
+                <div class="faq-body">${answerHtml(item)}</div>
             </details>`).join('');
+
 
     const stripTags = (s) => s.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
@@ -235,7 +343,7 @@ function build(entities, html) {
                 mainEntity: faq.map((item) => ({
                     '@type': 'Question',
                     name: item.q,
-                    acceptedAnswer: { '@type': 'Answer', text: stripTags(item.a) }
+                    acceptedAnswer: { '@type': 'Answer', text: answerText(item) }
                 }))
             }
         ]

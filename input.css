@@ -208,6 +208,18 @@ a:hover { color: var(--color-ink); }
 .faq-item[open] summary::after { content: "−"; }
 .faq-item h3 { font-size: 1rem; font-weight: 600; }
 .faq-body { padding-bottom: 1rem; color: var(--color-ink-soft); font-size: 0.9375rem; max-width: 70ch; }
+.faq-body > * + * { margin-top: 0.625rem; }
+.faq-lead { color: var(--color-ink); font-size: 1rem; }
+.faq-lead strong { font-weight: 700; }
+.faq-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.faq-table thead th { font-size: 0.75rem; font-weight: 600; color: var(--color-ink-muted); text-align: left; padding: 0.25rem 0.5rem 0.25rem 0; border-bottom: 1px solid var(--color-line); }
+.faq-table tbody th { font-weight: 600; text-align: left; color: var(--color-ink); }
+.faq-table tbody th, .faq-table td { padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.faq-table td { color: var(--color-ink); }
+.faq-sub { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--color-ink-muted); }
+.faq-points { list-style: disc; padding-left: 1.25rem; }
+.faq-points li + li { margin-top: 0.25rem; }
+.faq-note { font-size: 0.8125rem; color: var(--color-ink-muted); }
 
 /* How it works */
 .how { display: grid; gap: 1rem; margin-top: 0.75rem; }
