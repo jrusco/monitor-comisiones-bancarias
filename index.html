@@ -43,6 +43,13 @@
     <link rel="preconnect" href="https://pagead2.googlesyndication.com">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9911542239640489"
          crossorigin="anonymous"></script>
+    <style>
+        /* AdSense unit sizes, set per screen width as in
+           https://support.google.com/adsense/answer/9183363. Without them the
+           responsive code turns the unit into a screen-wide square on phones. */
+        .adslot_hero, .adslot_footer { display: block; width: 100%; height: 100px; }
+        @media (min-width: 800px) { .adslot_hero, .adslot_footer { width: 728px; height: 90px; } }
+    </style>
 
     <!-- Google Analytics 4 -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-P3TXD7HDBH"></script>
@@ -282,7 +289,7 @@
 
                 <div class="results">
                     <h2 class="results-title" id="resultados-titulo">Te quedan, de mayor a menor</h2>
-                    <ol class="results-list" id="resultados" aria-labelledby="resultados-titulo" aria-live="polite"><!-- build:results --><li class="result-row is-best">
+                    <ol class="results-list" id="resultados" aria-labelledby="resultados-titulo"><!-- build:results --><li class="result-row is-best">
                 <img src="assets/logos/bapro.svg" alt="" width="36" height="36" class="result-logo bg-bapro-dark">
                 <div class="result-who">
                     <span class="result-tag">Menor costo</span>
@@ -327,6 +334,7 @@
                     <p class="result-fee"><span class="sr-only">Comisión: </span>−$380</p>
                 </div>
             </li><!-- /build:results --></ol>
+                    <p class="sr-only" id="resultados-anuncio" role="status"></p>
                     <p class="results-aside" id="resultados-aparte" aria-live="polite" hidden></p>
                     <p class="results-note">Comisión del procesador sobre la venta. No incluye retenciones impositivas, cuotas ni costo del lector. <a href="#comparacion">Ver todas las tasas</a>.</p>
                 </div>
@@ -533,12 +541,10 @@
         <aside class="wrap ad-block" aria-label="Publicidad">
             <p class="ad-label">Publicidad</p>
             <div class="ad-slot ad-slot-bottom">
-                <ins class="adsbygoogle"
+                <ins class="adsbygoogle adslot_footer"
                      style="display:block"
                      data-ad-client="ca-pub-9911542239640489"
-                     data-ad-slot="7743250186"
-                     data-ad-format="horizontal"
-                     data-full-width-responsive="true"></ins>
+                     data-ad-slot="7743250186"></ins>
             </div>
         </aside>
     </main>

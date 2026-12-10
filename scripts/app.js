@@ -3,7 +3,7 @@
 // results when the inputs change, flags providers whose rates could not be
 // verified recently, and sends the GA4 events.
 (function () {
-    const { resultsHtml, asideText, parseAmount, options, DEFAULT_AMOUNT } = window.fees;
+    const { resultsHtml, asideText, parseAmount, options, calculate, money, DEFAULT_AMOUNT } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
@@ -11,10 +11,38 @@
     const ivaInput = document.getElementById('iva');
     const list = document.getElementById('resultados');
     const aside = document.getElementById('resultados-aparte');
+    const announcer = document.getElementById('resultados-anuncio');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
     let entities = null;
     let trackTimer = null;
+    let announceTimer = null;
+
+    // The list is not a live region: a screen reader would re-read every row
+    // on each keystroke. Once typing stops, announce only the cheapest option.
+    const ANNOUNCE_DELAY_MS = 700;
+
+    function winnerText(s) {
+        if (!s.amount) return '';
+        const rows = options(entities, s.type);
+        if (!rows.length) return '';
+        const top = rows[0];
+        const tied = rows.filter((o) => o.min === top.min && o.max === top.max);
+        const names = tied.map((o) => (o.product ? `${o.name} (${o.product})` : o.name));
+        const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names[0];
+        const r = calculate(top, s.amount, s.iva);
+        const keep = r.isRange ? `entre ${money(r.keepMin)} y ${money(r.keepMax)}` : money(r.keepMax);
+        const label = top.isMaximum ? 'te quedan como mínimo' : 'te quedan';
+        return `Menor costo: ${who}, ${label} ${keep}.`;
+    }
+
+    function announce(s) {
+        clearTimeout(announceTimer);
+        announceTimer = setTimeout(() => {
+            const text = winnerText(s);
+            if (announcer && announcer.textContent !== text) announcer.textContent = text;
+        }, ANNOUNCE_DELAY_MS);
+    }
 
     function state() {
         return {
@@ -34,6 +62,7 @@
             aside.textContent = asideNow;
             aside.hidden = !asideNow;
         }
+        announce(s);
         clearTimeout(trackTimer);
         trackTimer = setTimeout(() => {
             // entity = the cheapest provider for these inputs, as the old

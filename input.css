@@ -86,6 +86,11 @@ a:hover { color: var(--color-ink); }
 .wordmark-mark { width: 0.7rem; height: 0.7rem; background: var(--color-keep); border-radius: 3px; margin-right: 0.5rem; }
 .wordmark-tld { color: var(--color-ink-muted); font-weight: 400; }
 .site-updated { font-size: 0.8125rem; color: var(--color-ink-muted); text-align: right; white-space: nowrap; }
+/* Under 375px the date no longer fits beside the wordmark: put it on its own line. */
+@media (max-width: 374.98px) {
+    .site-header-inner { flex-wrap: wrap; row-gap: 0; padding-block: 0.5rem; }
+    .site-updated { flex-basis: 100%; text-align: left; }
+}
 @media (max-width: 400px) { .wordmark-tld { display: none; } }
 
 /* ---------- Calculator ---------- */
@@ -146,7 +151,7 @@ a:hover { color: var(--color-ink); }
 .result-row.is-best { background: var(--color-keep-tint); border-radius: 12px; border-bottom-color: transparent; padding: 0.75rem 0.625rem; margin: 0 -0.375rem 0.125rem; }
 .result-logo { width: 36px; height: 36px; flex: none; border-radius: 10px; object-fit: contain; overflow: hidden; }
 .result-who { flex: 1; min-width: 0; }
-.result-tag { display: block; font-size: 0.6875rem; font-weight: 700; color: var(--color-keep); text-transform: uppercase; letter-spacing: 0.05em; }
+.result-tag { display: block; font-size: 0.75rem; font-weight: 700; color: var(--color-keep); text-transform: uppercase; letter-spacing: 0.05em; }
 .result-name { font-weight: 600; font-size: 0.9375rem; line-height: 1.3; }
 .result-product { font-weight: 400; color: var(--color-ink-soft); }
 .result-meta { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.125rem; }
@@ -162,15 +167,18 @@ a:hover { color: var(--color-ink); }
 }
 
 /* ---------- Ads: fixed reserved height so filling them shifts nothing ---------- */
+/* The <ins> sizes live in the inline <style> next to the AdSense script in
+   index.html, as AdSense documents for responsive units with a set size. */
 .ad-block { padding-block: 0.5rem 1rem; text-align: center; }
-.ad-label { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 0.25rem; }
+.ad-label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 0.25rem; }
 .ad-slot { background: var(--color-sunken); border-radius: 10px; overflow: hidden; }
-.ad-slot ins.adsbygoogle { width: 100%; height: 100%; }
-.ad-slot-top { height: 100px; }
-.ad-slot-bottom { height: 100px; }
+.ad-slot-top, .ad-slot-bottom { height: 100px; }
 @media (min-width: 800px) {
     .ad-slot-top, .ad-slot-bottom { height: 90px; max-width: 728px; margin-inline: auto; }
 }
+/* No ad served: drop the grey box and its "Publicidad" label. */
+.ad-block:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+.ad-slot ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 
 /* ---------- Sections ---------- */
 .section { padding-block: 1.5rem; }
@@ -191,12 +199,13 @@ a:hover { color: var(--color-ink); }
 .fee-table tbody th { font-weight: 600; text-align: left; }
 .fee-table tbody th, .fee-table td { padding: 0.625rem 0.5rem 0.625rem 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
 .fee-table td { color: var(--color-ink-soft); }
-.fee-table .num { text-align: right; padding-right: 0; white-space: nowrap; color: var(--color-ink); font-weight: 600; }
-.fee-table td.num { white-space: normal; }
+.fee-table .num { text-align: right; padding-right: 0; color: var(--color-ink); font-weight: 600; }
 .provider-note { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.5rem; }
 .provider-notes { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.5rem; padding-left: 1.1rem; list-style: disc; }
 .provider-notes li + li { margin-top: 0.25rem; }
 .provider-foot { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.625rem; }
+/* 24px-tall target (WCAG 2.2 2.5.8) without moving the line. */
+.provider-foot a { display: inline-block; padding-block: 0.3125rem; margin-block: -0.3125rem; }
 .provider-stale { font-size: 0.8125rem; color: #7a4a00; background: #fff4d6; border-radius: 8px; padding: 0.375rem 0.625rem; margin-top: 0.5rem; }
 
 /* FAQ */
