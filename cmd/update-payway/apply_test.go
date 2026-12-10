@@ -43,3 +43,14 @@ func TestMissingMappedFeeDoesNotUpdateRates(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyWritesNotes(t *testing.T) {
+	entity := paywayEntityFixture()
+	scraped := paywayRates{debitVisa: 1.4, debitMC: 1.6, credit: 2, qr: 0.8, amex: 2.8, creditTerms: []string{"5", "8", "10", "18"}}
+	if _, err := applyScrapedRates(entity, scraped); err != nil {
+		t.Fatal(err)
+	}
+	if len(entity.Notes) != 4 || !strings.Contains(entity.Notes[1], "American Express: hasta 2,8 %") {
+		t.Fatalf("notes not written: %q", entity.Notes)
+	}
+}

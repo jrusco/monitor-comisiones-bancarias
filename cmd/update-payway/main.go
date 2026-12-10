@@ -26,7 +26,21 @@ type arancelRow struct {
 
 type paywayRates struct {
 	debitVisa, debitMC, credit, qr float64
+	// Conditions from the same page, shown as notes on the Payway card.
+	amex           float64 // American Express credit, all capture methods
+	monotributoDeb float64 // footnote: débito tariff for monotributistas
+	creditTerms    []string
 }
+
+var (
+	// "*Puede variar ... Para Monotributistas, el arancel percibido para productos de débito es 0%"
+	monotributoRE = regexp.MustCompile(`(?i)monotributistas[^.]*?d[ée]bito\s+es\s+(\d+(?:[,.]\d+)?)\s*%`)
+	// Credit settlement cell "5, 8, 10 o 18 dias hábiles (*)".
+	creditTermsRE = regexp.MustCompile(`(\d+(?:\s*,\s*\d+)*\s+o\s+\d+)\s+d[ií]as\s+h[áa]biles\s*\(\*\)`)
+	// The footnote that ties the 8-day term to micro and small merchants.
+	microTermRE = regexp.MustCompile(`(?i)\b8\s+d[ií]as\s+h[áa]biles\s*:\s*comercios\s+peque[ñn]os\s+y\s+micro`)
+	termNumRE   = regexp.MustCompile(`\d+`)
+)
 
 var feeMapping = []struct {
 	concept, term string
@@ -138,8 +152,61 @@ func scrapePaywayRates(html string) (paywayRates, error) {
 	if err != nil {
 		return paywayRates{}, fmt.Errorf("QR transferencias: %w", err)
 	}
-	r := paywayRates{debitVisa: visa, debitMC: mc, credit: credit, qr: qr}
+	amex, err := findArancel(rows, "credito", "american express", "")
+	if err != nil {
+		return paywayRates{}, fmt.Errorf("crédito American Express: %w", err)
+	}
+	r := paywayRates{debitVisa: visa, debitMC: mc, credit: credit, qr: qr, amex: amex}
+	if r.monotributoDeb, err = scrapeMonotributo(html); err != nil {
+		return paywayRates{}, err
+	}
+	if r.creditTerms, err = scrapeCreditTerms(html); err != nil {
+		return paywayRates{}, err
+	}
 	return r, r.validate()
+}
+
+func pageText(html string) (string, error) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return "", fmt.Errorf("parsing HTML: %w", err)
+	}
+	return cellText(doc.Text()), nil
+}
+
+func scrapeMonotributo(html string) (float64, error) {
+	text, err := pageText(html)
+	if err != nil {
+		return 0, err
+	}
+	m := monotributoRE.FindStringSubmatch(text)
+	if m == nil {
+		return 0, fmt.Errorf("monotributo débito footnote not found")
+	}
+	return rateFloat(m[1] + "%")
+}
+
+// scrapeCreditTerms returns the credit settlement terms in business days,
+// e.g. ["5", "8", "10", "18"], and checks that 8 days is still the term for
+// micro and small merchants, which data.json shows as the credit term.
+func scrapeCreditTerms(html string) ([]string, error) {
+	text, err := pageText(html)
+	if err != nil {
+		return nil, err
+	}
+	m := creditTermsRE.FindStringSubmatch(text)
+	if m == nil {
+		return nil, fmt.Errorf("credit settlement terms (\"5, 8, 10 o 18 dias hábiles (*)\") not found")
+	}
+	terms := termNumRE.FindAllString(m[1], -1)
+	has8 := false
+	for _, t := range terms {
+		has8 = has8 || t == "8"
+	}
+	if !has8 || !microTermRE.MatchString(text) {
+		return nil, fmt.Errorf("8 días hábiles is no longer the credit term for micro and small merchants")
+	}
+	return terms, nil
 }
 
 func (r paywayRates) validate() error {
@@ -151,6 +218,8 @@ func (r paywayRates) validate() error {
 		{"débito Mastercard terminal", r.debitMC, 1.6},
 		{"crédito terminal", r.credit, 2},
 		{"QR transferencias", r.qr, 0.8},
+		{"crédito American Express", r.amex, 2.8},
+		{"débito monotributistas", r.monotributoDeb, 0},
 	} {
 		if c.got != c.want {
 			return fmt.Errorf("%s: got %.2f%%, expected %.1f%%", c.name, c.got, c.want)
@@ -175,6 +244,40 @@ func (r paywayRates) feeStrings() (debit, credit, qr string) {
 	return debit, pctLabel(r.credit), pctLabel(r.qr)
 }
 
+// pctES formats a rate for Spanish prose: 2.8 -> "2,8 %".
+func pctES(v float64) string {
+	return strings.ReplaceAll(strconv.FormatFloat(v, 'f', -1, 64), ".", ",") + " %"
+}
+
+// joinES joins ["5", "10", "18"] as "5, 10 o 18".
+func joinES(items []string) string {
+	if len(items) < 2 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " o " + items[len(items)-1]
+}
+
+// notes are the Payway conditions shown under its fee table. They are rebuilt
+// from the scrape on every run, so they never outlive the source.
+func (r paywayRates) notes() []string {
+	var others []string
+	for _, t := range r.creditTerms {
+		if t != "8" {
+			others = append(others, t)
+		}
+	}
+	notes := []string{
+		"Son los aranceles máximos que publica Payway. Tu contrato puede tener una tasa menor.",
+		"Crédito con American Express: hasta " + pctES(r.amex) + " + IVA.",
+		"Monotributistas: " + pctES(r.monotributoDeb) + " en débito.",
+		"Crédito en 1 pago: 8 días hábiles para comercios micro y pequeños.",
+	}
+	if len(others) > 0 {
+		notes[3] += " Según el tamaño y el rubro del comercio, puede ser " + joinES(others) + " días hábiles."
+	}
+	return notes
+}
+
 func applyScrapedRates(entity *common.Entity, scraped paywayRates) (bool, error) {
 	if err := scraped.validate(); err != nil {
 		return false, fmt.Errorf("%v. Payway was not marked verified", err)
@@ -191,6 +294,12 @@ func applyScrapedRates(entity *common.Entity, scraped paywayRates) (bool, error)
 		if common.UpdateFee(fee, values[i]) {
 			updated = true
 		}
+	}
+	notes := scraped.notes()
+	if strings.Join(entity.Notes, "\n") != strings.Join(notes, "\n") {
+		fmt.Println("  Updating Payway notes")
+		entity.Notes = notes
+		updated = true
 	}
 	return updated, nil
 }

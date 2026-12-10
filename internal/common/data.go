@@ -19,19 +19,25 @@ type Fee struct {
 }
 
 type Entity struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Type        string `json:"type"`
-	Color       string `json:"color"`
-	TextColor   string `json:"textColor"`
-	Logo        string `json:"logo"`
-	LogoURL     string `json:"logoUrl,omitempty"`
-	FeeURL      string `json:"feeUrl,omitempty"`
-	APIURL      string `json:"apiUrl"`
-	APIDocs     string `json:"apiDocs,omitempty"`
-	HasAPI      bool   `json:"hasApi"`
-	LastUpdated string `json:"lastUpdated,omitempty"`
-	Fees        []Fee  `json:"fees"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+	// RatesAreMaximum marks published ceilings (Payway's "Arancel Máximo"),
+	// not the fee every merchant pays. The page labels them as such.
+	RatesAreMaximum bool   `json:"ratesAreMaximum,omitempty"`
+	Color           string `json:"color"`
+	TextColor       string `json:"textColor"`
+	Logo            string `json:"logo"`
+	LogoURL         string `json:"logoUrl,omitempty"`
+	FeeURL          string `json:"feeUrl,omitempty"`
+	APIURL          string `json:"apiUrl"`
+	APIDocs         string `json:"apiDocs,omitempty"`
+	HasAPI          bool   `json:"hasApi"`
+	LastUpdated     string `json:"lastUpdated,omitempty"`
+	// Notes are short source conditions shown under the provider's fee
+	// table. A scraper that writes them must rebuild them on every run.
+	Notes []string `json:"notes,omitempty"`
+	Fees  []Fee    `json:"fees"`
 }
 
 func LoadData() ([]Entity, error) {

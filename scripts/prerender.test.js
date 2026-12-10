@@ -43,3 +43,19 @@ test('the FAQ reads settlement terms from data.json', () => {
     const { html } = build(data, readHtml());
     assert.match(html, /Ualá acredita 24 hs y Mercado Pago en el momento/);
 });
+
+test('the Payway card says its rates are maximums, shows its conditions and no Banco Nación logo (issue 66)', () => {
+    const root = path.join(__dirname, '..');
+    const entities = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+    const payway = entities.find((e) => e.id === 'bna');
+    assert.equal(payway.ratesAreMaximum, true, 'data.json bna must keep ratesAreMaximum');
+    assert.doesNotMatch(payway.logoUrl || '', /bna/i);
+
+    const { html } = build(entities, fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+    const card = html.match(/<article class="provider" id="entidad-bna"[\s\S]*?<\/article>/)[0];
+    assert.match(card, /Arancel máximo \+ IVA/);
+    assert.match(card, /arancel máximo publicado/);
+    assert.match(card, /American Express: hasta 2,8 %/);
+    assert.match(card, /Monotributistas: 0 % en débito/);
+    assert.doesNotMatch(html, /logos\/bna\.svg/);
+});

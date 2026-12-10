@@ -82,11 +82,12 @@ function build(entities, html) {
                 </header>
                 <table class="fee-table">
                     <caption class="sr-only">Comisiones de ${esc(entity.name)}</caption>
-                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
+                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">${entity.ratesAreMaximum ? 'Arancel máximo + IVA' : 'Comisión + IVA'}</th></tr></thead>
                     <tbody>${rows}
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
-                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}
+                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${entity.notes && entity.notes.length ? `
+                <ul class="provider-notes">${entity.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
                 <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>
             </article>`;
     }).join('');
@@ -157,7 +158,7 @@ function build(entities, html) {
         {
             q: '¿Qué conviene más, cobrar con QR o con Point?',
             a: `Depende de cómo pague tu cliente. En Mercado Pago, el QR va de ${rateHtml(mpQR)} y el Point cobra ${rateHtml(mpDebit)} en débito.` +
-                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${esc(fees.rateLabel(baproDNI))} con Clave DNI${lacksIVA(baproDNI) ? ' (la fuente no publica IVA adicional)' : ''}.` +
+                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${esc(fees.rateLabel(baproDNI))} con Clave DNI${lacksIVA(baproDNI) ? ' (la fuente no publica IVA adicional)' : ''}, que no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.` +
                 ' El QR no necesita lector, pero tu cliente tiene que escanear el código.'
         }
     ].filter(Boolean);

@@ -39,3 +39,45 @@ func TestBrokenFixtureFails(t *testing.T) {
 		t.Fatal("expected error when aranceles table is missing")
 	}
 }
+
+func TestFixtureScrapesPaywayConditions(t *testing.T) {
+	html, err := os.ReadFile(filepath.Join("testdata", "plazos-acreditacion.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	scraped, err := scrapePaywayRates(string(html))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"Son los aranceles máximos que publica Payway. Tu contrato puede tener una tasa menor.",
+		"Crédito con American Express: hasta 2,8 % + IVA.",
+		"Monotributistas: 0 % en débito.",
+		"Crédito en 1 pago: 8 días hábiles para comercios micro y pequeños. Según el tamaño y el rubro del comercio, puede ser 5, 10 o 18 días hábiles.",
+	}
+	got := scraped.notes()
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("notes:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestMissingConditionsFail(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("testdata", "plazos-acreditacion.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(raw)
+	for name, broken := range map[string]string{
+		"amex":        strings.Replace(html, "American Express</td>\n<td>Todos", "Otra</td>\n<td>Todos", 1),
+		"monotributo": strings.Replace(html, "Para Monotributistas", "Para otros", 1),
+		"terms":       strings.Replace(html, "5, 8, 10 o 18 dias hábiles (*)", "Consultar", 1),
+		"micro term":  strings.Replace(html, "Comercios pequeños y micro", "Comercios medianos", 1),
+	} {
+		if broken == html {
+			t.Fatalf("%s: fixture edit did not apply", name)
+		}
+		if _, err := scrapePaywayRates(broken); err == nil {
+			t.Errorf("%s: expected an error when the condition is missing", name)
+		}
+	}
+}

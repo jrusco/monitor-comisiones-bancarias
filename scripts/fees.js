@@ -72,6 +72,7 @@
                     name: entity.name,
                     logoUrl: entity.logoUrl || '',
                     color: entity.color,
+                    isMaximum: Boolean(entity.ratesAreMaximum),
                     product: productLabel(fee.concept),
                     term: fee.term,
                     note: rateNote(fee.rate),
@@ -150,6 +151,9 @@
             const fee = r.isRange ? `−${money(r.feeMin)} a ${money(r.feeMax)}` : `−${money(r.feeMin)}`;
             const product = option.product ? ` <span class="result-product">${escapeHtml(option.product)}</span>` : '';
             const note = option.note ? ` · ${escapeHtml(option.note)}` : '';
+            // Published ceilings (Payway) must not read as the exact fee.
+            const ceiling = option.isMaximum ? 'Arancel máximo ' : '';
+            const keepLabel = option.isMaximum ? 'Te quedan como mínimo ' : 'Te quedan ';
             const logo = option.logoUrl
                 ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
                 : `<span class="result-logo ${escapeHtml(option.color)}" aria-hidden="true"></span>`;
@@ -158,14 +162,41 @@
                 <div class="result-who">
                     ${best ? '<span class="result-tag">Menor costo</span>' : ''}
                     <p class="result-name">${escapeHtml(option.name)}${product}</p>
-                    <p class="result-meta">${rateText(option)} + IVA · ${escapeHtml(option.term)}${note}</p>
+                    <p class="result-meta">${ceiling}${rateText(option)} + IVA · ${escapeHtml(option.term)}${note}</p>
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">Te quedan </span>${keep}</p>
+                    <p class="result-keep"><span class="sr-only">${keepLabel}</span>${keep}</p>
                     <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
                 </div>
             </li>`;
         }).join('');
+    }
+
+    // Fees in no calculator tab that a merchant would still weigh against
+    // one. Banco Provincia publishes Clave DNI next to its QR, but it is a
+    // separate Cuenta DNI method: the customer pays with their DNI and a
+    // token, with no QR. So it is explained under the QR results, not ranked.
+    const ASIDES = {
+        qr: [{
+            test: /Clave DNI/i,
+            label: 'Clave DNI',
+            why: 'No está en el ranking porque no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.'
+        }]
+    };
+
+    // Plain text for the note under the results of one tab, or ''.
+    function asideText(entities, type) {
+        const parts = [];
+        for (const aside of ASIDES[type] || []) {
+            for (const entity of entities) {
+                const fee = entity.fees.find((f) => aside.test.test(f.concept));
+                if (!fee || !parseRates(fee.rate).length) continue;
+                const iva = /IVA/i.test(fee.rate) ? '' : ', sin IVA adicional publicado';
+                const term = /inmediat/i.test(fee.term) ? 'acreditación inmediata' : `acreditación en ${String(fee.term).toLowerCase()}`;
+                parts.push(`${entity.name} también cobra con ${aside.label}: ${rateLabel(fee)}${iva}, ${term}. ${aside.why}`);
+            }
+        }
+        return parts.join(' ');
     }
 
     return {
@@ -184,6 +215,7 @@
         rateLabel,
         parseAmount,
         escapeHtml,
-        resultsHtml
+        resultsHtml,
+        asideText
     };
 });
