@@ -50,9 +50,8 @@ func TestFixtureScrapesPaywayConditions(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"Son los aranceles máximos que publica Payway. Tu contrato puede tener una tasa menor.",
-		"Crédito con American Express: hasta 2,8 % + IVA.",
-		"Monotributistas: 0 % en débito.",
+		"Crédito con American Express: hasta 2,8\u00a0% + IVA.",
+		"Monotributistas: 0\u00a0% en débito.",
 		"Crédito en 1 pago: 8 días hábiles para comercios micro y pequeños. Según el tamaño y el rubro del comercio, puede ser 5, 10 o 18 días hábiles.",
 	}
 	got := scraped.notes()
@@ -72,6 +71,9 @@ func TestMissingConditionsFail(t *testing.T) {
 		"monotributo": strings.Replace(html, "Para Monotributistas", "Para otros", 1),
 		"terms":       strings.Replace(html, "5, 8, 10 o 18 dias hábiles (*)", "Consultar", 1),
 		"micro term":  strings.Replace(html, "Comercios pequeños y micro", "Comercios medianos", 1),
+		"no 8 days":   strings.Replace(html, "5, 8, 10 o 18 dias hábiles (*)", "5, 10 o 18 dias hábiles (*)", 1),
+		"amex 3%":     strings.Replace(html, "<td>Todos</td>\n<td>2.8%</td>", "<td>Todos</td>\n<td>3%</td>", 1),
+		"mono 0,5%":   strings.Replace(html, "productos de débito es 0%", "productos de débito es 0,5%", 1),
 	} {
 		if broken == html {
 			t.Fatalf("%s: fixture edit did not apply", name)

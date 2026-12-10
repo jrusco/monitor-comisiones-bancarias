@@ -78,3 +78,11 @@ test('explains Clave DNI under the QR results instead of ranking it (issue 68)',
     assert.match(text, /no es un pago con QR/);
     assert.equal(fees.asideText(bapro, 'debito'), '');
 });
+
+test('asideText covers IVA, non-immediate terms and unparseable rates', () => {
+    const one = (rate, term = 'Inmediato') => fees.asideText([{ id: 'x', name: 'X', fees: [{ concept: 'Clave DNI (Token)', term, rate }] }], 'qr');
+    assert.equal(one('Bonificado'), '');
+    assert.match(one('0.6% + IVA'), /Clave DNI: 0,6\s% \+ IVA, acreditación inmediata\./);
+    assert.doesNotMatch(one('0.6% + IVA'), /sin IVA adicional/);
+    assert.match(one('0.6%', '24 hs hábiles'), /acreditación en 24 hs hábiles\./);
+});

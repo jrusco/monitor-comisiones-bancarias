@@ -28,9 +28,11 @@
         if (!entities) return;
         const s = state();
         list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva);
-        if (aside) {
-            aside.textContent = asideText(entities, s.type);
-            aside.hidden = !aside.textContent;
+        // aria-live: write only on change, or each keystroke re-announces it.
+        const asideNow = asideText(entities, s.type);
+        if (aside && aside.textContent !== asideNow) {
+            aside.textContent = asideNow;
+            aside.hidden = !asideNow;
         }
         clearTimeout(trackTimer);
         trackTimer = setTimeout(() => {

@@ -60,6 +60,12 @@
         return `${text}${iva}${note ? ` (${note})` : ''}`;
     }
 
+    // A rate whose source does not mention IVA, while the page adds IVA on top.
+    const NO_IVA_PHRASE = 'sin IVA adicional publicado';
+    function lacksIVA(fee) {
+        return parseRates(fee.rate).length > 0 && !/IVA/i.test(fee.rate);
+    }
+
     function options(entities, type) {
         const rows = [];
         for (const entity of entities) {
@@ -109,6 +115,16 @@
         return pctFmt.format(value) + ' %';
     }
 
+    // Rate of a ranked option with IVA, for any text that states it.
+    // Published ceilings (Payway) must not read as the exact fee.
+    function optionRateText(option) {
+        return `${option.isMaximum ? 'arancel máximo ' : ''}${rateText(option)} + IVA`;
+    }
+
+    function capitalize(text) {
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
     function rateText(option) {
         return option.max !== option.min
             ? `${pctFmt.format(option.min)} a ${pct(option.max)}`
@@ -151,8 +167,6 @@
             const fee = r.isRange ? `−${money(r.feeMin)} a ${money(r.feeMax)}` : `−${money(r.feeMin)}`;
             const product = option.product ? ` <span class="result-product">${escapeHtml(option.product)}</span>` : '';
             const note = option.note ? ` · ${escapeHtml(option.note)}` : '';
-            // Published ceilings (Payway) must not read as the exact fee.
-            const ceiling = option.isMaximum ? 'Arancel máximo ' : '';
             const keepLabel = option.isMaximum ? 'Te quedan como mínimo ' : 'Te quedan ';
             const logo = option.logoUrl
                 ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
@@ -162,7 +176,7 @@
                 <div class="result-who">
                     ${best ? '<span class="result-tag">Menor costo</span>' : ''}
                     <p class="result-name">${escapeHtml(option.name)}${product}</p>
-                    <p class="result-meta">${ceiling}${rateText(option)} + IVA · ${escapeHtml(option.term)}${note}</p>
+                    <p class="result-meta">${capitalize(optionRateText(option))} · ${escapeHtml(option.term)}${note}</p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">${keepLabel}</span>${keep}</p>
@@ -172,29 +186,21 @@
         }).join('');
     }
 
-    // Fees in no calculator tab that a merchant would still weigh against
-    // one. Banco Provincia publishes Clave DNI next to its QR, but it is a
-    // separate Cuenta DNI method: the customer pays with their DNI and a
-    // token, with no QR. So it is explained under the QR results, not ranked.
-    const ASIDES = {
-        qr: [{
-            test: /Clave DNI/i,
-            label: 'Clave DNI',
-            why: 'No está en el ranking porque no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.'
-        }]
-    };
+    // Banco Provincia publishes Clave DNI next to its QR, but it is a
+    // separate Cuenta DNI method with no QR, so the QR tab explains it under
+    // the results instead of ranking it. The FAQ reuses the same sentence.
+    const CLAVE_DNI_NOT_QR = 'no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.';
 
-    // Plain text for the note under the results of one tab, or ''.
+    // Plain text for the note under one tab's results, or ''.
     function asideText(entities, type) {
+        if (type !== 'qr') return '';
         const parts = [];
-        for (const aside of ASIDES[type] || []) {
-            for (const entity of entities) {
-                const fee = entity.fees.find((f) => aside.test.test(f.concept));
-                if (!fee || !parseRates(fee.rate).length) continue;
-                const iva = /IVA/i.test(fee.rate) ? '' : ', sin IVA adicional publicado';
-                const term = /inmediat/i.test(fee.term) ? 'acreditación inmediata' : `acreditación en ${String(fee.term).toLowerCase()}`;
-                parts.push(`${entity.name} también cobra con ${aside.label}: ${rateLabel(fee)}${iva}, ${term}. ${aside.why}`);
-            }
+        for (const entity of entities) {
+            const fee = entity.fees.find((f) => /Clave DNI/i.test(f.concept));
+            if (!fee || !parseRates(fee.rate).length) continue;
+            const iva = lacksIVA(fee) ? `, ${NO_IVA_PHRASE}` : '';
+            const term = /inmediat/i.test(fee.term) ? 'acreditación inmediata' : `acreditación en ${String(fee.term).toLowerCase()}`;
+            parts.push(`${entity.name} también cobra con Clave DNI: ${rateLabel(fee)}${iva}, ${term}. No está en el ranking porque ${CLAVE_DNI_NOT_QR}`);
         }
         return parts.join(' ');
     }
@@ -211,6 +217,10 @@
         money,
         pct,
         rateText,
+        optionRateText,
+        lacksIVA,
+        NO_IVA_PHRASE,
+        CLAVE_DNI_NOT_QR,
         rateNote,
         rateLabel,
         parseAmount,

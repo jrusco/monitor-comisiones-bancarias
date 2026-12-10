@@ -46,11 +46,31 @@ func TestMissingMappedFeeDoesNotUpdateRates(t *testing.T) {
 
 func TestApplyWritesNotes(t *testing.T) {
 	entity := paywayEntityFixture()
-	scraped := paywayRates{debitVisa: 1.4, debitMC: 1.6, credit: 2, qr: 0.8, amex: 2.8, creditTerms: []string{"5", "8", "10", "18"}}
+	scraped := paywayRates{debitVisa: 1.4, debitMC: 1.6, credit: 2, qr: 0.8, amex: 2.8, monotributoSeen: true, creditTerms: []string{"5", "8", "10", "18"}}
 	if _, err := applyScrapedRates(entity, scraped); err != nil {
 		t.Fatal(err)
 	}
-	if len(entity.Notes) != 4 || !strings.Contains(entity.Notes[1], "American Express: hasta 2,8 %") {
+	if len(entity.Notes) != 3 || !strings.Contains(entity.Notes[0], "American Express: hasta 2,8\u00a0%") {
 		t.Fatalf("notes not written: %q", entity.Notes)
+	}
+	if !entity.RatesAreMaximum {
+		t.Fatal("ratesAreMaximum not set from the Arancel Máximo scrape")
+	}
+}
+
+func TestUnscrapedConditionsAreNotWritten(t *testing.T) {
+	full := paywayRates{debitVisa: 1.4, debitMC: 1.6, credit: 2, qr: 0.8, amex: 2.8, monotributoSeen: true, creditTerms: []string{"5", "8", "10", "18"}}
+	noFootnote := full
+	noFootnote.monotributoSeen = false
+	noTerms := full
+	noTerms.creditTerms = nil
+	for name, r := range map[string]paywayRates{"footnote": noFootnote, "terms": noTerms} {
+		entity := paywayEntityFixture()
+		if _, err := applyScrapedRates(entity, r); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+		if entity.Notes != nil {
+			t.Errorf("%s: notes written for an unscraped condition: %q", name, entity.Notes)
+		}
 	}
 }
