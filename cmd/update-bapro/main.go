@@ -24,7 +24,7 @@ type baproMapping struct {
 
 var feeMappings = []baproMapping{
 	{
-		jsonConcept: "Débito", jsonTerm: "48 hs",
+		jsonConcept: "Débito", jsonTerm: "24 hs hábiles",
 		ratePatterns: []string{
 			`(?i)tarjetas\s+de\s+d[ée]bito\s*:\s*fiserv\s*:\s*(\d+[,.]\d+)\s*%`,
 			`(?i)tarjetas\s+de\s+d[ée]bito[^<]*<[^>]*>\s*[^:]*fiserv[^:]*:\s*(\d+[,.]\d+)\s*%`,
@@ -59,6 +59,10 @@ var feeMappings = []baproMapping{
 	},
 }
 
+// plusIVARE matches "+ IVA" right after a rate. Clave DNI is published as
+// "0,6%" with no IVA, so "+ IVA" is only stored when the page shows it.
+var plusIVARE = regexp.MustCompile(`^\s*\+\s*IVA\b`)
+
 type scrapedFee struct {
 	paymentType string
 	fee         string
@@ -83,12 +87,12 @@ func scrapeBaproFees(htmlContent string) []scrapedFee {
 				fmt.Printf("  Regex error in pattern %d: %v\n", pi+1, err)
 				continue
 			}
-			matches := re.FindAllStringSubmatch(text, -1)
-			if len(matches) == 0 {
+			loc := re.FindStringSubmatchIndex(text)
+			if loc == nil {
 				continue
 			}
 
-			feeText := strings.TrimSpace(matches[0][1])
+			feeText := strings.TrimSpace(text[loc[2]:loc[3]])
 			numStr := common.NormalizeDecimalSeparator(feeText)
 			var v float64
 			fmt.Sscanf(numStr, "%f", &v)
@@ -99,7 +103,7 @@ func scrapeBaproFees(htmlContent string) []scrapedFee {
 			if !strings.HasSuffix(feeText, "%") {
 				feeText += "%"
 			}
-			if !strings.Contains(feeText, "IVA") {
+			if plusIVARE.MatchString(text[loc[1]:]) {
 				feeText += " + IVA"
 			}
 

@@ -44,7 +44,7 @@
         "fees": [
             {
                 "concept": "Débito",
-                "term": "48 hs",
+                "term": "24 hs hábiles",
                 "rate": "0.8% + IVA"
             },
             {
@@ -55,7 +55,7 @@
             {
                 "concept": "Clave DNI (Token)",
                 "term": "Inmediato",
-                "rate": "0.6% + IVA"
+                "rate": "0.6%"
             },
             {
                 "concept": "QR (Saldo en Cuenta)",
