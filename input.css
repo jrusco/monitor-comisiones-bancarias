@@ -85,12 +85,12 @@ a:hover { color: var(--color-ink); }
 .wordmark:hover { color: var(--color-ink); }
 .wordmark-mark { width: 0.7rem; height: 0.7rem; background: var(--color-keep); border-radius: 3px; margin-right: 0.5rem; }
 .wordmark-tld { color: var(--color-ink-muted); font-weight: 400; }
-.site-updated { font-size: 0.8125rem; color: var(--color-ink-muted); text-align: right; white-space: nowrap; }
+.site-updated { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; color: var(--color-ink-muted); text-align: right; white-space: nowrap; }
 .updated-short { display: none; }
-@media (max-width: 424px) { .wordmark-tld { display: none; } }
-@media (max-width: 374px) {
+@media (max-width: 439px) { .wordmark-tld { display: none; } }
+@media (max-width: 389px) {
     .updated-short { display: inline; }
-    .updated-long { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .updated-long { @apply sr-only; }
 }
 
 /* ---------- Calculator ---------- */
@@ -166,9 +166,9 @@ a:hover { color: var(--color-ink); }
     .result-row { padding-block: 0.875rem; }
 }
 
-/* ---------- Ads: fixed reserved height so filling them shifts nothing ---------- */
+/* ---------- Ads: height reserved while loading; an unfilled or blocked slot collapses once ---------- */
 .ad-block { padding-block: 0.5rem 1rem; text-align: center; }
-.ad-block:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none; }
+.ad-block:has(ins.adsbygoogle[data-ad-status="unfilled"]), .ads-blocked .ad-block { display: none; }
 .ad-label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: 0.25rem; }
 .ad-slot { background: var(--color-sunken); border-radius: 10px; overflow: hidden; }
 .ad-slot-top { height: 100px; }

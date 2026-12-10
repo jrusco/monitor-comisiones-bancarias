@@ -359,7 +359,7 @@ function build(entities, html) {
     }
 
     const updatedHtml = summary.datetime
-        ? `<span class="updated-long">Actualizado el</span><span class="updated-short" aria-hidden="true">Act.</span> ${esc(formatDate(summary.datetime))}`
+        ? `<span class="updated-long">Actualizado el </span><span class="updated-short" aria-hidden="true">Act. </span>${esc(formatDate(summary.datetime))}`
         : 'Sin fecha de verificación';
     fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
     fill('results', resultsHtml);
