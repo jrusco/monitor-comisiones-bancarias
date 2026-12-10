@@ -13,16 +13,27 @@ const { formatDate, formatMonth, verificationSummary } = require('./verification
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
-const NO_IVA = 'sin IVA adicional publicado';
+const NO_IVA_NOTE = 'La fuente no publica IVA adicional para esta tasa.';
 
 // "<" inside a <script> element can close it; < keeps the JSON valid.
 const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
 
-// Rate as escaped HTML. A rate whose source does not mention IVA says so,
-// because the page tells visitors that IVA is added on top.
+// A rate whose source does not mention IVA, while the page says IVA is added on top.
+const lacksIVA = (fee) => fees.parseRates(fee.rate).length > 0 && !/IVA/i.test(fee.rate);
+
+// Rate as escaped HTML for prose: flags a rate published without IVA.
 function rateHtml(fee, withIVA = true) {
     const label = esc(fees.rateLabel(fee, withIVA));
-    return fees.parseRates(fee.rate).length && !/IVA/i.test(fee.rate) ? `${label} ${NO_IVA}` : label;
+    return lacksIVA(fee) ? `${label} (sin IVA adicional publicado)` : label;
+}
+
+// Rate for a table cell under "Comisión + IVA": a short asterisk, explained
+// under the table, keeps the column narrow on phones.
+function rateCell(fee) {
+    const label = esc(fees.rateLabel(fee, false));
+    return lacksIVA(fee)
+        ? `${label}<span aria-hidden="true">*</span><span class="sr-only"> (sin IVA adicional publicado)</span>`
+        : label;
 }
 
 function build(entities, html) {
@@ -58,7 +69,7 @@ function build(entities, html) {
                     <tr>
                         <th scope="row">${esc(fee.concept)}</th>
                         <td>${esc(fee.term)}</td>
-                        <td class="num">${rateHtml(fee, false)}</td>
+                        <td class="num">${rateCell(fee)}</td>
                     </tr>`).join('');
         return `
             <article class="provider" id="entidad-${esc(entity.id)}" data-entity="${esc(entity.id)}" data-updated="${esc(entity.lastUpdated || '')}">
@@ -74,7 +85,8 @@ function build(entities, html) {
                     <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
                     <tbody>${rows}
                     </tbody>
-                </table>
+                </table>${entity.fees.some(lacksIVA) ? `
+                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}
                 <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>
             </article>`;
     }).join('');
@@ -145,7 +157,7 @@ function build(entities, html) {
         {
             q: '¿Qué conviene más, cobrar con QR o con Point?',
             a: `Depende de cómo pague tu cliente. En Mercado Pago, el QR va de ${rateHtml(mpQR)} y el Point cobra ${rateHtml(mpDebit)} en débito.` +
-                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${rateHtml(baproDNI)} con Clave DNI.` +
+                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${esc(fees.rateLabel(baproDNI))} con Clave DNI${lacksIVA(baproDNI) ? ' (la fuente no publica IVA adicional)' : ''}.` +
                 ' El QR no necesita lector, pero tu cliente tiene que escanear el código.'
         }
     ].filter(Boolean);

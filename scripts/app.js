@@ -3,7 +3,7 @@
 // results when the inputs change, flags providers whose rates could not be
 // verified recently, and sends the GA4 events.
 (function () {
-    const { resultsHtml, parseAmount, DEFAULT_AMOUNT } = window.fees;
+    const { resultsHtml, parseAmount, options, DEFAULT_AMOUNT } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
@@ -29,7 +29,10 @@
         list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva);
         clearTimeout(trackTimer);
         trackTimer = setTimeout(() => {
-            track('simulator_use', { payment_type: s.type, amount: s.amount });
+            // entity = the cheapest provider for these inputs, as the old
+            // simulator's entity field was the provider picked.
+            const top = options(entities, s.type)[0];
+            track('simulator_use', { payment_type: s.type, amount: s.amount, entity: top ? top.entityId : '' });
         }, 800);
     }
 
@@ -55,6 +58,21 @@
     amountInput.addEventListener('blur', formatAmountField);
     form.addEventListener('change', render);
     amountInput.addEventListener('focus', () => amountInput.select());
+
+    // entity_view used to fire when a visitor opened a provider's detail
+    // panel. The panels are now always-visible fee cards, so it fires once
+    // per provider when at least half of its card has been on screen.
+    function trackEntityViews() {
+        if (!('IntersectionObserver' in window)) return;
+        const seen = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                track('entity_view', { entity_id: entry.target.dataset.entity });
+                seen.unobserve(entry.target);
+            }
+        }, { threshold: 0.5 });
+        document.querySelectorAll('.provider[data-entity]').forEach((card) => seen.observe(card));
+    }
 
     function track(name, params) {
         if (typeof gtag === 'function') gtag('event', name, params);
@@ -87,6 +105,7 @@
     }
 
     flagStaleProviders();
+    trackEntityViews();
     // The prerendered list already matches the defaults; redraw only if the
     // browser restored other values (back button, autofill).
     const s = state();
