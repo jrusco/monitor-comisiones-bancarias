@@ -60,20 +60,21 @@ test('entity text colors meet WCAG AA on white and slate-50', () => {
     assertTextContrast(fs.readFileSync(dataPath, 'utf8'), fs.readFileSync(cssPath, 'utf8'));
 });
 
-test('home page keeps the pairs that were under 4.5:1', () => {
-    const html = fs.readFileSync(process.env.INDEX_HTML || 'index.html', 'utf8');
-    assert.doesNotMatch(html, /text-blue-100|text-blue-200/, 'Hero and chart labels are text-white. text-blue-100 on the blue hero was under 4.5:1.');
-    assert.match(html, /bg-emerald-700 text-white[^"]*">Menor costo/, 'The Menor costo badge is bg-emerald-700, not bg-emerald-500.');
-    assert.match(html, /ad-label text-xs text-slate-600[^"]*">Publicidad/, 'The Publicidad label is text-slate-600, not text-slate-400.');
+test('page palette text pairs meet WCAG AA (4.5:1)', () => {
+    const colors = themeColors(fs.readFileSync(process.env.INPUT_CSS || 'input.css', 'utf8'));
+    const text = ['ink', 'ink-soft', 'ink-muted', 'keep', 'fee', 'link'];
+    const backgrounds = ['paper', 'surface', 'sunken', 'keep-tint'];
+    for (const fg of text) {
+        for (const bg of backgrounds) {
+            assert.ok(colors[fg] && colors[bg], `input.css is missing --color-${fg} or --color-${bg}`);
+            const ratio = contrast(colors[fg], colors[bg]);
+            assert.ok(ratio >= 4.5, `--color-${fg} on --color-${bg} is ${ratio.toFixed(2)}:1, under 4.5:1.`);
+        }
+    }
+    assert.ok(contrast(colors.paper, colors.ink) >= 4.5, 'The selected payment chip (paper on ink) is under 4.5:1.');
 });
 
-test('status pulse does not fade the 12px label below the AA floor', () => {
-    const css = fs.readFileSync(process.env.INPUT_CSS || 'input.css', 'utf8');
-    const pulse = css.match(/@keyframes pulse-subtle \{[\s\S]*?\}/);
-    assert.ok(pulse, 'input.css is missing @keyframes pulse-subtle');
-    const opacities = [...pulse[0].matchAll(/opacity:\s*([0-9.]+)/g)].map((match) => Number(match[1]));
-    assert.ok(opacities.length > 0, 'pulse-subtle declares no opacity');
-    for (const opacity of opacities) {
-        assert.ok(opacity >= 0.85, `pulse-subtle opacity ${opacity} drops the 12px label under 4.5:1. Keep the floor at 0.85.`);
-    }
+test('home page has no low-contrast leftovers from the old design', () => {
+    const html = fs.readFileSync(process.env.INDEX_HTML || 'index.html', 'utf8');
+    assert.doesNotMatch(html, /text-blue-100|text-blue-200|text-slate-400/, 'Use the page palette tokens; these classes were under 4.5:1 on the old backgrounds.');
 });

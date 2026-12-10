@@ -1,166 +1,279 @@
 #!/usr/bin/env node
+// Builds the data-driven parts of index.html from data.json:
+// the default calculator results, the full fee table, the FAQ (visible copy
+// and FAQPage JSON-LD), the JSON-LD graph, the title/description month, the
+// verification date and the inlined data the calculator reads. Each part sits
+// between <!-- build:NAME --> and <!-- /build:NAME --> markers, so the script
+// can run again on its own output. prerender.test.js fails when index.html
+// is not what build() makes from data.json.
 const fs = require('fs');
 const path = require('path');
+const fees = require('./fees');
+const { formatDate, formatMonth, verificationSummary } = require('./verification-date');
 
-const dataPath = path.join(__dirname, '..', 'data.json');
-const entities = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+const SITE = 'https://cobrocontarjeta.com.ar/';
+const esc = fees.escapeHtml;
+const NO_IVA_NOTE = 'La fuente no publica IVA adicional para esta tasa.';
 
-function extractRate(rateStr) {
-    const match = rateStr.match(/(\d+[\.,]?\d*)/);
-    return match ? parseFloat(match[0].replace(',', '.')) : null;
+// "<" inside a <script> element can close it; < keeps the JSON valid.
+const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
+
+// A rate whose source does not mention IVA, while the page says IVA is added on top.
+const lacksIVA = (fee) => fees.parseRates(fee.rate).length > 0 && !/IVA/i.test(fee.rate);
+
+// Rate as escaped HTML for prose: flags a rate published without IVA.
+function rateHtml(fee, withIVA = true) {
+    const label = esc(fees.rateLabel(fee, withIVA));
+    return lacksIVA(fee) ? `${label} (sin IVA adicional publicado)` : label;
 }
 
-let minDebit = { rate: Infinity, entity: null };
-let minCredit = { rate: Infinity, entity: null };
+// Rate for a table cell under "Comisión + IVA": a short asterisk, explained
+// under the table, keeps the column narrow on phones.
+function rateCell(fee) {
+    const label = esc(fees.rateLabel(fee, false));
+    return lacksIVA(fee)
+        ? `${label}<span aria-hidden="true">*</span><span class="sr-only"> (sin IVA adicional publicado)</span>`
+        : label;
+}
 
-entities.forEach(entity => {
-    entity.fees.forEach(fee => {
-        const rate = extractRate(fee.rate);
-        if (rate === null) return;
+function build(entities, html) {
+    const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
 
-        if (fee.concept.includes('Débito') && rate < minDebit.rate) {
-            minDebit = { rate, entity: entity.name };
+    // Every FAQ answer depends on these fees. A selector that stops matching
+    // fails the build instead of dropping or garbling an answer.
+    function need(entityId, label, test) {
+        const entity = byId[entityId];
+        const fee = entity && entity.fees.find((f) => test(f.concept, f.term));
+        if (!fee) {
+            throw new Error(`prerender: no ${label} fee for "${entityId}" in data.json. Update the FAQ selector in scripts/prerender.js.`);
         }
-        if (fee.concept.includes('Crédito') && rate < minCredit.rate) {
-            minCredit = { rate, entity: entity.name };
-        }
-    });
-});
+        return fee;
+    }
 
-const metrics = {
-    debit: minDebit.rate !== Infinity ? `${minDebit.rate}%` : 'Cargando...',
-    debitEntity: minDebit.entity || '',
-    credit: minCredit.rate !== Infinity ? `${minCredit.rate}%` : 'Cargando...',
-    creditEntity: minCredit.entity || ''
-};
+    function sourceLink(entity, text) {
+        return entity.feeUrl
+            ? `<a href="${esc(entity.feeUrl)}" rel="noopener" target="_blank">${esc(text)}</a>`
+            : esc(text);
+    }
 
-console.log('✓ Calculated hero metrics:', metrics);
+    // ---------- Default calculator results ----------
+    const resultsHtml = fees.resultsHtml(entities, 'debito', fees.DEFAULT_AMOUNT, true);
 
-const noscriptTable = `<noscript>
-    <div style="max-width: 1280px; margin: 2rem auto; padding: 0 1rem;">
-        <div style="background: white; border-radius: 12px; padding: 1.5rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-            <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem; color: #1e293b;">Comparación de Comisiones por Cobro con Tarjeta</h2>
-            <p style="color: #64748b; margin-bottom: 1.5rem; font-size: 0.875rem;">Esta tabla muestra las comisiones actualizadas de cada procesador. Para ver la versión interactiva, habilite JavaScript.</p>
-
-            ${entities.map(entity => `
-            <div style="margin-bottom: 2rem; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-                <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; padding: 1rem; font-weight: bold; font-size: 1.125rem;">
-                    ${entity.name}
-                </div>
-                <table style="width: 100%; border-collapse: collapse;">
-                    <thead>
-                        <tr style="background: #f1f5f9; border-bottom: 1px solid #e2e8f0;">
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Tipo de pago</th>
-                            <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; color: #475569;">Cuándo cobrás</th>
-                            <th style="padding: 0.75rem; text-align: right; font-size: 0.875rem; color: #475569;">Comisión</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${entity.fees.map((fee, idx) => `
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #334155;">${fee.concept}</td>
-                            <td style="padding: 0.75rem; font-size: 0.875rem; color: #64748b;">${fee.term}</td>
-                            <td style="padding: 0.75rem; text-align: right; font-family: monospace; font-weight: bold; font-size: 0.875rem; color: #1e293b;">${fee.rate}</td>
-                        </tr>
-                        `).join('')}
+    // ---------- Full fee table ----------
+    const tableHtml = entities.map((entity) => {
+        const verified = entity.lastUpdated ? `Verificado el ${formatDate(entity.lastUpdated)}` : 'Sin verificación';
+        const logo = entity.logoUrl
+            ? `<img src="${esc(entity.logoUrl)}" alt="" width="40" height="40" class="provider-logo ${esc(entity.color)}" loading="lazy">`
+            : `<span class="provider-logo ${esc(entity.color)}" aria-hidden="true"></span>`;
+        const rows = entity.fees.map((fee) => `
+                    <tr>
+                        <th scope="row">${esc(fee.concept)}</th>
+                        <td>${esc(fee.term)}</td>
+                        <td class="num">${rateCell(fee)}</td>
+                    </tr>`).join('');
+        return `
+            <article class="provider" id="entidad-${esc(entity.id)}" data-entity="${esc(entity.id)}" data-updated="${esc(entity.lastUpdated || '')}">
+                <header class="provider-head">
+                    ${logo}
+                    <div>
+                        <h3 class="provider-name">${esc(entity.name)}</h3>
+                        <p class="provider-type">${esc(entity.type)}</p>
+                    </div>
+                </header>
+                <table class="fee-table">
+                    <caption class="sr-only">Comisiones de ${esc(entity.name)}</caption>
+                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
+                    <tbody>${rows}
                     </tbody>
-                </table>
-                <div style="padding: 0.75rem; background: #fef3c7; border-top: 1px solid #fde68a; font-size: 0.75rem; color: #92400e;">
-                    Las tasas no incluyen IVA ni retenciones.${entity.feeUrl ? ` Verificá en la <a href="${entity.feeUrl}" style="color: #1d4ed8; text-decoration: underline;" target="_blank" rel="noopener">fuente oficial</a>.` : ' No hay una página pública vigente para verificarlas.'}
-                </div>
-            </div>
-            `).join('')}
-        </div>
-    </div>
-</noscript>`;
+                </table>${entity.fees.some(lacksIVA) ? `
+                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}
+                <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>
+            </article>`;
+    }).join('');
 
-console.log('✓ Built noscript table with', entities.length, 'entities');
+    // ---------- FAQ (visible + JSON-LD from the same text) ----------
+    const mpDebit = need('mercadopago', 'Point débito', (c) => /Point/.test(c) && /Débito/.test(c));
+    const mpQR = need('mercadopago', 'QR', (c) => c === 'QR');
+    const mpCredit10 = need('mercadopago', 'crédito a 10 días', (c, t) => /Crédito/.test(c) && /10 días/.test(t));
+    const mpCreditNow = need('mercadopago', 'crédito en el momento', (c, t) => /Crédito/.test(c) && /momento/i.test(t));
+    const ualaDebit = need('uala', 'débito', (c) => /Débito/.test(c));
+    const ualaCredit = need('uala', 'crédito', (c) => /Crédito/.test(c));
+    const bnaDebit = need('bna', 'débito', (c) => /Débito/.test(c));
+    const bnaCredit = need('bna', 'crédito', (c) => /Crédito/.test(c));
+    const bnaQR = need('bna', 'QR con transferencias', (c) => /Transferencias/.test(c));
+    const baproQR = need('bapro', 'QR', (c) => /QR/.test(c));
+    const baproDNI = need('bapro', 'Clave DNI', (c) => /DNI/.test(c));
 
-const htmlPath = path.join(__dirname, '..', 'index.html');
-let html = fs.readFileSync(htmlPath, 'utf8');
+    function cheaper(a, b, nameA, nameB) {
+        const ra = fees.parseRates(a.rate)[0];
+        const rb = fees.parseRates(b.rate)[0];
+        if (ra === rb) return `${nameA} y ${nameB} cobran lo mismo`;
+        return ra < rb ? `${nameA} es más barato` : `${nameB} es más barato`;
+    }
 
-html = html.replace(
-    /(<p id="heroMinDebit"[^>]*>).*?(<\/p>)/,
-    `$1${metrics.debit} <span class="text-sm font-normal text-white">(${metrics.debitEntity})</span>$2`
-);
-html = html.replace(
-    /(<p id="heroMinCredit"[^>]*>).*?(<\/p>)/,
-    `$1${metrics.credit} <span class="text-sm font-normal text-white">(${metrics.creditEntity})</span>$2`
-);
+    const lower = (s) => esc(s.toLowerCase());
+    const debitSettlement = ualaDebit.term.toLowerCase() === mpDebit.term.toLowerCase()
+        ? `, ambos con acreditación ${lower(mpDebit.term)}`
+        : ` (Ualá acredita ${lower(ualaDebit.term)} y Mercado Pago ${lower(mpDebit.term)})`;
 
-console.log('✓ Updated hero metrics');
+    const creditRank = fees.options(entities, 'credito').map((o) => {
+        const r = fees.calculate(o, fees.DEFAULT_AMOUNT, true);
+        return `${o.name}, ${fees.rateText(o)} + IVA ${/momento|inmediato/i.test(o.term) ? o.term.toLowerCase() : 'a ' + o.term}: ${fees.money(r.feeMax)}`;
+    });
 
-if (html.includes('<noscript>')) {
-    html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, noscriptTable);
-    console.log('✓ Replaced existing noscript block');
-} else {
-    html = html.replace(/(<body[^>]*>)/, `$1\n${noscriptTable}\n`);
-    console.log('✓ Inserted new noscript block');
+    const faq = [
+        {
+            q: '¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?',
+            a: `Mercado Pago cobra <strong>${rateHtml(mpDebit)}</strong> por ventas con débito en Point, con acreditación ${lower(mpDebit.term)}.` +
+                ` Con QR la comisión va de ${rateHtml(mpQR)}.` +
+                ` Las tasas corresponden a la provincia de Buenos Aires. ${sourceLink(byId.mercadopago, 'Ver la página oficial de costos')}.`
+        },
+        {
+            q: '¿Qué conviene más: Mercado Pago o Ualá para cobrar con tarjeta?',
+            a: `En débito, ${cheaper(ualaDebit, mpDebit, 'Ualá Bis', 'Mercado Pago')}: Ualá cobra <strong>${rateHtml(ualaDebit)}</strong> y Mercado Pago Point <strong>${rateHtml(mpDebit)}</strong>${debitSettlement}.` +
+                ` En crédito, Ualá cobra ${rateHtml(ualaCredit)} con acreditación ${lower(ualaCredit.term)}; Mercado Pago cobra ${rateHtml(mpCreditNow)} ${lower(mpCreditNow.term)} o ${rateHtml(mpCredit10)} si esperás ${lower(mpCredit10.term)}.` +
+                ' Usá la calculadora de arriba para ver cuánto te queda según tu monto.'
+        },
+        creditRank.length && {
+            q: '¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?',
+            a: `Por una venta de ${fees.money(fees.DEFAULT_AMOUNT)} con crédito, IVA incluido: ${esc(creditRank.join('; '))}.` +
+                ' Desde el DNU 70/2023 no hay tope legal al arancel que te cobran; el BCRA solo regula el intercambio entre bancos. Sobre la comisión se aplica 21 % de IVA.'
+        },
+        {
+            q: '¿Cuáles son las tarifas Payway si adherís por Banco Nación?',
+            a: `Banco Nación no publica un arancel propio: ofrece terminales Payway. Los aranceles máximos públicos de Payway son <strong>${rateHtml(bnaDebit)}</strong> en débito` +
+                ` y <strong>${rateHtml(bnaCredit)}</strong> en crédito, con acreditación a ${esc(bnaCredit.term)}` +
+                `; el QR con transferencias cuesta ${rateHtml(bnaQR)}.` +
+                ` Tu contrato puede tener otras condiciones. ${sourceLink(byId.bna, 'Fuente Payway')}.`
+        },
+        {
+            q: '¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?',
+            a: 'Un banco adquirente, como Banco Provincia, procesa tus ventas con tarjeta y negocia el arancel con tu comercio. Un agregador, como Mercado Pago o Ualá, procesa bajo su propia cuenta y fija sus comisiones: suelen ser más altas, pero el alta es más simple y la acreditación más rápida.'
+        },
+        {
+            q: '¿Cada cuánto se actualizan las comisiones en este sitio?',
+            a: 'Todas las semanas. Un proceso automático consulta las páginas oficiales de cada entidad los domingos y actualiza los datos si cambiaron. Cada entidad muestra su fecha de verificación y el enlace a la fuente. El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.'
+        },
+        {
+            q: '¿Qué conviene más, cobrar con QR o con Point?',
+            a: `Depende de cómo pague tu cliente. En Mercado Pago, el QR va de ${rateHtml(mpQR)} y el Point cobra ${rateHtml(mpDebit)} en débito.` +
+                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${esc(fees.rateLabel(baproDNI))} con Clave DNI${lacksIVA(baproDNI) ? ' (la fuente no publica IVA adicional)' : ''}.` +
+                ' El QR no necesita lector, pero tu cliente tiene que escanear el código.'
+        }
+    ].filter(Boolean);
+
+    const faqHtml = faq.map((item, i) => `
+            <details class="faq-item"${i === 0 ? ' open' : ''}>
+                <summary><h3>${esc(item.q)}</h3></summary>
+                <div class="faq-body"><p>${item.a}</p></div>
+            </details>`).join('');
+
+    const stripTags = (s) => s.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+    // ---------- JSON-LD ----------
+    const summary = verificationSummary(entities);
+    const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
+
+    const jsonLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'WebApplication',
+                '@id': `${SITE}#app`,
+                name: 'Cobro con Tarjeta Argentina',
+                alternateName: 'Monitor de Comisiones Bancarias',
+                description: 'Calculadora y comparador de comisiones por cobrar con tarjeta de débito, crédito y QR en Argentina.',
+                url: SITE,
+                applicationCategory: 'FinanceApplication',
+                operatingSystem: 'All',
+                inLanguage: 'es-AR',
+                offers: { '@type': 'Offer', price: '0', priceCurrency: 'ARS' },
+                author: { '@type': 'Person', name: 'jrusco', url: 'https://github.com/jrusco' }
+            },
+            {
+                '@type': 'Dataset',
+                '@id': `${SITE}#datos`,
+                name: 'Comisiones por cobro con tarjeta en Argentina',
+                description: 'Comisiones públicas de Mercado Pago, Ualá, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
+                url: SITE,
+                inLanguage: 'es-AR',
+                isAccessibleForFree: true,
+                license: 'https://www.apache.org/licenses/LICENSE-2.0',
+                creator: { '@type': 'Person', name: 'jrusco', url: 'https://github.com/jrusco' },
+                dateModified: summary.datetime || undefined,
+                spatialCoverage: { '@type': 'Country', name: 'Argentina' },
+                distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE}data.json` }]
+            },
+            {
+                '@type': 'ItemList',
+                name: 'Procesadores de pago en Argentina',
+                numberOfItems: entities.length,
+                itemListElement: entities.map((entity, i) => ({
+                    '@type': 'ListItem',
+                    position: i + 1,
+                    item: {
+                        '@type': 'PaymentService',
+                        name: entity.name,
+                        url: `${SITE}#entidad-${entity.id}`,
+                        areaServed: { '@type': 'Country', name: 'Argentina' },
+                        ...(entity.feeUrl ? { feesAndCommissionsSpecification: entity.feeUrl } : {})
+                    }
+                }))
+            },
+            {
+                '@type': 'FAQPage',
+                mainEntity: faq.map((item) => ({
+                    '@type': 'Question',
+                    name: item.q,
+                    acceptedAnswer: { '@type': 'Answer', text: stripTags(item.a) }
+                }))
+            }
+        ]
+    };
+
+    // ---------- Fill the markers ----------
+    function fill(name, content) {
+        const re = new RegExp(`(<!-- build:${name} -->)[\\s\\S]*?(<!-- /build:${name} -->)`);
+        if (!re.test(html)) throw new Error(`index.html is missing the build:${name} markers`);
+        // Function replacer: content holds "$169"-style amounts that a string
+        // replacement would read as capture groups.
+        html = html.replace(re, (_, open, close) => `${open}${content}${close}`);
+    }
+
+    const updatedText = summary.datetime ? `Actualizado el ${formatDate(summary.datetime)}` : 'Sin fecha de verificación';
+    fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${esc(updatedText)}</time>`);
+    fill('results', resultsHtml);
+    fill('table', tableHtml);
+    fill('faq', faqHtml);
+    fill('month', esc(monthLabel));
+    // The calculator reads this instead of fetching data.json, so it always
+    // matches the prerendered HTML and has no network request to fail.
+    fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);
+
+    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>Comisiones por cobrar con tarjeta (${esc(monthLabel)}): Mercado Pago, Ualá, Payway</title>`);
+    html = html.replace(
+        /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+        () => `<script type="application/ld+json">\n${scriptJson(jsonLd, 2)}\n    </script>`
+    );
+
+    return { html, debitCount: fees.options(entities, 'debito').length, faqCount: faq.length, monthLabel };
 }
 
-const providerToId = {
-    'Mercado Pago': 'mercadopago',
-    'Ualá': 'uala',
-    'Banco de la Nación Argentina': 'bna',
-    'Banco de la Provincia de Buenos Aires': 'bapro',
-};
+module.exports = { build };
 
-const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
-if (jsonLdMatch) {
-    const jsonLd = JSON.parse(jsonLdMatch[1]);
-    const itemList = jsonLd['@graph'].find(item => item['@type'] === 'ItemList');
+if (require.main === module) {
+    const root = path.join(__dirname, '..');
+    const entities = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+    const htmlPath = path.join(root, 'index.html');
+    const out = build(entities, fs.readFileSync(htmlPath, 'utf8'));
+    fs.writeFileSync(htmlPath, out.html, 'utf8');
+    console.log(`✓ index.html: ${out.debitCount} débito results, ${entities.length} providers, ${out.faqCount} FAQ entries, month "${out.monthLabel}"`);
 
-    if (itemList) {
-        itemList.itemListElement.forEach(listItem => {
-            const providerName = listItem.item.provider.name;
-            const entityId = providerToId[providerName];
-            const entity = entities.find(e => e.id === entityId);
-
-            if (entity) {
-                const debitFee = entity.fees.find(f => f.concept.includes('Débito'));
-                const creditFee = entity.fees.find(f => f.concept.includes('Crédito'));
-
-                let feeText = '';
-                if (debitFee) {
-                    feeText += `Debito: ${debitFee.rate} (${debitFee.term}).`;
-                }
-                if (creditFee) {
-                    if (feeText) feeText += ' ';
-                    feeText += `Credito: ${creditFee.rate} (${creditFee.term}).`;
-                }
-
-                // Update or add feesAndCommissionsSpecification
-                if (typeof listItem.item.feesAndCommissionsSpecification === 'string') {
-                    // Keep the URL, add description as separate field if needed
-                    // For now, JSON-LD spec says this should be URL or text, so keep URL
-                    // We'll skip modifying this to avoid breaking the schema
-                } else {
-                    // Already an object or missing - can add text
-                    listItem.item.feesAndCommissionsSpecification = feeText || listItem.item.feesAndCommissionsSpecification;
-                }
-            }
-        });
-
-        const updatedJsonLd = JSON.stringify(jsonLd, null, 2);
-        html = html.replace(
-            /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
-            `<script type="application/ld+json">\n${updatedJsonLd}\n    </script>`
-        );
-
-        console.log('✓ Updated JSON-LD fee specifications');
+    const sitemapPath = path.join(root, 'sitemap.xml');
+    if (fs.existsSync(sitemapPath)) {
+        const today = new Date().toISOString().split('T')[0];
+        const sitemap = fs.readFileSync(sitemapPath, 'utf8').replace(/<lastmod>.*?<\/lastmod>/, `<lastmod>${today}</lastmod>`);
+        fs.writeFileSync(sitemapPath, sitemap, 'utf8');
+        console.log('✓ sitemap.xml lastmod', today);
     }
 }
-
-fs.writeFileSync(htmlPath, html, 'utf8');
-console.log('✓ Wrote updated index.html');
-
-const sitemapPath = path.join(__dirname, '..', 'sitemap.xml');
-if (fs.existsSync(sitemapPath)) {
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-    let sitemap = fs.readFileSync(sitemapPath, 'utf8');
-    sitemap = sitemap.replace(/<lastmod>.*?<\/lastmod>/, `<lastmod>${today}</lastmod>`);
-    fs.writeFileSync(sitemapPath, sitemap, 'utf8');
-    console.log('✓ Updated sitemap.xml lastmod to', today);
-}
-
-console.log('\n✅ Pre-render complete!');

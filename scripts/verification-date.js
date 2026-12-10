@@ -7,11 +7,22 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     const STALE_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 
+    // Pinned to Argentina so the prerender gives the same date in CI (UTC)
+    // and on a local machine, and the browser matches both.
+    const TIME_ZONE = 'America/Argentina/Buenos_Aires';
+
     function formatDate(isoString) {
         if (!isoString) return null;
         return new Date(isoString).toLocaleDateString('es-AR', {
-            day: 'numeric', month: 'short', year: 'numeric'
+            day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE
         });
+    }
+
+    // "2026-12-06T…" -> "diciembre 2026", in the same time zone as formatDate.
+    function formatMonth(isoString) {
+        return new Date(isoString).toLocaleDateString('es-AR', {
+            month: 'long', year: 'numeric', timeZone: TIME_ZONE
+        }).replace(' de ', ' ');
     }
 
     function formatBadgeDate(isoString) {
@@ -50,5 +61,5 @@
         return { text, datetime: oldestISO, fresh };
     }
 
-    return { STALE_AFTER_MS, formatDate, isStale, staleWarning, verificationSummary };
+    return { STALE_AFTER_MS, TIME_ZONE, formatDate, formatMonth, isStale, staleWarning, verificationSummary };
 });
