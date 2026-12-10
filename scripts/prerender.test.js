@@ -43,3 +43,33 @@ test('the FAQ reads settlement terms from data.json', () => {
     const { html } = build(data, readHtml());
     assert.match(html, /Ualá acredita 24 hs y Mercado Pago en el momento/);
 });
+
+test('the Payway card says its rates are maximums, shows its conditions and no Banco Nación logo (issue 66)', () => {
+    const root = path.join(__dirname, '..');
+    const entities = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+    const payway = entities.find((e) => e.id === 'bna');
+    assert.equal(payway.ratesAreMaximum, true, 'data.json bna must keep ratesAreMaximum');
+    assert.doesNotMatch(payway.logoUrl || '', /bna/i);
+
+    const { html } = build(entities, fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+    const card = html.match(/<article class="provider" id="entidad-bna"[\s\S]*?<\/article>/)[0];
+    assert.match(card, /Arancel máximo \+ IVA/);
+    assert.match(card, /arancel máximo publicado/);
+    assert.match(card, /Son los aranceles máximos que publica la fuente/);
+    assert.match(card, /American Express: hasta 2,8\s%/);
+    assert.match(card, /Monotributistas: 0\s% en débito/);
+    assert.doesNotMatch(html, /logos\/bna\.svg/);
+
+    // The credit FAQ and its JSON-LD must not state the ceiling as the fee.
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faqLd = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const credit = faqLd.find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
+    assert.match(credit, /Payway \(vía BNA\), arancel máximo 2\s%/);
+    const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    assert.match(faqHtml, /Payway \(vía BNA\), arancel máximo 2\s%/);
+
+    // Clave DNI: the FAQ and its JSON-LD say it is not a QR payment (issue 68).
+    const qr = faqLd.find((q) => /QR o con Point/.test(q.name)).acceptedAnswer.text;
+    assert.ok(qr.includes(require('./fees').CLAVE_DNI_NOT_QR));
+    assert.match(faqHtml, /Clave DNI[^<]*, que no es un pago con QR/);
+});

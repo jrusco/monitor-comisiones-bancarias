@@ -18,13 +18,12 @@ const NO_IVA_NOTE = 'La fuente no publica IVA adicional para esta tasa.';
 // "<" inside a <script> element can close it; < keeps the JSON valid.
 const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
 
-// A rate whose source does not mention IVA, while the page says IVA is added on top.
-const lacksIVA = (fee) => fees.parseRates(fee.rate).length > 0 && !/IVA/i.test(fee.rate);
+const { lacksIVA, NO_IVA_PHRASE } = fees;
 
 // Rate as escaped HTML for prose: flags a rate published without IVA.
 function rateHtml(fee, withIVA = true) {
     const label = esc(fees.rateLabel(fee, withIVA));
-    return lacksIVA(fee) ? `${label} (sin IVA adicional publicado)` : label;
+    return lacksIVA(fee) ? `${label} (${NO_IVA_PHRASE})` : label;
 }
 
 // Rate for a table cell under "Comisión + IVA": a short asterisk, explained
@@ -32,8 +31,19 @@ function rateHtml(fee, withIVA = true) {
 function rateCell(fee) {
     const label = esc(fees.rateLabel(fee, false));
     return lacksIVA(fee)
-        ? `${label}<span aria-hidden="true">*</span><span class="sr-only"> (sin IVA adicional publicado)</span>`
+        ? `${label}<span aria-hidden="true">*</span><span class="sr-only"> (${NO_IVA_PHRASE})</span>`
         : label;
+}
+
+// Conditions under a provider's table. Rates flagged as published ceilings
+// say so first, from the flag, so the sentence cannot outlive it.
+function providerNotes(entity) {
+    const notes = [
+        ...(entity.ratesAreMaximum ? ['Son los aranceles máximos que publica la fuente. Tu contrato puede tener una tasa menor.'] : []),
+        ...(entity.notes || [])
+    ];
+    return notes.length ? `
+                <ul class="provider-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
 }
 
 function build(entities, html) {
@@ -82,11 +92,11 @@ function build(entities, html) {
                 </header>
                 <table class="fee-table">
                     <caption class="sr-only">Comisiones de ${esc(entity.name)}</caption>
-                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">Comisión + IVA</th></tr></thead>
+                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">${entity.ratesAreMaximum ? 'Arancel máximo + IVA' : 'Comisión + IVA'}</th></tr></thead>
                     <tbody>${rows}
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
-                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}
+                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${providerNotes(entity)}
                 <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>
             </article>`;
     }).join('');
@@ -118,7 +128,7 @@ function build(entities, html) {
 
     const creditRank = fees.options(entities, 'credito').map((o) => {
         const r = fees.calculate(o, fees.DEFAULT_AMOUNT, true);
-        return `${o.name}, ${fees.rateText(o)} + IVA ${/momento|inmediato/i.test(o.term) ? o.term.toLowerCase() : 'a ' + o.term}: ${fees.money(r.feeMax)}`;
+        return `${o.name}, ${fees.optionRateText(o)} ${/momento|inmediato/i.test(o.term) ? o.term.toLowerCase() : 'a ' + o.term}: ${fees.money(r.feeMax)}`;
     });
 
     const faq = [
@@ -157,7 +167,7 @@ function build(entities, html) {
         {
             q: '¿Qué conviene más, cobrar con QR o con Point?',
             a: `Depende de cómo pague tu cliente. En Mercado Pago, el QR va de ${rateHtml(mpQR)} y el Point cobra ${rateHtml(mpDebit)} en débito.` +
-                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${esc(fees.rateLabel(baproDNI))} con Clave DNI${lacksIVA(baproDNI) ? ' (la fuente no publica IVA adicional)' : ''}.` +
+                ` Banco Provincia cobra ${rateHtml(baproQR)} por QR con saldo en cuenta y ${esc(fees.rateLabel(baproDNI))} con Clave DNI${lacksIVA(baproDNI) ? ' (la fuente no publica IVA adicional)' : ''}, que ${fees.CLAVE_DNI_NOT_QR}` +
                 ' El QR no necesita lector, pero tu cliente tiene que escanear el código.'
         }
     ].filter(Boolean);
