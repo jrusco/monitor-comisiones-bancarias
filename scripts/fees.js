@@ -79,6 +79,9 @@
                 const rowIsMaximum = /máximo/i.test(rowNote);
                 rows.push({
                     entityId: entity.id,
+                    // Set by verificationDate.markStale when the provider's
+                    // rates are past the 14-day check: "Sin verificar desde el …".
+                    unverified: entity.unverified || '',
                     name: entity.name,
                     logoUrl: entity.logoUrl || '',
                     color: entity.color,
@@ -182,31 +185,41 @@
     }
 
     const GROUPED = /^\d{1,3}(\.\d{3})+$/;
+    // Thousands dots still being typed: the last group has 0 to 2 digits.
+    // "1.", "1.0", "1.000.00". es-AR: a dot here is never a decimal point.
+    const GROUPING_IN_PROGRESS = /^\d{1,3}(\.\d{3})*\.\d{0,2}$/;
+    // A lone dot that can only be a decimal point from another locale:
+    // "1234.5" (no valid grouping before it) or ".5".
+    const LONE_DECIMAL_DOT = /^\d*\.\d{0,2}$/;
 
-    // True when every dot is a thousands dot or the one decimal dot.
-    // compact has no spaces or "$". Accepts "1.234", "1.234,5", "1500,75",
-    // "99.5" and "99." (a decimal dot still being typed); rejects "1.2.3",
-    // "1..5" and "12.3456".
+    // True when every dot is a thousands dot (complete or still being
+    // typed) or the one decimal dot. compact has no spaces or "$". Accepts
+    // "1.234", "1.234,5", "1500,75", "1.000.0" and "1234.5"; rejects
+    // "1.2.3", "1..5" and "12.3456".
     function hasValidDots(compact) {
         const [intPart, decimals] = compact.split(',');
         if (decimals !== undefined) {
             return /^\d*$/.test(decimals) && (/^\d*$/.test(intPart) || GROUPED.test(intPart));
         }
-        return /^\d*$/.test(compact) || GROUPED.test(compact) || /^\d*\.\d{0,2}$/.test(compact);
+        return /^\d*$/.test(compact) || GROUPED.test(compact) ||
+            GROUPING_IN_PROGRESS.test(compact) || LONE_DECIMAL_DOT.test(compact);
     }
 
-    // Reads the amount field. Returns { amount, error }: amount is 0 when the
-    // field is empty, zero or has an error; error is null, 'invalid' or 'max'.
-    // "123.456" or "10000,50" -> number. With no comma, a single dot
-    // followed by 1 or 2 digits is a decimal point ("99.5", "1234.56"),
-    // as typed on a phone set to another locale.
+    // Reads the amount field (es-AR). Returns { amount, error }: amount is 0
+    // when the field is empty, zero or has an error; error is null,
+    // 'invalid', 'zero' or 'max'. A dot is a thousands separator and only a
+    // comma is decimal: "1.000.000" -> 1000000, "1.500,50" -> 1500.5. Dots
+    // still being typed count as thousands too, so the amount grows digit by
+    // digit ("1.000.0" -> 10000) instead of jumping to centavos. Only a dot
+    // that cannot be a thousands dot ("1234.5", ".5") is read as decimal.
+    // Pasted text is turned into es-AR first (formatAmountInput).
     function validateAmount(text) {
         const raw = String(text);
         let clean = raw.replace(/[\s$]/g, '');
         if (!isAmountText(raw) || !hasValidDots(clean)) {
             return { amount: 0, error: 'invalid' };
         }
-        if (!clean.includes(',') && /^\d*\.\d{1,2}$/.test(clean)) {
+        if (!clean.includes(',') && !GROUPING_IN_PROGRESS.test(clean) && /^\d*\.\d{1,2}$/.test(clean)) {
             clean = clean.replace('.', ',');
         }
         clean = clean.replace(/\./g, '').replace(',', '.');
@@ -219,25 +232,35 @@
     }
 
     // Live formatting for the amount field: groups thousands while typing.
-    // raw is the field value, caret the cursor index in it. prevGrouped is
-    // true when the value before this edit had only thousands dots ("1.234").
-    // typedDot is true when this edit typed a "." key.
+    // raw is the field value, caret the cursor index in it. flags comes from
+    // amountEditFlags: prevGrouped is true when the value before this edit
+    // had only thousands dots ("1.234"), typedDot when this edit typed a
+    // "." key, pasted when it pasted or dropped text.
+    // A typed dot is always a thousands dot (es-AR), so "1.000." stays as
+    // typed until the next group is complete. Pasted text with one decimal
+    // dot ("99.5", "1234.56") gets the decimal comma instead.
     // Returns { value, caret }, or null to leave the field as typed: an
-    // invalid value stays visible next to its error, and a lone "99.5" may be
-    // a decimal dot until the user adds more digits or leaves the field.
-    function formatAmountInput(raw, caret, prevGrouped, typedDot) {
+    // invalid value stays visible next to its error, and a group still being
+    // typed ("1.000.0") keeps its dot until it has three digits.
+    function formatAmountInput(raw, caret, flags = {}) {
+        const { prevGrouped = false, typedDot = false, pasted = false } = flags;
         if (!isAmountText(raw)) return null;
         let text = raw;
-        let at = caret;
-        // After grouped digits ("1.234"), a typed dot can only mean decimals.
-        if (typedDot && prevGrouped && at === text.length && !text.includes(',') && text[at - 1] === '.') {
-            text = text.slice(0, at - 1) + ',' + text.slice(at);
+        const at = caret;
+        const pastedCompact = text.replace(/[\s$]/g, '');
+        if (pasted && /^\d*\.\d{1,2}$/.test(pastedCompact)) {
+            const dot = text.lastIndexOf('.');
+            text = text.slice(0, dot) + ',' + text.slice(dot + 1);
         }
         const compact = text.replace(/[\s$]/g, '');
         if (!compact.includes(',') && compact.includes('.')) {
             const groups = compact.split('.');
             const grouped = groups.slice(1).every((g) => g.length === 3);
-            if (!grouped && !prevGrouped) return null;
+            if (!grouped) {
+                // "1.000." just typed: keep the dot, the next group is coming.
+                if (typedDot && GROUPING_IN_PROGRESS.test(compact)) return null;
+                if (!prevGrouped) return null;
+            }
         }
         // Count digits and the comma before the caret, then rebuild.
         const kept = (s) => s.replace(/[^\d,]/g, '');
@@ -270,7 +293,8 @@
         const pasted = /^insertFrom|^insertReplacement/.test(inputType || '');
         return {
             prevGrouped: !pasted && hasOnlyGroupingDots(lastValue),
-            typedDot: inputType === 'insertText' && data === '.'
+            typedDot: inputType === 'insertText' && data === '.',
+            pasted
         };
     }
 
@@ -283,14 +307,17 @@
     }
 
     // "Menor costo" goes to the cheapest exact rate, never to a published
-    // ceiling: a ceiling only says the fee is at most that much. Ties share
+    // ceiling (it only says the fee is at most that much) and never to a
+    // provider whose rates are past the verification check: the next fresh
+    // row gets it, and with every row unverified nothing does. Ties share
     // the tag: two providers at exactly 0,8 % are both the cheapest.
     function isBest(option, top) {
-        return Boolean(top) && !option.isMaximum && option.min === top.min && option.max === top.max;
+        return Boolean(top) && !option.isMaximum && !option.unverified &&
+            option.min === top.min && option.max === top.max;
     }
 
     function bestExact(rows) {
-        return rows.find((o) => !o.isMaximum);
+        return rows.find((o) => !o.isMaximum && !o.unverified);
     }
 
     function keepText(r, cents = false) {
@@ -344,12 +371,15 @@
             const logo = option.logoUrl
                 ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
                 : `<span class="result-logo ${escapeHtml(option.color)}" aria-hidden="true"></span>`;
-            return `<li class="result-row${best ? ' is-best' : ''}">
+            const unverified = option.unverified
+                ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
+                : '';
+            return `<li class="result-row${best ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
                 ${logo}
                 <div class="result-who">
                     ${best ? '<span class="result-tag">Menor costo</span>' : ''}
                     <p class="result-name">${escapeHtml(option.name)}${product}</p>
-                    <p class="result-meta">${rateNbsp} · ${term}${note}</p>
+                    <p class="result-meta">${rateNbsp} · ${term}${note}</p>${unverified}
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">${capitalize(keepLabel(option.isMaximum))} </span>${keep}</p>
@@ -367,10 +397,13 @@
     // One sentence for the screen-reader status: the cheapest exact rate and
     // what the seller keeps. Ties share the rate, so they share the amount.
     // With only ceilings in a tab, it names the lowest one, "como mínimo".
+    // With only unverified rows it says nothing.
     function winnerText(entities, type, amount, includeIVA) {
         const rows = ranking(entities, type);
         if (!amount || !rows.length) return '';
-        const top = bestExact(rows) || rows[0];
+        // Unverified rates are never named the cheapest (see isBest).
+        const top = bestExact(rows) || rows.find((o) => !o.unverified);
+        if (!top) return '';
         const tied = top.isMaximum ? [top] : rows.filter((o) => isBest(o, top));
         const names = tied
             .map((o) => o.name)

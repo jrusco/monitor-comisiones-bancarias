@@ -12,7 +12,7 @@
     const TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
     function formatDate(isoString) {
-        if (!isoString) return null;
+        if (!isoString || Number.isNaN(new Date(isoString).getTime())) return null;
         return new Date(isoString).toLocaleDateString('es-AR', {
             day: 'numeric', month: 'short', year: 'numeric', timeZone: TIME_ZONE
         });
@@ -47,6 +47,31 @@
         return `No pudimos verificar estas tasas desde el ${when}. Confirmalas en la fuente oficial.`;
     }
 
+    // The marker on a calculator row whose rates are past the check.
+    function unverifiedLabel(isoString) {
+        const when = formatDate(isoString);
+        return when ? `Sin verificar desde el ${when}` : 'Sin verificar';
+    }
+
+    // Copies of entities, with unverified set on each one past the 14-day
+    // check. fees.js reads it: the row shows the marker and cannot be
+    // "Menor costo". The browser passes the visit's time; the prerender
+    // passes buildTime(entities) so index.html depends only on data.json.
+    function markStale(entities, now = Date.now()) {
+        return entities.map((entity) => (isStale(entity.lastUpdated, now)
+            ? { ...entity, unverified: unverifiedLabel(entity.lastUpdated) }
+            : entity));
+    }
+
+    // The newest verification in the data: when the weekly job last checked
+    // a source. A provider 14 days behind it failed its checks since then.
+    function buildTime(entities) {
+        const times = entities
+            .map((entity) => new Date(entity.lastUpdated).getTime())
+            .filter((time) => !Number.isNaN(time));
+        return times.length ? Math.max(...times) : 0;
+    }
+
     function verificationSummary(entities, now = Date.now()) {
         const dated = entities.filter((entity) => entity.lastUpdated && !Number.isNaN(new Date(entity.lastUpdated).getTime()));
         if (!dated.length) {
@@ -61,5 +86,5 @@
         return { text, datetime: oldestISO, fresh };
     }
 
-    return { STALE_AFTER_MS, TIME_ZONE, formatDate, formatMonth, isStale, staleWarning, verificationSummary };
+    return { STALE_AFTER_MS, TIME_ZONE, formatDate, formatMonth, isStale, staleWarning, unverifiedLabel, markStale, buildTime, verificationSummary };
 });
