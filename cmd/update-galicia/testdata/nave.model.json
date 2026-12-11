@@ -1,0 +1,90 @@
+{
+ "title": "Nave | Banco Galicia",
+ "_note": "Trimmed from https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave.model.json on 2026-12-11: only the fee table components, nested as on the live page.",
+ ":items": {
+  "root": {
+   ":items": {
+    "flexcontainer_842362": {
+     ":type": "galicia/components/structure/flexcontainer",
+     ":items": {
+      "comparativetable_cop_67247831": {
+       ":type": "galicia/components/comparativetable",
+       "comparativeTable": {
+        "description": "<h5><span style=\"color: rgb(101,43,223);\">Medio de pago</span></h5>\r\n",
+        "features": {
+         "itemFeature": [
+          {
+           "feature": "<p><b>Dinero en cuenta</b></p>\r\n"
+          },
+          {
+           "feature": "<p><b>Tarjeta de débito</b></p>\r\n"
+          },
+          {
+           "feature": "<p><b>Tarjeta de crédito / prepaga</b></p>\r\n<p>&nbsp;</p>\r\n<p>&nbsp;</p>\r\n<p>&nbsp;</p>\r\n<p>&nbsp;</p>\r\n"
+          },
+          {
+           "feature": "<p><b>Tarjeta de crédito / prepaga internacional</b></p>\r\n"
+          },
+          {
+           "feature": "<p><b>Tarjeta de débito internacional</b></p>\r\n"
+          }
+         ]
+        }
+       }
+      },
+      "comparativetable_cop_87358840": {
+       ":type": "galicia/components/comparativetable",
+       "comparativeTable": {
+        "description": "<h5><span style=\"color: rgb(101,43,223);\">Acreditación inmediata</span></h5>\r\n",
+        "features": {
+         "itemFeature": [
+          {
+           "feature": "<p><span class=\"body-l\"><b>0,8% + IVA </b><sup>(1)</sup></span></p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>1,6% + IVA&nbsp;</b></span></p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>5,8% + IVA</b></span><b><span class=\"body-l\">&nbsp;</span></b><br>\r\n<br>\r\n<br>\r\n&nbsp;</p>\r\n<p>&nbsp;</p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>7,5% + IVA</b></span></p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>4,5% + IVA</b></span></p>\r\n"
+          }
+         ]
+        }
+       }
+      },
+      "comparativetable_cop": {
+       ":type": "galicia/components/comparativetable",
+       "comparativeTable": {
+        "description": "<h5><span style=\"color: rgb(101,43,223);\">En otros plazos</span></h5>\r\n",
+        "features": {
+         "itemFeature": [
+          {
+           "feature": "<p><b>-</b></p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>Hasta 0,8% + IVA </b></span>(1 día)</p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>Hasta 1,8% + IVA</b></span></p>\r\n<p>- Hasta <b>18 días hábiles </b>en 1 pago.<br>\r\n - Hasta <b>7 días hábiles</b> en 3 y 6 cuotas.<br>\r\n<b>- 2 días hábiles</b> en 7 o más cuotas.<sup>(2)</sup></p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>3,8% + IVA</b></span></p>\r\n"
+          },
+          {
+           "feature": "<p><span class=\"body-l\"><b>3,8% + IVA</b></span></p>\r\n"
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

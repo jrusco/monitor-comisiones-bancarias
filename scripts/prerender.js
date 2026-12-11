@@ -113,6 +113,20 @@ function build(entities, html) {
     const bnaQR = need('bna', 'QR con transferencias', (c) => /Transferencias/.test(c));
     const baproQR = need('bapro', 'QR', (c) => /QR/.test(c));
     const baproDNI = need('bapro', 'Clave DNI', (c) => /DNI/.test(c));
+    const isNow = (t) => /inmediat|momento/i.test(t);
+    const getnetDebit = need('getnet', 'débito a plazo', (c, t) => c === 'Débito' && !isNow(t));
+    const getnetDebitNow = need('getnet', 'débito inmediato', (c, t) => c === 'Débito' && isNow(t));
+    const getnetCredit = need('getnet', 'crédito a plazo', (c, t) => c === 'Crédito' && !isNow(t));
+    const getnetCreditNow = need('getnet', 'crédito inmediato', (c, t) => c === 'Crédito' && isNow(t));
+    const getnetQR = need('getnet', 'QR dinero en cuenta', (c) => /^QR/.test(c));
+    const nxDebit = need('naranjax', 'débito', (c) => /Débito/.test(c));
+    const nxCredit = need('naranjax', 'crédito', (c) => /Crédito/.test(c));
+    const nxQR = need('naranjax', 'QR dinero en cuenta', (c) => /^QR/.test(c));
+    const galDebitNow = need('galicia', 'débito inmediato', (c, t) => /Débito/.test(c) && isNow(t));
+    const galDebit = need('galicia', 'débito a plazo', (c, t) => /Débito/.test(c) && !isNow(t));
+    const galCreditNow = need('galicia', 'crédito inmediato', (c, t) => /Crédito/.test(c) && isNow(t));
+    const galCredit = need('galicia', 'crédito a plazo', (c, t) => /Crédito/.test(c) && !isNow(t));
+    const galQR = need('galicia', 'QR dinero en cuenta', (c) => /^QR/.test(c));
 
     function cheaper(a, b, nameA, nameB) {
         const ra = fees.parseRates(a.rate)[0];
@@ -121,6 +135,11 @@ function build(entities, html) {
         return ra < rb ? `${nameA} es más barato` : `${nameB} es más barato`;
     }
 
+    const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+    // A published ceiling (Getnet's "hasta") must not read as the exact fee.
+    const capHtml = (entityId, fee) => `${byId[entityId] && byId[entityId].ratesAreMaximum ? 'hasta ' : ''}${rateHtml(fee)}`;
+    // "1 día hábil" -> "a 1 día hábil"; "Inmediata" -> "inmediata"; "Hasta 18 días" -> "hasta 18 días".
+    const whenText = (term) => (/inmediat|momento|^hasta/i.test(term) ? esc(lcFirst(term)) : `a ${esc(term)}`);
     const lower = (s) => esc(s.toLowerCase());
     const debitSettlement = ualaDebit.term.toLowerCase() === mpDebit.term.toLowerCase()
         ? `, ambos con acreditación ${lower(mpDebit.term)}`
@@ -128,7 +147,7 @@ function build(entities, html) {
 
     const creditRank = fees.options(entities, 'credito').map((o) => ({
         name: o.name,
-        term: /momento|inmediato/i.test(o.term) ? o.term.toLowerCase() : `a ${o.term}`,
+        term: /momento|inmediat|^hasta/i.test(o.term) ? lcFirst(o.term) : `a ${o.term}`,
         rate: fees.optionRateText(o),
         fee: esc(fees.money(fees.calculate(o, fees.DEFAULT_AMOUNT, true).feeMax))
     }));
@@ -198,6 +217,110 @@ function build(entities, html) {
             },
             note: 'Banco Nación no publica un arancel propio: ofrece terminales Payway. Tu contrato puede tener otras condiciones.',
             source: sourceLink(byId.bna, 'Tarifas públicas de Payway')
+        },
+        {
+            // Tasa (adquirente, aranceles máximos)
+            q: '¿Cuánto cobra Getnet por cobrar con débito y crédito?',
+            lead: `Getnet cobra hasta <strong>${rateHtml(getnetDebit)}</strong> en débito y hasta <strong>${rateHtml(getnetCredit)}</strong> en crédito, si esperás ${esc(getnetDebit.term)} y ${esc(getnetCredit.term)}.`,
+            table: {
+                head: ['Medio', 'Arancel máximo', 'Acreditación'],
+                rows: [
+                    ['Débito', rateHtml(getnetDebit), esc(getnetDebit.term)],
+                    ['Débito', rateHtml(getnetDebitNow), esc(getnetDebitNow.term)],
+                    ['Crédito en 1 pago', rateHtml(getnetCredit), esc(getnetCredit.term)],
+                    ['Crédito en 1 pago', rateHtml(getnetCreditNow), esc(getnetCreditNow.term)],
+                    ['QR con dinero en cuenta', rateHtml(getnetQR), esc(getnetQR.term)]
+                ]
+            },
+            note: 'Son los aranceles máximos que publica Getnet: tu contrato puede tener una tasa menor. Getnet no publica una tasa aparte para link de pago.',
+            source: sourceLink(byId.getnet, 'Aranceles públicos de Getnet')
+        },
+        {
+            // Comparación
+            q: '¿Qué conviene más: Getnet o Mercado Pago?',
+            lead: `Si podés esperar la acreditación, <strong>${cheaper(getnetCredit, mpCredit10, 'Getnet', 'Mercado Pago')}</strong> en crédito: hasta ${rateHtml(getnetCredit)} a ${esc(getnetCredit.term)} contra ${rateHtml(mpCredit10)} a ${esc(mpCredit10.term)}.`,
+            table: {
+                head: ['', 'Getnet', 'Mercado Pago'],
+                rows: [
+                    ['Débito, en el momento', capHtml('getnet', getnetDebitNow), rateHtml(mpDebit)],
+                    ['Débito, a plazo', `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`, '—'],
+                    ['Crédito, en el momento', capHtml('getnet', getnetCreditNow), rateHtml(mpCreditNow)],
+                    ['Crédito, a plazo', `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`, `${rateHtml(mpCredit10)}, ${whenText(mpCredit10.term)}`]
+                ]
+            },
+            points: [
+                `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago')}. Getnet acredita en el momento solo en cuentas Santander.`,
+                'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
+            ],
+            note: 'Las tasas de Getnet son máximos publicados; las de Mercado Pago son de la provincia de Buenos Aires. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+        },
+        {
+            // Tasa
+            q: '¿Cuánto cobra Naranja X por cobrar con débito y crédito?',
+            lead: `Naranja X cobra <strong>${rateHtml(nxDebit)}</strong> en débito y <strong>${rateHtml(nxCredit)}</strong> en crédito, con acreditación ${lower(nxDebit.term)}.`,
+            table: {
+                head: ['Medio', 'Comisión', 'Acreditación'],
+                rows: [
+                    ['Débito con Tap o QR', rateHtml(nxDebit), esc(nxDebit.term)],
+                    ['Crédito con Tap o QR', rateHtml(nxCredit), esc(nxCredit.term)],
+                    ['QR con dinero en cuenta', rateHtml(nxQR), esc(nxQR.term)]
+                ]
+            },
+            note: 'Son las tasas para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta.',
+            source: sourceLink(byId.naranjax, 'Comisiones de Naranja X')
+        },
+        {
+            // Comparación
+            q: '¿Naranja X o Ualá: cuál cobra menos?',
+            lead: `En débito, <strong>${cheaper(nxDebit, ualaDebit, 'Naranja X', 'Ualá')}</strong>: ${rateHtml(nxDebit)} contra ${rateHtml(ualaDebit)}.`,
+            table: {
+                head: ['', 'Naranja X', 'Ualá'],
+                rows: [
+                    ['Débito', `${rateHtml(nxDebit)}, ${whenText(nxDebit.term)}`, `${rateHtml(ualaDebit)}, ${whenText(ualaDebit.term)}`],
+                    ['Crédito', `${rateHtml(nxCredit)}, ${whenText(nxCredit.term)}`, `${rateHtml(ualaCredit)}, ${whenText(ualaCredit.term)}`],
+                    ['QR con dinero en cuenta', rateHtml(nxQR), '—']
+                ]
+            },
+            points: [
+                `En crédito, ${cheaper(nxCredit, ualaCredit, 'Naranja X', 'Ualá')}.`,
+                'Naranja X cobra con el celular (Tap) o QR; Ualá Bis usa un lector que se conecta al celular.'
+            ],
+            note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+        },
+        {
+            // Tasa
+            q: '¿Cuánto cobra Banco Galicia por cobrar con débito y crédito?',
+            lead: `Con Nave, Galicia cobra <strong>${rateHtml(galDebitNow)}</strong> en débito y <strong>${rateHtml(galCreditNow)}</strong> en crédito con acreditación ${lower(galDebitNow.term)}.`,
+            table: {
+                head: ['Medio', 'Comisión', 'Acreditación'],
+                rows: [
+                    ['Débito', rateHtml(galDebitNow), esc(galDebitNow.term)],
+                    ['Débito', rateHtml(galDebit), esc(galDebit.term)],
+                    ['Crédito en 1 pago', rateHtml(galCreditNow), esc(galCreditNow.term)],
+                    ['Crédito en 1 pago', rateHtml(galCredit), esc(galCredit.term)],
+                    ['QR con dinero en cuenta', rateHtml(galQR), esc(galQR.term)]
+                ]
+            },
+            note: 'Nave es la plataforma de cobros de Galicia: las tasas valen para Nave Point, QR y link de pago. Necesitás una cuenta en Banco Galicia.',
+            source: sourceLink(byId.galicia, 'Comisiones de Nave en Banco Galicia')
+        },
+        {
+            // Comparación
+            q: '¿Banco Galicia o Mercado Pago: cuál conviene?',
+            lead: `Con acreditación en el momento, <strong>${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago')}</strong> en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}.`,
+            table: {
+                head: ['', 'Galicia (Nave)', 'Mercado Pago'],
+                rows: [
+                    ['Débito, en el momento', rateHtml(galDebitNow), rateHtml(mpDebit)],
+                    ['Crédito, en el momento', rateHtml(galCreditNow), rateHtml(mpCreditNow)],
+                    ['Crédito, a plazo', `${rateHtml(galCredit)}, ${whenText(galCredit.term)}`, `${rateHtml(mpCredit10)}, ${whenText(mpCredit10.term)}`]
+                ]
+            },
+            points: [
+                `En crédito en el momento, ${cheaper(galCreditNow, mpCreditNow, 'Galicia', 'Mercado Pago')}.`,
+                'Elegí Galicia si ya tenés cuenta ahí: Nave la necesita. Mercado Pago no pide cuenta bancaria.'
+            ],
+            note: 'Las tasas de Mercado Pago son de la provincia de Buenos Aires. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
         },
         {
             // Definición
@@ -312,7 +435,7 @@ function build(entities, html) {
                 '@type': 'Dataset',
                 '@id': `${SITE}#datos`,
                 name: 'Comisiones por cobro con tarjeta en Argentina',
-                description: 'Comisiones públicas de Mercado Pago, Ualá, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
+                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
                 url: SITE,
                 inLanguage: 'es-AR',
                 isAccessibleForFree: true,
@@ -370,7 +493,7 @@ function build(entities, html) {
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);
 
-    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>Comisiones por cobrar con tarjeta (${esc(monthLabel)}): Mercado Pago, Ualá, Payway</title>`);
+    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>Comisiones por cobrar con tarjeta (${esc(monthLabel)}): Mercado Pago, Ualá, Getnet y más</title>`);
     html = html.replace(
         /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
         () => `<script type="application/ld+json">\n${scriptJson(jsonLd, 2)}\n    </script>`

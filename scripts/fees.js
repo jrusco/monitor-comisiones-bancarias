@@ -73,15 +73,19 @@
                 if (paymentType(fee.concept) !== type) continue;
                 const rates = parseRates(fee.rate);
                 if (rates.length === 0) continue;
+                // A single row can be a published ceiling ("(máximo publicado)")
+                // in a provider whose other rates are exact (Galicia's Nave).
+                const rowNote = rateNote(fee.rate);
+                const rowIsMaximum = /máximo/i.test(rowNote);
                 rows.push({
                     entityId: entity.id,
                     name: entity.name,
                     logoUrl: entity.logoUrl || '',
                     color: entity.color,
-                    isMaximum: Boolean(entity.ratesAreMaximum),
+                    isMaximum: Boolean(entity.ratesAreMaximum) || rowIsMaximum,
                     product: productLabel(fee.concept),
                     term: fee.term,
-                    note: rateNote(fee.rate),
+                    note: rowIsMaximum ? '' : rowNote,
                     min: Math.min(...rates),
                     max: Math.max(...rates)
                 });

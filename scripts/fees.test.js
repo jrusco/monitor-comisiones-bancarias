@@ -202,3 +202,11 @@ test('the status sentence names only the cheapest option (issue 70)', () => {
     assert.match(fees.winnerText(capped, 'debito', 10000, true), /te quedan como mínimo \$9\.806 a \$9\.831\.$/);
     assert.equal(fees.winnerText(entities, 'debito', 0, true), '');
 });
+
+test('a row marked "(máximo publicado)" ranks as a ceiling without repeating the note', () => {
+    const entities = [{ id: 'g', name: 'G', color: 'x', fees: [{ concept: 'Débito', term: '1 día', rate: '0.8% + IVA (máximo publicado)' }] }];
+    const [o] = fees.options(entities, 'debito');
+    assert.equal(o.isMaximum, true);
+    assert.equal(o.note, '');
+    assert.match(fees.resultsHtml(entities, 'debito', 10000, true), /Arancel máximo 0,8\s%/);
+});
