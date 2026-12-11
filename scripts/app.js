@@ -25,6 +25,9 @@
     let trackTimer = null;
     let announceTimer = null;
     let lastAmountValue = amountInput.value;
+    // The last amount that stayed in the field for a moment. A dimmed list
+    // shows this one, not a keystroke on the way to an error ("1.000.000.00").
+    let settledAmount = DEFAULT_AMOUNT;
 
     function state() {
         const { amount, error } = validateAmount(amountInput.value);
@@ -46,6 +49,7 @@
         // collapsing the list, so one Backspace does not move the page.
         const waiting = Boolean(s.error || !s.amount);
         if (waiting && list.querySelector('.result-row')) {
+            list.innerHTML = resultsHtml(entities, s.type, settledAmount, s.iva, null);
             list.dataset.stale = '';
             list.setAttribute('aria-hidden', 'true');
             title.textContent = s.error
@@ -116,6 +120,7 @@
     function announce(s) {
         clearTimeout(announceTimer);
         announceTimer = setTimeout(() => {
+            if (!s.error && s.amount) settledAmount = s.amount;
             status.textContent = s.error
                 ? AMOUNT_ERRORS[s.error]
                 : winnerText(entities, s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
@@ -142,6 +147,7 @@
     function formatAmountField() {
         const { amount, error } = validateAmount(amountInput.value);
         if (error) return;
+        if (amount) settledAmount = amount;
         amountInput.value = amount ? amountFmt.format(amount) : '';
         lastAmountValue = amountInput.value;
     }

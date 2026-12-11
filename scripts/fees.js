@@ -121,12 +121,23 @@
     const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const pctFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
-    // Whole pesos, except under $100 with centavos: a $0,10 fee must not
-    // round to "$0", which reads as free.
-    function money(value) {
-        const cents = Math.round(value * 100) / 100;
-        if (Math.abs(cents) < 100 && !Number.isInteger(cents)) return '$' + centsFmt.format(cents);
+    // Whole pesos, or centavos when cents is true (see usesCents). A fee
+    // under $1 always keeps its centavos: "$0" would read as free.
+    function money(value, cents = false) {
+        const rounded = Math.round(value * 100) / 100;
+        if (cents || (rounded !== 0 && Math.abs(rounded) < 1)) return '$' + centsFmt.format(rounded);
         return '$' + moneyFmt.format(Math.round(value));
+    }
+
+    // One rule for every amount in a calculation: centavos when the sale has
+    // them ("1500,50") or is under $1.000, where whole pesos hide the fee.
+    function usesCents(amount) {
+        return amount < 1000 || !Number.isInteger(Math.round(amount * 100) / 100);
+    }
+
+    // Keeps a short phrase on one line: "1 día", "% + IVA", "o QR".
+    function nbsp(text) {
+        return String(text).replace(/ /g, '\u00a0');
     }
 
     function pct(value) {
@@ -135,8 +146,10 @@
 
     // Rate of a ranked option with IVA, for any text that states it.
     // Published ceilings (Payway) must not read as the exact fee.
-    function optionRateText(option) {
-        return `${option.isMaximum ? 'arancel máximo ' : ''}${rateText(option)} + IVA`;
+    // includeIVA false (the visitor turned IVA off) says "sin IVA", so a row
+    // never claims IVA the amounts beside it leave out.
+    function optionRateText(option, includeIVA = true) {
+        return `${option.isMaximum ? 'arancel máximo ' : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
     }
 
     function capitalize(text) {
@@ -155,6 +168,7 @@
 
     const AMOUNT_ERRORS = {
         invalid: 'Escribí solo números, por ejemplo 10.000 o 1500,75.',
+        zero: 'El monto tiene que ser mayor a $0.',
         max: `El monto máximo es ${money(MAX_AMOUNT)}.`
     };
 
@@ -197,7 +211,9 @@
         }
         clean = clean.replace(/\./g, '').replace(',', '.');
         const value = parseFloat(clean);
-        if (!Number.isFinite(value) || value <= 0) return { amount: 0, error: null };
+        if (!Number.isFinite(value)) return { amount: 0, error: null };
+        // "0" or "0,00" typed on purpose is an error; an empty field is not.
+        if (value <= 0) return { amount: 0, error: /\d/.test(clean) ? 'zero' : null };
         if (value > MAX_AMOUNT) return { amount: 0, error: 'max' };
         return { amount: value, error: null };
     }
@@ -277,14 +293,15 @@
         return rows.find((o) => !o.isMaximum);
     }
 
-    function keepText(r) {
-        return r.isRange ? `${money(r.keepMin)} a ${money(r.keepMax)}` : money(r.keepMax);
+    function keepText(r, cents = false) {
+        return r.isRange ? `${money(r.keepMin, cents)} a ${money(r.keepMax, cents)}` : money(r.keepMax, cents);
     }
 
     // A range as two spans, so on a phone it can break between the ends
     // instead of squeezing the provider name.
+    // prefix ("−" for fees) goes on both ends: "−$169 a −$194".
     function rangeHtml(from, to, prefix = '') {
-        return `<span class="range-part">${prefix}${from}</span> <span class="range-part">a ${to}</span>`;
+        return `<span class="range-part">${prefix}${from}</span> <span class="range-part">a ${prefix}${to}</span>`;
     }
 
     // Heading over the results: the amount and payment type the list is for,
@@ -292,7 +309,7 @@
     function resultsTitle(type, amount, includeIVA) {
         if (!amount) return 'Te quedan, de mayor a menor';
         const label = { debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type;
-        return `Te quedan de ${money(amount)} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
+        return `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
     }
 
     // Published ceilings leave the seller at least this much, not exactly.
@@ -311,13 +328,19 @@
             return '<li class="result-empty">Ingresá el monto de la venta para ver cuánto te queda.</li>';
         }
         const top = bestExact(rows);
+        const cents = usesCents(amount);
         return rows.map((option) => {
             const r = calculate(option, amount, includeIVA);
             const best = isBest(option, top);
-            const keep = r.isRange ? rangeHtml(money(r.keepMin), money(r.keepMax)) : money(r.keepMax);
-            const fee = r.isRange ? rangeHtml(money(r.feeMin), money(r.feeMax), '−') : `−${money(r.feeMin)}`;
-            const product = option.product ? ` <span class="result-product">${escapeHtml(option.product)}</span>` : '';
-            const note = option.note ? ` · ${escapeHtml(option.note)}` : '';
+            const keep = r.isRange ? rangeHtml(money(r.keepMin, cents), money(r.keepMax, cents)) : money(r.keepMax, cents);
+            const fee = r.isRange ? rangeHtml(money(r.feeMin, cents), money(r.feeMax, cents), '−') : `−${money(r.feeMin, cents)}`;
+            // A short last word ("QR") stays with the one before it.
+            const productText = option.product ? escapeHtml(option.product).replace(/ (\S{1,3})$/, '\u00a0$1') : '';
+            const product = productText ? ` <span class="result-product">${productText}</span>` : '';
+            // Rate, term and note each break only between, not inside, when short.
+            const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
+            const term = option.term.length <= 16 ? nbsp(escapeHtml(option.term)) : escapeHtml(option.term).replace(/^(\S+) (\S+)/, '$1\u00a0$2');
+            const note = option.note ? ` · ${nbsp(escapeHtml(option.note))}` : '';
             const logo = option.logoUrl
                 ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
                 : `<span class="result-logo ${escapeHtml(option.color)}" aria-hidden="true"></span>`;
@@ -326,7 +349,7 @@
                 <div class="result-who">
                     ${best ? '<span class="result-tag">Menor costo</span>' : ''}
                     <p class="result-name">${escapeHtml(option.name)}${product}</p>
-                    <p class="result-meta">${capitalize(optionRateText(option))} · ${escapeHtml(option.term)}${note}</p>
+                    <p class="result-meta">${rateNbsp} · ${term}${note}</p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">${capitalize(keepLabel(option.isMaximum))} </span>${keep}</p>
@@ -352,7 +375,7 @@
         const names = tied
             .map((o) => o.name)
             .filter((name, i, all) => all.indexOf(name) === i);
-        const keep = keepText(calculate(top, amount, includeIVA));
+        const keep = keepText(calculate(top, amount, includeIVA), usesCents(amount));
         const label = keepLabel(tied.some((o) => o.isMaximum));
         return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
     }
@@ -401,6 +424,7 @@
         amountEditFlags,
         winnerText,
         resultsTitle,
+        usesCents,
         MAX_AMOUNT,
         AMOUNT_ERRORS,
         escapeHtml,
