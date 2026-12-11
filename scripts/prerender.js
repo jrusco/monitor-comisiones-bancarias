@@ -519,7 +519,6 @@ function build(entities, html) {
     fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
-    fill('month', esc(monthLabel));
     const entityList = 'Mercado Pago, Ualá, Getnet, Naranja X, Galicia, Payway y Banco Provincia';
     fill('lead', `Compará ${entityList} con sus tasas oficiales de ${esc(monthLabel)}.`);
     // The calculator reads this instead of fetching data.json, so it always
