@@ -91,7 +91,8 @@
                 });
             }
         }
-        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.name.localeCompare(b.name, 'es'));
+        // On a tie, an exact rate ranks above a published ceiling.
+        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es'));
         return rows;
     }
 
@@ -302,6 +303,11 @@
         }).join('');
     }
 
+    // ["A", "B", "C"] -> "A, B y C".
+    function joinNames(names) {
+        return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+    }
+
     // One sentence for the screen-reader status: the cheapest option and what
     // the seller keeps. Ties share the rate, so they share the amount. If any
     // tied option is a published ceiling, the sentence says "como mínimo".
@@ -315,7 +321,7 @@
             .filter((name, i, all) => all.indexOf(name) === i);
         const keep = keepText(calculate(top, amount, includeIVA));
         const label = keepLabel(tied.some((o) => o.isMaximum));
-        return `Menor costo: ${names.join(' y ')}, ${label} ${keep}.`;
+        return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
     }
 
     // Banco Provincia publishes Clave DNI next to its QR, but it is a

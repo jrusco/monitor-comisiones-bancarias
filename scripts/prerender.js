@@ -125,12 +125,20 @@ function build(entities, html) {
     const galCredit = need('galicia', 'crédito a plazo', (c, t) => /Crédito/.test(c) && !isNow(t));
     const galQR = need('galicia', 'QR dinero en cuenta', (c) => /^QR/.test(c));
 
-    function cheaper(a, b, nameA, nameB) {
+    // capA/capB: the rate is a published ceiling ("hasta"). The real fee can
+    // be lower, so a ceiling can prove the other side is not cheaper, but
+    // never that it is more expensive.
+    function cheaper(a, b, nameA, nameB, capA = false, capB = false) {
         const ra = fees.parseRates(a.rate)[0];
         const rb = fees.parseRates(b.rate)[0];
-        if (ra === rb) return `${nameA} y ${nameB} cobran lo mismo`;
-        return ra < rb ? `${nameA} es más barato` : `${nameB} es más barato`;
+        if (ra === rb) {
+            if (capA === capB) return capA ? `${nameA} y ${nameB} publican el mismo máximo` : `${nameA} y ${nameB} cobran lo mismo`;
+            return capA ? `${nameA} cobra como mucho lo mismo que ${nameB}` : `${nameB} cobra como mucho lo mismo que ${nameA}`;
+        }
+        const [low, high, highCap] = ra < rb ? [nameA, nameB, capB] : [nameB, nameA, capA];
+        return highCap ? `${low} cobra menos que el máximo publicado de ${high}` : `${low} es más barato`;
     }
+    const isCap = (entityId, fee) => Boolean(byId[entityId] && byId[entityId].ratesAreMaximum) || /máximo/i.test(fee.rate);
 
     const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
     // A published ceiling (Getnet's "hasta") must not read as the exact fee.
@@ -218,15 +226,15 @@ function build(entities, html) {
         {
             // Tasa (adquirente, aranceles máximos)
             q: '¿Cuánto cobra Getnet por cobrar con débito y crédito?',
-            lead: `Getnet cobra hasta <strong>${rateHtml(getnetDebit)}</strong> en débito y hasta <strong>${rateHtml(getnetCredit)}</strong> en crédito, si esperás ${esc(getnetDebit.term)} y ${esc(getnetCredit.term)}.`,
+            lead: `Getnet cobra hasta <strong>${rateHtml(getnetDebit)}</strong> en débito ${whenText(getnetDebit.term)} y hasta <strong>${rateHtml(getnetCredit)}</strong> en crédito ${whenText(getnetCredit.term)}.`,
             table: {
                 head: ['Medio', 'Arancel máximo', 'Acreditación'],
                 rows: [
-                    ['Débito', rateHtml(getnetDebit), esc(getnetDebit.term)],
-                    ['Débito', rateHtml(getnetDebitNow), esc(getnetDebitNow.term)],
-                    ['Crédito en 1 pago', rateHtml(getnetCredit), esc(getnetCredit.term)],
-                    ['Crédito en 1 pago', rateHtml(getnetCreditNow), esc(getnetCreditNow.term)],
-                    ['QR con dinero en cuenta', rateHtml(getnetQR), esc(getnetQR.term)]
+                    ['Débito', capHtml('getnet', getnetDebit), esc(getnetDebit.term)],
+                    ['Débito', capHtml('getnet', getnetDebitNow), esc(getnetDebitNow.term)],
+                    ['Crédito en 1 pago', capHtml('getnet', getnetCredit), esc(getnetCredit.term)],
+                    ['Crédito en 1 pago', capHtml('getnet', getnetCreditNow), esc(getnetCreditNow.term)],
+                    ['QR con dinero en cuenta', capHtml('getnet', getnetQR), esc(getnetQR.term)]
                 ]
             },
             note: 'Son los aranceles máximos que publica Getnet: tu contrato puede tener una tasa menor. Getnet no publica una tasa aparte para link de pago.',
@@ -235,7 +243,7 @@ function build(entities, html) {
         {
             // Comparación
             q: '¿Qué conviene más: Getnet o Mercado Pago?',
-            lead: `Si podés esperar la acreditación, <strong>${cheaper(getnetCredit, mpCredit10, 'Getnet', 'Mercado Pago')}</strong> en crédito: hasta ${rateHtml(getnetCredit)} a ${esc(getnetCredit.term)} contra ${rateHtml(mpCredit10)} a ${esc(mpCredit10.term)}.`,
+            lead: `Si podés esperar la acreditación, <strong>${cheaper(getnetCredit, mpCredit10, 'Getnet', 'Mercado Pago', true, false)}</strong> en crédito: hasta ${rateHtml(getnetCredit)} a ${esc(getnetCredit.term)} contra ${rateHtml(mpCredit10)} a ${esc(mpCredit10.term)}.`,
             table: {
                 head: ['', 'Getnet', 'Mercado Pago'],
                 rows: [
@@ -246,7 +254,7 @@ function build(entities, html) {
                 ]
             },
             points: [
-                `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago')}. Getnet acredita en el momento solo en cuentas Santander.`,
+                `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago', true, false)}. Getnet acredita en el momento solo en cuentas Santander.`,
                 'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
             ],
             note: 'Las tasas de Getnet son máximos publicados; las de Mercado Pago son de la provincia de Buenos Aires. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
@@ -271,7 +279,7 @@ function build(entities, html) {
         {
             // Comparación
             q: '¿Banco Galicia o Mercado Pago: cuál conviene?',
-            lead: `Con acreditación en el momento, <strong>${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago')}</strong> en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}.`,
+            lead: `Con acreditación en el momento, <strong>${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago', isCap('galicia', galDebitNow), false)}</strong> en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}.`,
             table: {
                 head: ['', 'Galicia (Nave)', 'Mercado Pago'],
                 rows: [
@@ -281,7 +289,7 @@ function build(entities, html) {
                 ]
             },
             points: [
-                `En crédito en el momento, ${cheaper(galCreditNow, mpCreditNow, 'Galicia', 'Mercado Pago')}.`,
+                `En crédito en el momento, ${cheaper(galCreditNow, mpCreditNow, 'Galicia', 'Mercado Pago', isCap('galicia', galCreditNow), false)}.`,
                 'Elegí Galicia si ya tenés cuenta ahí: Nave la necesita. Mercado Pago no pide cuenta bancaria.'
             ],
             note: 'Las tasas de Mercado Pago son de la provincia de Buenos Aires. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
@@ -357,7 +365,7 @@ function build(entities, html) {
                 const values = cells
                     .map((c, i) => [cols[i], lcFirst(c)])
                     .filter(([, c]) => c !== '—')
-                    .map(([col, c]) => (!labelled ? c : /^\d/.test(c) ? `${col} ${c}` : `${col}: ${c}`));
+                    .map(([col, c]) => (!labelled ? c : /^(\d|hasta )/.test(c) ? `${col} ${c}` : `${col}: ${c}`));
                 sentences.push(`${th.replace(/ <span class="faq-sub">(.*?)<\/span>/, ', $1')}: ${values.join(labelled ? '; ' : ', ')}.`);
             }
         }

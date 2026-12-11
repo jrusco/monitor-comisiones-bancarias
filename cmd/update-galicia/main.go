@@ -88,13 +88,24 @@ func readColumn(n map[string]any) (column, bool) {
 	return col, true
 }
 
+// findColumn returns the one column with this header. The model is walked
+// in random map order, so a second table with the same header would make the
+// result change between runs: that is an error, not a guess.
 func findColumn(cols []column, header string) (column, error) {
+	var found []column
 	for _, c := range cols {
 		if strings.EqualFold(c.header, header) {
-			return c, nil
+			found = append(found, c)
 		}
 	}
-	return column{}, fmt.Errorf("no %q column in the Nave fee table", header)
+	switch len(found) {
+	case 0:
+		return column{}, fmt.Errorf("no %q column in the Nave fee table", header)
+	case 1:
+		return found[0], nil
+	default:
+		return column{}, fmt.Errorf("%d columns titled %q in the Nave model; the scraper cannot tell which fee table is current", len(found), header)
+	}
 }
 
 type rates struct {
@@ -109,6 +120,8 @@ var rowLabels = map[string]*regexp.Regexp{
 	"debit":   regexp.MustCompile(`(?i)^tarjeta de d[ée]bito$`),
 	"credit":  regexp.MustCompile(`(?i)^tarjeta de cr[ée]dito / prepaga$`),
 }
+
+var hasta = regexp.MustCompile(`(?i)^hasta\s`)
 
 var creditTermRE = regexp.MustCompile(`(?i)Hasta (\d+) d[ií]as h[áa]biles en 1 pago`)
 
@@ -134,13 +147,15 @@ func scrape(model []byte) (rates, error) {
 	}
 	idx := map[string]int{}
 	for key, re := range rowLabels {
+		n := 0
 		for i, label := range medio.cells {
 			if re.MatchString(label) {
 				idx[key] = i
+				n++
 			}
 		}
-		if _, ok := idx[key]; !ok {
-			return rates{}, fmt.Errorf("no %q row in the Nave fee table (rows: %q)", re.String(), medio.cells)
+		if n != 1 {
+			return rates{}, fmt.Errorf("%d rows match %q in the Nave fee table (rows: %q)", n, re.String(), medio.cells)
 		}
 	}
 
@@ -158,6 +173,13 @@ func scrape(model []byte) (rates, error) {
 	} {
 		if *s.dst, err = common.ParseRate(s.cell); err != nil {
 			return rates{}, fmt.Errorf("%s: %w", s.name, err)
+		}
+	}
+
+	// data.json labels the "otros plazos" rates as ceilings.
+	for _, cell := range []string{later.cells[idx["debit"]], later.cells[idx["credit"]]} {
+		if !hasta.MatchString(cell) {
+			return rates{}, fmt.Errorf("\"En otros plazos\" cell %q no longer starts with \"Hasta\"; data.json labels it a published maximum", cell)
 		}
 	}
 
@@ -201,7 +223,6 @@ func (r rates) values() []common.FeeValue {
 
 var notes = []string{
 	"Para cobrar con Nave necesitás una cuenta en Banco Galicia.",
-	"Las tasas valen para Nave Point, QR y link de pago.",
 }
 
 func run() error {

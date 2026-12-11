@@ -69,6 +69,13 @@ func TestReorderedColumnsFail(t *testing.T) {
 	}
 }
 
+func TestCellWithoutHastaFails(t *testing.T) {
+	page := strings.Replace(fixture(t), "<b>Hasta 7,28%&nbsp;</b>", "<b>7,28%&nbsp;</b>", 1)
+	if _, err := scrape(page); err == nil || !strings.Contains(err.Error(), "Hasta") {
+		t.Fatalf("a card rate without \"Hasta\" must fail, got %v", err)
+	}
+}
+
 func TestMissingSantanderFootnoteFails(t *testing.T) {
 	page := strings.Replace(fixture(t), "Disponible únicamente para acreditaciones en cuenta Santander.", "", 1)
 	if _, err := scrape(page); err == nil {

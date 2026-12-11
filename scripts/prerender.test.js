@@ -138,8 +138,11 @@ test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', ()
         return q.acceptedAnswer.text;
     };
     // Getnet publishes ceilings: the answer must say "hasta", never the bare rate.
-    assert.match(answer(/cobra Getnet/), /^Getnet cobra hasta [\d,]+ % \+ IVA en débito y hasta [\d,]+ % \+ IVA en crédito/);
-    assert.match(answer(/Getnet o Mercado Pago/), /Getnet: hasta [\d,]+ % \+ IVA/);
+    assert.match(answer(/cobra Getnet/), /^Getnet cobra hasta [\d,]+ % \+ IVA en débito a 1 día hábil y hasta [\d,]+ % \+ IVA en crédito a 8 días hábiles/);
+    assert.match(answer(/Getnet o Mercado Pago/), /Getnet hasta [\d,]+ % \+ IVA/);
+    // Getnet's instant credit is a ceiling: it cannot be called more expensive.
+    assert.match(answer(/Getnet o Mercado Pago/), /Mercado Pago cobra menos que el máximo publicado de Getnet/);
+    assert.doesNotMatch(answer(/cobra Getnet/), /: \d/, 'Getnet table rows say hasta');
     assert.match(answer(/cobra Banco Galicia/), /máximo publicado/);
     assert.match(answer(/Galicia o Mercado Pago/), /Galicia \(Nave\) [\d,]+ % \+ IVA/);
 

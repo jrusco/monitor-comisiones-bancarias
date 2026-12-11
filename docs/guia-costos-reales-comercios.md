@@ -36,9 +36,9 @@ Estas filas salen tal cual de `data.json`. Los aranceles de Mercado Pago son los
 
 | Entidad | Concepto | Plazo | Arancel | Verificado por el monitor |
 | --- | --- | --- | --- | --- |
-| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | 1,4% - 1,6% + IVA (según marca) | 2026-12-09 |
-| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | 2% + IVA | 2026-12-09 |
-| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | 0,8% + IVA | 2026-12-09 |
+| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4% - 1,6% + IVA (según marca) | 2026-12-09 |
+| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2% + IVA | 2026-12-09 |
+| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8% + IVA | 2026-12-09 |
 | Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8% + IVA | 2026-12-06 |
 | Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8% + IVA | 2026-12-06 |
 | Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6% | 2026-12-06 |
@@ -50,11 +50,11 @@ Estas filas salen tal cual de `data.json`. Los aranceles de Mercado Pago son los
 | Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9% + IVA | 2026-12-06 |
 | Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9% + IVA | 2026-12-06 |
 | Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9% + IVA | 2026-12-06 |
-| Getnet [^dj-getnet] | Débito | 1 día hábil | 1% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | 1,53% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | Crédito | 8 días hábiles | 2% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | Crédito | Inmediata (cuenta Santander) | 7,28% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | QR (Dinero en cuenta) | Inmediata | 0,8% + IVA | 2026-12-11 |
+| Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1% + IVA | 2026-12-11 |
+| Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | Hasta 1,53% + IVA | 2026-12-11 |
+| Getnet [^dj-getnet] | Crédito | 8 días hábiles | Hasta 2% + IVA | 2026-12-11 |
+| Getnet [^dj-getnet] | Crédito | Inmediata (cuenta Santander) | Hasta 7,28% + IVA | 2026-12-11 |
+| Getnet [^dj-getnet] | QR (Dinero en cuenta) | Inmediata | Hasta 0,8% + IVA | 2026-12-11 |
 | Banco Galicia (Nave) [^dj-galicia] | Débito | Inmediata | 1,6% + IVA | 2026-12-11 |
 | Banco Galicia (Nave) [^dj-galicia] | Débito | 1 día | 0,8% + IVA (máximo publicado) | 2026-12-11 |
 | Banco Galicia (Nave) [^dj-galicia] | Crédito | Inmediata | 5,8% + IVA | 2026-12-11 |

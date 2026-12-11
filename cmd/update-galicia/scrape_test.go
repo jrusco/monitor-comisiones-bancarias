@@ -47,6 +47,23 @@ func TestMissingRowFails(t *testing.T) {
 	}
 }
 
+func TestCeilingWithoutHastaFails(t *testing.T) {
+	page := strings.Replace(fixture(t), "<b>Hasta 1,8% + IVA</b>", "<b>1,8% + IVA</b>", 1)
+	if _, err := scrape([]byte(page)); err == nil || !strings.Contains(err.Error(), "Hasta") {
+		t.Fatalf("a ceiling cell that loses \"Hasta\" must fail, got %v", err)
+	}
+}
+
+func TestDuplicateTableFails(t *testing.T) {
+	page := strings.Replace(fixture(t), `"comparativetable_cop": {`, `"comparativetable_dup": {":type": "galicia/components/comparativetable", "comparativeTable": {"description": "<h5>Acreditación inmediata</h5>", "features": {"itemFeature": [{"feature": "<p>9% + IVA</p>"}]}}}, "comparativetable_cop": {`, 1)
+	if page == fixture(t) {
+		t.Fatal("fixture layout changed; update the test")
+	}
+	if _, err := scrape([]byte(page)); err == nil || !strings.Contains(err.Error(), "columns titled") {
+		t.Fatalf("two tables with the same header must fail, got %v", err)
+	}
+}
+
 func TestNotJSONFails(t *testing.T) {
 	if _, err := scrape([]byte("<html>blocked</html>")); err == nil {
 		t.Fatal("an HTML block page must fail")

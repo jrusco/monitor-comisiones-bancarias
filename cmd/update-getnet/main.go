@@ -36,6 +36,7 @@ type row struct {
 
 var (
 	intlRE      = regexp.MustCompile(`(?i)Visa y Mastercard internacionales se adicionar[áa] un arancel de (\d+(?:[,.]\d+)?)\s*%`)
+	hastaRE     = regexp.MustCompile(`(?i)^hasta\s`)
 	santanderRE = regexp.MustCompile(`(?i)Disponible [úu]nicamente para acreditaciones en cuenta Santander`)
 )
 
@@ -151,6 +152,16 @@ func scrape(html string) (rates, error) {
 	for _, s := range steps {
 		if *s.dst, err = s.f(); err != nil {
 			return rates{}, err
+		}
+	}
+
+	// Every card cell is published as "Hasta X %", which is why the row is
+	// marked ratesAreMaximum. If that changes, the label must be revisited.
+	for _, rw := range []row{debitRow, creditRow} {
+		for _, cell := range rw.cells {
+			if !hastaRE.MatchString(cell) {
+				return rates{}, fmt.Errorf("%s cell %q no longer starts with \"Hasta\"; data.json labels Getnet's rates as maximums", rw.label, cell)
+			}
 		}
 	}
 

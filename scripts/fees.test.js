@@ -210,3 +210,10 @@ test('a row marked "(máximo publicado)" ranks as a ceiling without repeating th
     assert.equal(o.note, '');
     assert.match(fees.resultsHtml(entities, 'debito', 10000, true), /Arancel máximo 0,8\s%/);
 });
+
+test('three or more tied winners read as a list, with exact rates before ceilings', () => {
+    const mk = (id, name, rate, max) => ({ id, name, color: 'x', ratesAreMaximum: max, fees: [{ concept: 'QR', term: 'Inmediata', rate }] });
+    const entities = [mk('c', 'Ceiling', '0.8% + IVA', true), mk('b', 'Beta', '0.8% + IVA', false), mk('a', 'Alfa', '0.8% + IVA', false)];
+    assert.deepEqual(fees.options(entities, 'qr').map((o) => o.name), ['Alfa', 'Beta', 'Ceiling']);
+    assert.match(fees.winnerText(entities, 'qr', 10000, true), /^Menor costo: Alfa, Beta y Ceiling, te quedan como mínimo/);
+});
