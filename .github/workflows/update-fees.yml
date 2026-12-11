@@ -58,7 +58,6 @@ jobs:
           run_scraper bapro go run ./cmd/update-bapro
           run_scraper uala go run ./cmd/update-uala
           run_scraper getnet go run ./cmd/update-getnet
-          run_scraper naranjax go run ./cmd/update-naranjax
           run_scraper galicia go run ./cmd/update-galicia
           {
             echo "failed=${failed}"

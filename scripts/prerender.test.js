@@ -128,7 +128,7 @@ test('the header badge keeps the long label for screen readers', () => {
     assert.doesNotMatch(none, /<span/);
 });
 
-test('Getnet, Naranja X and Galicia have FAQ entries with rates and sources (issue 62)', () => {
+test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', () => {
     const { html } = build(readData(), readHtml());
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
@@ -140,13 +140,11 @@ test('Getnet, Naranja X and Galicia have FAQ entries with rates and sources (iss
     // Getnet publishes ceilings: the answer must say "hasta", never the bare rate.
     assert.match(answer(/cobra Getnet/), /^Getnet cobra hasta [\d,]+ % \+ IVA en débito y hasta [\d,]+ % \+ IVA en crédito/);
     assert.match(answer(/Getnet o Mercado Pago/), /Getnet: hasta [\d,]+ % \+ IVA/);
-    assert.match(answer(/cobra Naranja X/), /Naranja X cobra [\d,]+ % \+ IVA en débito/);
-    assert.match(answer(/Naranja X o Ualá/), /Débito: Naranja X [\d,]+ % \+ IVA, inmediata; Ualá/);
     assert.match(answer(/cobra Banco Galicia/), /máximo publicado/);
     assert.match(answer(/Galicia o Mercado Pago/), /Galicia \(Nave\) [\d,]+ % \+ IVA/);
 
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
-    for (const url of ['https://www.getnet.net/ar/aranceles', 'https://www.naranjax.com/codigo-qr-comercios', 'https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave']) {
+    for (const url of ['https://www.getnet.net/ar/aranceles', 'https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave']) {
         assert.ok(faqHtml.includes(`href="${url}"`), `FAQ links ${url}`);
     }
 });
@@ -166,6 +164,6 @@ test('the new providers rank in every calculator tab (issue 62)', () => {
     const data = readData();
     for (const type of ['debito', 'credito', 'qr']) {
         const ids = new Set(fees.options(data, type).map((o) => o.entityId));
-        for (const id of ['getnet', 'naranjax', 'galicia']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
+        for (const id of ['getnet', 'galicia']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
     }
 });

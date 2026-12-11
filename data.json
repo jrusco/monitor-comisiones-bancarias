@@ -149,7 +149,7 @@
         "feeUrl": "https://www.getnet.net/ar/aranceles",
         "apiUrl": "N/A - Aranceles solo en la web; la API de Getnet es para cobrar",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T15:00:00Z",
+        "lastUpdated": "2026-12-11T15:52:21Z",
         "notes": [
             "La acreditación inmediata es solo para cuentas en Santander.",
             "Acreditación anticipada a 24 horas hábiles: hasta 1 % + IVA en débito y 6,75 % + IVA en crédito.",
@@ -184,40 +184,6 @@
         ]
     },
     {
-        "id": "naranjax",
-        "name": "Naranja X",
-        "type": "Agregador (Fintech)",
-        "color": "bg-naranjax-primary",
-        "textColor": "text-naranjax-dark",
-        "logo": "NX",
-        "logoUrl": "assets/logos/naranjax.svg",
-        "feeUrl": "https://www.naranjax.com/codigo-qr-comercios",
-        "apiUrl": "N/A - Cobros desde la app Naranja X",
-        "hasApi": false,
-        "lastUpdated": "2026-12-11T15:00:00Z",
-        "notes": [
-            "Cobros con Tap (el celular como terminal) y QR desde la app Naranja X. La plata se acredita en la cuenta Naranja X.",
-            "Naranja X cobra con Nave, la plataforma de Banco Galicia, pero publica tasas propias."
-        ],
-        "fees": [
-            {
-                "concept": "Débito (Tap/QR)",
-                "term": "Inmediata",
-                "rate": "1.2% + IVA"
-            },
-            {
-                "concept": "Crédito (Tap/QR)",
-                "term": "Inmediata",
-                "rate": "4.5% + IVA"
-            },
-            {
-                "concept": "QR (Dinero en cuenta)",
-                "term": "Inmediata",
-                "rate": "0.8% + IVA"
-            }
-        ]
-    },
-    {
         "id": "galicia",
         "name": "Banco Galicia (Nave)",
         "type": "Banco (Nave)",
@@ -228,7 +194,7 @@
         "feeUrl": "https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave",
         "apiUrl": "N/A - Integración vía Nave",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T15:00:00Z",
+        "lastUpdated": "2026-12-11T15:52:25Z",
         "notes": [
             "Para cobrar con Nave necesitás una cuenta en Banco Galicia.",
             "Las tasas valen para Nave Point, QR y link de pago."

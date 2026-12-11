@@ -44,9 +44,6 @@
   --color-getnet-primary: #ec0000;
   /* Getnet red is 4.40:1 on slate-50; this darker red is 6.00:1. */
   --color-getnet-dark: #c40000;
-  --color-naranjax-primary: #fe5000;
-  /* Naranja X orange is 3.30:1 on white; its brand purple is 12.18:1 on slate-50. */
-  --color-naranjax-dark: #50007f;
   --color-galicia-primary: #fa6400;
   /* Galicia orange is 3.05:1 on white; this burnt orange is 5.26:1 on slate-50. */
   --color-galicia-dark: #b34700;
