@@ -118,9 +118,14 @@
     }
 
     const moneyFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+    const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const pctFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
+    // Whole pesos, except under $100 with centavos: a $0,10 fee must not
+    // round to "$0", which reads as free.
     function money(value) {
+        const cents = Math.round(value * 100) / 100;
+        if (Math.abs(cents) < 100 && !Number.isInteger(cents)) return '$' + centsFmt.format(cents);
         return '$' + moneyFmt.format(Math.round(value));
     }
 
@@ -276,6 +281,20 @@
         return r.isRange ? `${money(r.keepMin)} a ${money(r.keepMax)}` : money(r.keepMax);
     }
 
+    // A range as two spans, so on a phone it can break between the ends
+    // instead of squeezing the provider name.
+    function rangeHtml(from, to, prefix = '') {
+        return `<span class="range-part">${prefix}${from}</span> <span class="range-part">a ${to}</span>`;
+    }
+
+    // Heading over the results: the amount and payment type the list is for,
+    // so it still makes sense once the inputs are scrolled away.
+    function resultsTitle(type, amount, includeIVA) {
+        if (!amount) return 'Te quedan, de mayor a menor';
+        const label = { debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type;
+        return `Te quedan de ${money(amount)} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
+    }
+
     // Published ceilings leave the seller at least this much, not exactly.
     function keepLabel(isMaximum) {
         return isMaximum ? 'te quedan como mínimo' : 'te quedan';
@@ -295,8 +314,8 @@
         return rows.map((option) => {
             const r = calculate(option, amount, includeIVA);
             const best = isBest(option, top);
-            const keep = keepText(r);
-            const fee = r.isRange ? `−${money(r.feeMin)} a ${money(r.feeMax)}` : `−${money(r.feeMin)}`;
+            const keep = r.isRange ? rangeHtml(money(r.keepMin), money(r.keepMax)) : money(r.keepMax);
+            const fee = r.isRange ? rangeHtml(money(r.feeMin), money(r.feeMax), '−') : `−${money(r.feeMin)}`;
             const product = option.product ? ` <span class="result-product">${escapeHtml(option.product)}</span>` : '';
             const note = option.note ? ` · ${escapeHtml(option.note)}` : '';
             const logo = option.logoUrl
@@ -381,6 +400,7 @@
         hasOnlyGroupingDots,
         amountEditFlags,
         winnerText,
+        resultsTitle,
         MAX_AMOUNT,
         AMOUNT_ERRORS,
         escapeHtml,

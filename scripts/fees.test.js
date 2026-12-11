@@ -35,8 +35,22 @@ test('adds 21% IVA to the fee', () => {
 
 test('ranges show both pesos amounts with a $ sign', () => {
     const html = fees.resultsHtml(entities, 'debito', 10000, true);
-    assert.match(html, /−\$169 a \$194/);
+    // Each end in its own span, so a phone can break the range between them.
+    assert.match(html, /<span class="range-part">−\$169<\/span> <span class="range-part">a \$194<\/span>/);
     assert.match(html, /Menor costo/);
+});
+
+test('fees under $100 keep their centavos instead of rounding to $0', () => {
+    assert.equal(fees.money(0.1), '$0,10');
+    assert.equal(fees.money(9.9), '$9,90');
+    assert.equal(fees.money(50), '$50');
+    assert.equal(fees.money(150000.4), '$150.000');
+});
+
+test('results title names the amount, the payment type and IVA off', () => {
+    assert.equal(fees.resultsTitle('credito', 150000, true), 'Te quedan de $150.000 con crédito');
+    assert.equal(fees.resultsTitle('qr', 10000, false), 'Te quedan de $10.000 con QR, sin sumar IVA');
+    assert.equal(fees.resultsTitle('debito', 0, true), 'Te quedan, de mayor a menor');
 });
 
 const amountOf = (text) => fees.validateAmount(text).amount;

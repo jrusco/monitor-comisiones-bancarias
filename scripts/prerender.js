@@ -35,13 +35,16 @@ function isMaxRow(fee) {
     return MAX_NOTE.test(fee.rate);
 }
 
+// A trailing note such as "(según marca)" goes on its own smaller line, so
+// the number never wraps in the middle.
 function rateCell(fee) {
-    const label = isMaxRow(fee)
-        ? `hasta ${esc(fees.rateLabel({ ...fee, rate: fee.rate.replace(MAX_NOTE, '') }, false))}`
-        : esc(fees.rateLabel(fee, false));
-    return lacksIVA(fee)
-        ? `${label}<span aria-hidden="true">*</span><span class="sr-only"> (${NO_IVA_PHRASE})</span>`
-        : label;
+    const rate = isMaxRow(fee) ? fee.rate.replace(MAX_NOTE, '') : fee.rate;
+    const note = fees.rateNote(rate);
+    const bare = esc(fees.rateLabel({ ...fee, rate: note ? rate.replace(/\s*\([^)]*\)\s*$/, '') : rate }, false));
+    const label = `<span class="fee-num">${isMaxRow(fee) ? 'hasta ' : ''}${bare}${lacksIVA(fee)
+        ? `<span aria-hidden="true">*</span><span class="sr-only"> (${NO_IVA_PHRASE})</span>`
+        : ''}</span>`;
+    return note ? `${label}<span class="fee-sub">${esc(note)}</span>` : label;
 }
 
 // Conditions under a provider's table. Rates flagged as published ceilings
@@ -468,6 +471,8 @@ function build(entities, html) {
         : 'Sin fecha de verificación';
     fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
     fill('results', resultsHtml);
+    fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));
+    fill('peek', esc(fees.winnerText(entities, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
     fill('month', esc(monthLabel));
