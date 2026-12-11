@@ -5,7 +5,7 @@
 (function () {
     const {
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
-        winnerText, options, DEFAULT_AMOUNT, AMOUNT_ERRORS
+        winnerText, ranking, DEFAULT_AMOUNT, AMOUNT_ERRORS
     } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
 
@@ -49,7 +49,7 @@
         trackTimer = setTimeout(() => {
             // entity = the cheapest provider for these inputs, as the old
             // simulator's entity field was the provider picked.
-            const top = options(entities, s.type)[0];
+            const top = ranking(entities, s.type)[0];
             // amount_error tells an invalid or too large amount apart from an empty field.
             track('simulator_use', {
                 payment_type: s.type,

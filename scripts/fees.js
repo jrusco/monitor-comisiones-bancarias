@@ -73,22 +73,35 @@
                 if (paymentType(fee.concept) !== type) continue;
                 const rates = parseRates(fee.rate);
                 if (rates.length === 0) continue;
+                // A single row can be a published ceiling ("(máximo publicado)")
+                // in a provider whose other rates are exact (Galicia's Nave).
+                const rowNote = rateNote(fee.rate);
+                const rowIsMaximum = /máximo/i.test(rowNote);
                 rows.push({
                     entityId: entity.id,
                     name: entity.name,
                     logoUrl: entity.logoUrl || '',
                     color: entity.color,
-                    isMaximum: Boolean(entity.ratesAreMaximum),
+                    isMaximum: Boolean(entity.ratesAreMaximum) || rowIsMaximum,
                     product: productLabel(fee.concept),
                     term: fee.term,
-                    note: rateNote(fee.rate),
+                    note: rowIsMaximum ? '' : rowNote,
                     min: Math.min(...rates),
                     max: Math.max(...rates)
                 });
             }
         }
-        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.name.localeCompare(b.name, 'es'));
+        // On a tie, an exact rate ranks above a published ceiling.
+        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es'));
         return rows;
+    }
+
+    // The calculator ranking: one row per provider, its cheapest option for
+    // this payment type (options() order, so an exact rate beats a ceiling
+    // on a tie). The other settlement terms stay in the provider tables.
+    function ranking(entities, type) {
+        const seen = new Set();
+        return options(entities, type).filter((o) => !seen.has(o.entityId) && seen.add(o.entityId));
     }
 
     function calculate(option, amount, includeIVA) {
@@ -248,9 +261,15 @@
             .replace(/"/g, '&quot;');
     }
 
-    // Ties share the tag: two providers at 0,8 % are both the cheapest.
+    // "Menor costo" goes to the cheapest exact rate, never to a published
+    // ceiling: a ceiling only says the fee is at most that much. Ties share
+    // the tag: two providers at exactly 0,8 % are both the cheapest.
     function isBest(option, top) {
-        return option.min === top.min && option.max === top.max;
+        return Boolean(top) && !option.isMaximum && option.min === top.min && option.max === top.max;
+    }
+
+    function bestExact(rows) {
+        return rows.find((o) => !o.isMaximum);
     }
 
     function keepText(r) {
@@ -268,11 +287,11 @@
         if (error) {
             return '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>';
         }
-        const rows = options(entities, type);
+        const rows = ranking(entities, type);
         if (!amount) {
             return '<li class="result-empty">Ingresá el monto de la venta para ver cuánto te queda.</li>';
         }
-        const top = rows[0];
+        const top = bestExact(rows);
         return rows.map((option) => {
             const r = calculate(option, amount, includeIVA);
             const best = isBest(option, top);
@@ -298,20 +317,25 @@
         }).join('');
     }
 
-    // One sentence for the screen-reader status: the cheapest option and what
-    // the seller keeps. Ties share the rate, so they share the amount. If any
-    // tied option is a published ceiling, the sentence says "como mínimo".
+    // ["A", "B", "C"] -> "A, B y C".
+    function joinNames(names) {
+        return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+    }
+
+    // One sentence for the screen-reader status: the cheapest exact rate and
+    // what the seller keeps. Ties share the rate, so they share the amount.
+    // With only ceilings in a tab, it names the lowest one, "como mínimo".
     function winnerText(entities, type, amount, includeIVA) {
-        const rows = options(entities, type);
+        const rows = ranking(entities, type);
         if (!amount || !rows.length) return '';
-        const top = rows[0];
-        const tied = rows.filter((o) => isBest(o, top));
+        const top = bestExact(rows) || rows[0];
+        const tied = top.isMaximum ? [top] : rows.filter((o) => isBest(o, top));
         const names = tied
             .map((o) => o.name)
             .filter((name, i, all) => all.indexOf(name) === i);
         const keep = keepText(calculate(top, amount, includeIVA));
         const label = keepLabel(tied.some((o) => o.isMaximum));
-        return `Menor costo: ${names.join(' y ')}, ${label} ${keep}.`;
+        return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
     }
 
     // Banco Provincia publishes Clave DNI next to its QR, but it is a
@@ -341,6 +365,7 @@
         paymentType,
         productLabel,
         options,
+        ranking,
         calculate,
         money,
         pct,

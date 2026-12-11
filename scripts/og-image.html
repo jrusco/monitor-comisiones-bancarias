@@ -65,25 +65,26 @@
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 22px;
-    padding: 28px 30px 14px;
+    padding: 22px 30px 6px;
     box-shadow: 0 2px 4px rgb(27 27 31 / 0.05), 0 18px 44px rgb(27 27 31 / 0.10);
     align-self: start;
   }
   .label { font-size: 17px; font-weight: 600; color: var(--ink-soft); }
   .amount { display: flex; align-items: baseline; gap: 8px; border-bottom: 3px solid var(--ink); padding-bottom: 6px; margin-top: 4px; }
   .amount .cur { font-size: 30px; font-weight: 600; color: var(--ink-muted); }
-  .amount .val { font-size: 46px; font-weight: 700; letter-spacing: -0.02em; }
-  .segmented { display: flex; gap: 8px; margin-top: 18px; }
+  .amount .val { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; }
+  .segmented { display: flex; gap: 8px; margin-top: 14px; }
   .segmented span { padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); font-size: 18px; font-weight: 600; color: var(--ink-soft); }
   .segmented span.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-  .results-title { margin-top: 22px; font-size: 17px; font-weight: 700; color: var(--keep); text-transform: uppercase; letter-spacing: 0.06em; }
-  .row { display: flex; align-items: center; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .results-title { margin-top: 14px; font-size: 17px; font-weight: 700; color: var(--keep); text-transform: uppercase; letter-spacing: 0.06em; }
+  /* Six providers: rows are compact so the card ends above the green band. */
+  .row { display: flex; align-items: center; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
-  .logo { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; flex: none; }
-  .name { flex: 1; font-size: 22px; font-weight: 600; }
-  .money { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
-  .bar { height: 12px; border-radius: 6px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; flex: none; }
+  .name { flex: 1; font-size: 20px; font-weight: 600; }
+  .money { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .bar { height: 10px; border-radius: 5px; }
   .bar.keep { width: 92px; background: var(--keep); }
   .bar.fee { width: 40px; background: var(--fee); opacity: 0.85; }
 </style>
@@ -103,6 +104,8 @@
     <p class="results-title">Te quedan</p>
     <div class="row"><img class="logo bg-mercadopago-primary" src="../assets/logos/mercadopago.svg" alt=""><span class="name">Mercado Pago</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
     <div class="row"><img class="logo bg-uala-primary" src="../assets/logos/uala-logo.png" alt=""><span class="name">Ualá</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
+    <div class="row"><img class="logo bg-getnet-primary" src="../assets/logos/getnet.png" alt=""><span class="name">Getnet</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
+    <div class="row"><img class="logo bg-galicia-primary" src="../assets/logos/galicia.png" alt=""><span class="name">Banco Galicia</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
     <div class="row"><img class="logo bg-bna-primary" src="../assets/logos/payway.svg" alt=""><span class="name">Payway</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
     <div class="row"><img class="logo bg-bapro-dark" src="../assets/logos/bapro.svg" alt=""><span class="name">Banco Provincia</span><span class="money"><span class="bar keep"></span><span class="bar fee"></span></span></div>
   </div>

@@ -136,5 +136,94 @@
                 "rate": "4.9% + IVA"
             }
         ]
+    },
+    {
+        "id": "getnet",
+        "name": "Getnet",
+        "type": "Adquirente (Santander) · arancel máximo publicado",
+        "ratesAreMaximum": true,
+        "color": "bg-getnet-primary",
+        "textColor": "text-getnet-dark",
+        "logo": "GN",
+        "logoUrl": "assets/logos/getnet.png",
+        "feeUrl": "https://www.getnet.net/ar/aranceles",
+        "apiUrl": "N/A - Aranceles solo en la web; la API de Getnet es para cobrar",
+        "hasApi": false,
+        "lastUpdated": "2026-12-11T15:52:21Z",
+        "notes": [
+            "La acreditación inmediata es solo para cuentas en Santander.",
+            "Acreditación anticipada a 24 horas hábiles: hasta 1 % + IVA en débito y 6,75 % + IVA en crédito.",
+            "Crédito con Visa o Mastercard internacionales: 0,7 % adicional."
+        ],
+        "fees": [
+            {
+                "concept": "Débito",
+                "term": "1 día hábil",
+                "rate": "1% + IVA"
+            },
+            {
+                "concept": "Débito",
+                "term": "Inmediata (cuenta Santander)",
+                "rate": "1.53% + IVA"
+            },
+            {
+                "concept": "Crédito",
+                "term": "8 días hábiles",
+                "rate": "2% + IVA"
+            },
+            {
+                "concept": "Crédito",
+                "term": "Inmediata (cuenta Santander)",
+                "rate": "7.28% + IVA"
+            },
+            {
+                "concept": "QR (Dinero en cuenta)",
+                "term": "Inmediata",
+                "rate": "0.8% + IVA"
+            }
+        ]
+    },
+    {
+        "id": "galicia",
+        "name": "Banco Galicia (Nave)",
+        "type": "Banco (Nave)",
+        "color": "bg-galicia-primary",
+        "textColor": "text-galicia-dark",
+        "logo": "GA",
+        "logoUrl": "assets/logos/galicia.png",
+        "feeUrl": "https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave",
+        "apiUrl": "N/A - Integración vía Nave",
+        "hasApi": false,
+        "lastUpdated": "2026-12-11T15:52:25Z",
+        "notes": [
+            "Para cobrar con Nave necesitás una cuenta en Banco Galicia."
+        ],
+        "fees": [
+            {
+                "concept": "Débito",
+                "term": "Inmediata",
+                "rate": "1.6% + IVA"
+            },
+            {
+                "concept": "Débito",
+                "term": "1 día",
+                "rate": "0.8% + IVA (máximo publicado)"
+            },
+            {
+                "concept": "Crédito",
+                "term": "Inmediata",
+                "rate": "5.8% + IVA"
+            },
+            {
+                "concept": "Crédito",
+                "term": "Hasta 18 días hábiles",
+                "rate": "1.8% + IVA (máximo publicado)"
+            },
+            {
+                "concept": "QR (Dinero en cuenta)",
+                "term": "Inmediata",
+                "rate": "0.8% + IVA"
+            }
+        ]
     }
 ]

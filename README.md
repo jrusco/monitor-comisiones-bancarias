@@ -39,6 +39,13 @@ go run ./cmd/update-mercadopago
 go run ./cmd/update-payway
 go run ./cmd/update-bapro
 go run ./cmd/update-uala
+go run ./cmd/update-getnet
+go run ./cmd/update-galicia
 ```
 
 Each scraper's source URL is the `feeUrl` on that entity in `data.json`. The row `bna` tracks Payway's public processor rates (the terminal product Banco Nación distributes), not a published BNA merchant contract.
+
+The newer sources:
+
+- **Getnet** (<https://www.getnet.net/ar/aranceles>): Getnet's public tariff table. Most rates are published as "hasta", so the row is marked `ratesAreMaximum`.
+- **Banco Galicia** (<https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>): Galicia sells merchant collection through Nave. The page draws its fee table from `nave.model.json` next to it, which is what the scraper reads.

@@ -127,3 +127,51 @@ test('the header badge keeps the long label for screen readers', () => {
     assert.match(none, />Sin fecha de verificación</);
     assert.doesNotMatch(none, /<span/);
 });
+
+test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', () => {
+    const { html } = build(readData(), readHtml());
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const answer = (re) => {
+        const q = faq.find((item) => re.test(item.name));
+        assert.ok(q, `no FAQ question matching ${re}`);
+        return q.acceptedAnswer.text;
+    };
+    // Getnet publishes ceilings: the answer must say "hasta", never the bare rate.
+    assert.match(answer(/cobra Getnet/), /^Getnet cobra hasta [\d,]+ % \+ IVA en débito a 1 día hábil y hasta [\d,]+ % \+ IVA en crédito a 8 días hábiles/);
+    assert.match(answer(/Getnet o Mercado Pago/), /Getnet hasta [\d,]+ % \+ IVA/);
+    // Getnet's instant credit is a ceiling: it cannot be called more expensive.
+    assert.match(answer(/Getnet o Mercado Pago/), /Mercado Pago cobra menos que el máximo publicado de Getnet/);
+    assert.doesNotMatch(answer(/cobra Getnet/), /: \d/, 'Getnet table rows say hasta');
+    assert.match(answer(/cobra Banco Galicia/), /máximo publicado/);
+    // In Galicia's card a ceiling row reads "hasta", never "(máximo publicado)".
+    const galCard = html.match(/<article class="provider" id="entidad-galicia"[\s\S]*?<\/article>/)[0];
+    assert.match(galCard, /<td role="cell" class="num">hasta 0,8\s%<\/td>/);
+    assert.doesNotMatch(galCard, /\(máximo publicado\)/);
+    assert.match(galCard, /«Hasta» es el arancel máximo/);
+    assert.match(answer(/Galicia o Mercado Pago/), /Galicia \(Nave\) [\d,]+ % \+ IVA/);
+
+    const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    for (const url of ['https://www.getnet.net/ar/aranceles', 'https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave']) {
+        assert.ok(faqHtml.includes(`href="${url}"`), `FAQ links ${url}`);
+    }
+});
+
+test('a published ceiling keeps its label in the credit ranking (issue 62)', () => {
+    const { html } = build(readData(), readHtml());
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const credit = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity
+        .find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
+    assert.match(credit, /Banco Galicia \(Nave\), hasta 18 días hábiles: arancel máximo [\d,]+ % \+ IVA/);
+    assert.match(credit, /Getnet, a 8 días hábiles: arancel máximo/);
+    assert.doesNotMatch(credit, /, a Inmediata|, a Hasta/);
+});
+
+test('the new providers rank in every calculator tab (issue 62)', () => {
+    const fees = require('./fees');
+    const data = readData();
+    for (const type of ['debito', 'credito', 'qr']) {
+        const ids = new Set(fees.options(data, type).map((o) => o.entityId));
+        for (const id of ['getnet', 'galicia']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
+    }
+});

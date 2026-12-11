@@ -253,7 +253,9 @@ function tables(ctx) {
         for (const e of ctx.data) {
             ctx.used.add('dj:' + e.id);
             for (const f of e.fees) {
-                lines.push(`| ${e.name} [^dj-${e.id}] | ${f.concept} | ${f.term} | ${spanishRate(f.rate)} | ${e.lastUpdated.slice(0, 10)} |`);
+                // Published ceilings (Payway, Getnet) must not read as the exact fee.
+                const cap = e.ratesAreMaximum ? 'Hasta ' : '';
+                lines.push(`| ${e.name} [^dj-${e.id}] | ${f.concept} | ${f.term} | ${cap}${spanishRate(f.rate)} | ${e.lastUpdated.slice(0, 10)} |`);
             }
         }
         return lines.join('\n');
