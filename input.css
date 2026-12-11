@@ -32,6 +32,12 @@
   --color-link: #0b5f8a;
   --color-focus: #0a7d55;
 
+  /* Motion: one curve and three durations for the whole page. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-press: 160ms;
+  --duration-state: 180ms;
+  --duration-disclose: 200ms;
+
   /* Entity brand colors (logos and marks only) */
   --color-bna-primary: #057ea3;
   /* Darker teal for 12px text on slate-50. #057ea3 is 4.44:1; this is 5.91:1. */
@@ -136,6 +142,11 @@ a:hover { color: var(--color-ink); }
 .amount-field:focus-within { border-bottom-color: var(--color-focus); box-shadow: 0 2px 0 var(--color-focus); }
 .amount-field:has(input[aria-invalid="true"]) { border-bottom-color: var(--color-fee); box-shadow: 0 2px 0 var(--color-fee); }
 .amount-error { font-size: 0.875rem; font-weight: 600; color: var(--color-fee); margin: -0.5rem 0 1rem; }
+/* Phones: the cheapest result next to the field, visible with the keyboard open. */
+.calc-peek { font-size: 0.875rem; font-weight: 600; color: var(--color-keep); margin: -0.5rem 0 1rem; min-height: 1.3125rem; }
+.calc-peek:empty { visibility: hidden; }
+.amount-field:has(input[aria-invalid="true"]) ~ .calc-peek { display: none; }
+@media (min-width: 1024px) { .calc-peek { display: none; } }
 
 .segmented { border: 0; padding: 0; margin: 0; }
 .segmented legend { margin-bottom: 0.375rem; }
@@ -145,18 +156,30 @@ a:hover { color: var(--color-ink); }
 .segmented-options span {
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.125rem;
     border-radius: 999px; background: var(--color-sunken); font-weight: 600; font-size: 0.9375rem; cursor: pointer;
+    transition: transform var(--duration-press) var(--ease-out), background-color 150ms ease, color 150ms ease;
 }
+.segmented-options label:active span { transform: scale(0.97); }
 .segmented-options input:checked + span { background: var(--color-ink); color: var(--color-paper); }
+@media (hover: hover) and (pointer: fine) {
+    .segmented-options label:hover input:not(:checked) + span { background: var(--color-line); }
+    .iva-toggle:hover { color: var(--color-ink); }
+}
 .segmented-options input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
-.iva-toggle { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.875rem; min-height: 44px; font-size: 0.875rem; color: var(--color-ink-soft); cursor: pointer; }
-.iva-toggle input { width: 1.125rem; height: 1.125rem; accent-color: var(--color-keep); }
+.iva-toggle { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.875rem; min-height: 44px; font-size: 0.875rem; color: var(--color-ink-soft); cursor: pointer; transition: color 150ms ease; }
+.iva-toggle input { width: 1.125rem; height: 1.125rem; accent-color: var(--color-keep); transition: transform var(--duration-press) var(--ease-out); }
+.iva-toggle:active input { transform: scale(0.9); }
 
 /* ---------- Results ---------- */
 .results-title { font-size: 0.8125rem; font-weight: 600; color: var(--color-ink-soft); margin: 0.25rem 0 0.25rem; }
-.results-list { list-style: none; margin: 0; padding: 0; }
+.results-list { list-style: none; margin: 0; padding: 0; transition: opacity 150ms ease; }
+/* Amount empty or invalid: the last results stay in place, dimmed. */
+.results-list[data-stale] { opacity: 0.35; }
 .result-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.25rem; border-bottom: 1px solid var(--color-line); }
 .result-row.is-best { background: var(--color-keep-tint); border-radius: 12px; border-bottom-color: transparent; padding: 0.75rem 0.625rem; margin: 0 -0.375rem 0.125rem; }
+/* A tie for Menor costo reads as one group with a hairline between rows. */
+.result-row.is-best:has(+ .is-best) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; border-bottom-color: rgb(10 125 85 / 0.18); }
+.result-row.is-best + .is-best { border-top-left-radius: 0; border-top-right-radius: 0; }
 .result-logo { width: 36px; height: 36px; flex: none; border-radius: 10px; object-fit: contain; overflow: hidden; }
 .result-who { flex: 1; min-width: 0; }
 .result-tag { display: block; font-size: 0.75rem; font-weight: 700; color: var(--color-keep); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -166,6 +189,11 @@ a:hover { color: var(--color-ink); }
 .result-money { text-align: right; flex: none; }
 .result-keep { font-size: 1.0625rem; font-weight: 700; color: var(--color-keep); white-space: nowrap; }
 .result-fee { font-size: 0.8125rem; color: var(--color-fee); white-space: nowrap; }
+/* Phones: a range breaks between its ends, so the name column keeps its width. */
+@media (max-width: 479px) {
+    .range-part { display: block; }
+    .result-who { min-width: 8.5rem; }
+}
 .result-empty { padding: 1rem 0; color: var(--color-ink-muted); }
 .results-note { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.75rem; }
 .results-aside { font-size: 0.8125rem; margin-top: 0.75rem; padding: 0.625rem 0.75rem; border-radius: 8px; background: var(--color-sunken); color: var(--color-ink-soft); }
@@ -206,6 +234,8 @@ a:hover { color: var(--color-ink); }
 .fee-table td { color: var(--color-ink-soft); }
 .fee-table .num { text-align: right; padding-right: 0; white-space: nowrap; color: var(--color-ink); font-weight: 600; }
 .fee-table td.num, .fee-table thead th.num { white-space: normal; }
+.fee-num { white-space: nowrap; }
+.fee-sub { display: block; font-weight: 400; font-size: 0.75rem; color: var(--color-ink-muted); }
 /* Phones: each fee is one block. Medio and rate share the first line; the
    settlement term sits under the medio, so labels stop wrapping into 2-3
    lines. Explicit ARIA roles in the markup keep the table semantics that
@@ -224,15 +254,31 @@ a:hover { color: var(--color-ink); }
 .provider-notes li + li { margin-top: 0.25rem; }
 .provider-foot { font-size: 0.8125rem; color: var(--color-ink-muted); margin-top: 0.625rem; }
 .provider-foot a { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) {
+    .provider-foot a { min-height: 44px; }
+    /* Inline link: padding widens the tap area without moving the text. */
+    .results-note a { padding-block: 0.75rem; }
+}
 .provider-stale { font-size: 0.8125rem; color: #7a4a00; background: #fff4d6; border-radius: 8px; padding: 0.375rem 0.625rem; margin-top: 0.5rem; }
 
 /* FAQ */
-.faq { margin-top: 0.75rem; border-top: 1px solid var(--color-line); }
+.faq { margin-top: 0.75rem; border-top: 1px solid var(--color-line); max-width: 48rem; }
 .faq-item { border-bottom: 1px solid var(--color-line); }
 .faq-item summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.875rem 0; min-height: 44px; }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after { content: "+"; font-size: 1.25rem; color: var(--color-ink-muted); flex: none; }
-.faq-item[open] summary::after { content: "−"; }
+/* Plus drawn from two bars; the vertical one turns flat when open. */
+.faq-item summary::before, .faq-item summary::after {
+    content: ""; position: absolute; right: 0.125rem; top: 50%; width: 0.875rem; height: 2px; margin-top: -1px;
+    background: var(--color-ink-muted); border-radius: 1px;
+}
+.faq-item summary { position: relative; padding-right: 2rem; }
+.faq-item summary::after { transform: rotate(90deg); transition: transform var(--duration-disclose) var(--ease-out); }
+.faq-item[open] summary::after { transform: rotate(0deg); }
+.faq-item summary h3 { transition: color 150ms ease; }
+@media (hover: hover) and (pointer: fine) {
+    .faq-item summary:hover h3 { color: var(--color-link); }
+    .faq-item summary:hover::before, .faq-item summary:hover::after { background: var(--color-ink); }
+}
 .faq-item h3 { font-size: 1rem; font-weight: 600; }
 .faq-body { padding-bottom: 1rem; color: var(--color-ink-soft); font-size: 0.9375rem; max-width: 70ch; }
 .faq-body > * + * { margin-top: 0.625rem; }
@@ -259,6 +305,9 @@ a:hover { color: var(--color-ink); }
 .site-footer p + p { margin-top: 0.5rem; }
 .wordmark-small { font-size: 0.9375rem; }
 
+/* Reduced motion: no movement, but colour and opacity changes stay. */
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
+    .segmented-options span, .iva-toggle input, .faq-item summary::after { transition-property: background-color, color, opacity; }
+    .segmented-options label:active span, .iva-toggle:active input { transform: none; }
 }

@@ -329,10 +329,11 @@
                     <label class="calc-label" for="monto">Monto de la venta</label>
                     <div class="amount-field">
                         <span aria-hidden="true">$</span>
-                        <input id="monto" name="monto" type="text" inputmode="decimal" autocomplete="off" value="10.000" aria-describedby="monto-ayuda">
+                        <input id="monto" name="monto" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="10.000" aria-describedby="monto-ayuda">
                     </div>
                     <p id="monto-ayuda" class="sr-only">En pesos. Los resultados se actualizan mientras escribís.</p>
                     <p id="monto-error" class="amount-error" hidden></p>
+                    <p class="calc-peek" id="calc-peek" aria-hidden="true"><!-- build:peek -->Menor costo: Banco Provincia, te quedan $9.903.<!-- /build:peek --></p>
 
                     <fieldset class="segmented">
                         <legend class="calc-label">Cómo te paga tu cliente</legend>
@@ -350,13 +351,13 @@
                 </form>
 
                 <div class="results">
-                    <h2 class="results-title" id="resultados-titulo">Te quedan, de mayor a menor</h2>
+                    <h2 class="results-title" id="resultados-titulo"><!-- build:title -->Te quedan de $10.000 con débito<!-- /build:title --></h2>
                     <ol class="results-list" id="resultados" aria-labelledby="resultados-titulo"><!-- build:results --><li class="result-row is-best">
                 <img src="assets/logos/bapro.svg" alt="" width="36" height="36" class="result-logo bg-bapro-dark">
                 <div class="result-who">
                     <span class="result-tag">Menor costo</span>
                     <p class="result-name">Banco Provincia</p>
-                    <p class="result-meta">0,8 % + IVA · 24 hs hábiles</p>
+                    <p class="result-meta">0,8 % + IVA · 24 hs hábiles</p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">Te quedan </span>$9.903</p>
@@ -367,7 +368,7 @@
                 <div class="result-who">
                     
                     <p class="result-name">Banco Galicia (Nave)</p>
-                    <p class="result-meta">Arancel máximo 0,8 % + IVA · 1 día</p>
+                    <p class="result-meta">Arancel máximo 0,8 % + IVA · 1 día</p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">Te quedan como mínimo </span>$9.903</p>
@@ -378,7 +379,7 @@
                 <div class="result-who">
                     
                     <p class="result-name">Getnet</p>
-                    <p class="result-meta">Arancel máximo 1 % + IVA · 1 día hábil</p>
+                    <p class="result-meta">Arancel máximo 1 % + IVA · 1 día hábil</p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">Te quedan como mínimo </span>$9.879</p>
@@ -388,19 +389,19 @@
                 <img src="assets/logos/payway.svg" alt="" width="36" height="36" class="result-logo bg-bna-primary">
                 <div class="result-who">
                     
-                    <p class="result-name">Payway (vía BNA) <span class="result-product">Terminal o QR</span></p>
-                    <p class="result-meta">Arancel máximo 1,4 a 1,6 % + IVA · 1 día hábil · según marca</p>
+                    <p class="result-name">Payway (vía BNA) <span class="result-product">Terminal o QR</span></p>
+                    <p class="result-meta">Arancel máximo 1,4 a 1,6 % + IVA · 1 día hábil · según marca</p>
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">Te quedan como mínimo </span>$9.806 a $9.831</p>
-                    <p class="result-fee"><span class="sr-only">Comisión: </span>−$169 a $194</p>
+                    <p class="result-keep"><span class="sr-only">Te quedan como mínimo </span><span class="range-part">$9.806</span> <span class="range-part">a $9.831</span></p>
+                    <p class="result-fee"><span class="sr-only">Comisión: </span><span class="range-part">−$169</span> <span class="range-part">a −$194</span></p>
                 </div>
             </li><li class="result-row">
                 <img src="assets/logos/uala-logo.png" alt="" width="36" height="36" class="result-logo bg-uala-primary">
                 <div class="result-who">
                     
                     <p class="result-name">Ualá (Bis) <span class="result-product">mPOS</span></p>
-                    <p class="result-meta">2,9 % + IVA · En el momento</p>
+                    <p class="result-meta">2,9 % + IVA · En el momento</p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">Te quedan </span>$9.649</p>
@@ -411,7 +412,7 @@
                 <div class="result-who">
                     
                     <p class="result-name">Mercado Pago <span class="result-product">Point</span></p>
-                    <p class="result-meta">3,14 % + IVA · En el momento</p>
+                    <p class="result-meta">3,14 % + IVA · En el momento</p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">Te quedan </span>$9.620</p>
@@ -456,17 +457,17 @@
                     <tr role="row">
                         <th scope="row" role="rowheader">Débito (Terminal/QR)</th>
                         <td role="cell" class="term">1 día hábil</td>
-                        <td role="cell" class="num">1,4 a 1,6 % (según marca)</td>
+                        <td role="cell" class="num"><span class="fee-num">1,4 a 1,6 %</span><span class="fee-sub">según marca</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Crédito (Terminal/QR)</th>
                         <td role="cell" class="term">8 días hábiles (micro/pequeña)</td>
-                        <td role="cell" class="num">2 %</td>
+                        <td role="cell" class="num"><span class="fee-num">2 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">QR (Transferencias)</th>
                         <td role="cell" class="term">Inmediato</td>
-                        <td role="cell" class="num">0,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">0,8 %</span></td>
                     </tr>
                     </tbody>
                 </table>
@@ -488,22 +489,22 @@
                     <tr role="row">
                         <th scope="row" role="rowheader">Débito</th>
                         <td role="cell" class="term">24 hs hábiles</td>
-                        <td role="cell" class="num">0,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">0,8 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Crédito</th>
                         <td role="cell" class="term">8-10 días hábiles</td>
-                        <td role="cell" class="num">1,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">1,8 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Clave DNI (Token)</th>
                         <td role="cell" class="term">Inmediato</td>
-                        <td role="cell" class="num">0,6 %<span aria-hidden="true">*</span><span class="sr-only"> (sin IVA adicional publicado)</span></td>
+                        <td role="cell" class="num"><span class="fee-num">0,6 %<span aria-hidden="true">*</span><span class="sr-only"> (sin IVA adicional publicado)</span></span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">QR (Saldo en Cuenta)</th>
                         <td role="cell" class="term">Inmediato</td>
-                        <td role="cell" class="num">0,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">0,8 %</span></td>
                     </tr>
                     </tbody>
                 </table>
@@ -525,22 +526,22 @@
                     <tr role="row">
                         <th scope="row" role="rowheader">Point - Débito</th>
                         <td role="cell" class="term">En el momento</td>
-                        <td role="cell" class="num">3,14 %</td>
+                        <td role="cell" class="num"><span class="fee-num">3,14 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Point - Crédito</th>
                         <td role="cell" class="term">En el momento</td>
-                        <td role="cell" class="num">6,29 %</td>
+                        <td role="cell" class="num"><span class="fee-num">6,29 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Point - Crédito</th>
                         <td role="cell" class="term">10 días</td>
-                        <td role="cell" class="num">4,4 %</td>
+                        <td role="cell" class="num"><span class="fee-num">4,4 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">QR</th>
                         <td role="cell" class="term">En el momento</td>
-                        <td role="cell" class="num">0,8 a 6,29 % (según medio)</td>
+                        <td role="cell" class="num"><span class="fee-num">0,8 a 6,29 %</span><span class="fee-sub">según medio</span></td>
                     </tr>
                     </tbody>
                 </table>
@@ -561,17 +562,17 @@
                     <tr role="row">
                         <th scope="row" role="rowheader">mPOS - Débito</th>
                         <td role="cell" class="term">En el momento</td>
-                        <td role="cell" class="num">2,9 %</td>
+                        <td role="cell" class="num"><span class="fee-num">2,9 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">mPOS - Crédito</th>
                         <td role="cell" class="term">En el momento</td>
-                        <td role="cell" class="num">4,9 %</td>
+                        <td role="cell" class="num"><span class="fee-num">4,9 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Link de Pago</th>
                         <td role="cell" class="term">En el momento</td>
-                        <td role="cell" class="num">4,9 %</td>
+                        <td role="cell" class="num"><span class="fee-num">4,9 %</span></td>
                     </tr>
                     </tbody>
                 </table>
@@ -592,27 +593,27 @@
                     <tr role="row">
                         <th scope="row" role="rowheader">Débito</th>
                         <td role="cell" class="term">1 día hábil</td>
-                        <td role="cell" class="num">1 %</td>
+                        <td role="cell" class="num"><span class="fee-num">1 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Débito</th>
                         <td role="cell" class="term">Inmediata (cuenta Santander)</td>
-                        <td role="cell" class="num">1,53 %</td>
+                        <td role="cell" class="num"><span class="fee-num">1,53 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Crédito</th>
                         <td role="cell" class="term">8 días hábiles</td>
-                        <td role="cell" class="num">2 %</td>
+                        <td role="cell" class="num"><span class="fee-num">2 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Crédito</th>
                         <td role="cell" class="term">Inmediata (cuenta Santander)</td>
-                        <td role="cell" class="num">7,28 %</td>
+                        <td role="cell" class="num"><span class="fee-num">7,28 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">QR (Dinero en cuenta)</th>
                         <td role="cell" class="term">Inmediata</td>
-                        <td role="cell" class="num">0,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">0,8 %</span></td>
                     </tr>
                     </tbody>
                 </table>
@@ -634,27 +635,27 @@
                     <tr role="row">
                         <th scope="row" role="rowheader">Débito</th>
                         <td role="cell" class="term">Inmediata</td>
-                        <td role="cell" class="num">1,6 %</td>
+                        <td role="cell" class="num"><span class="fee-num">1,6 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Débito</th>
                         <td role="cell" class="term">1 día</td>
-                        <td role="cell" class="num">hasta 0,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">hasta 0,8 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Crédito</th>
                         <td role="cell" class="term">Inmediata</td>
-                        <td role="cell" class="num">5,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">5,8 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">Crédito</th>
                         <td role="cell" class="term">Hasta 18 días hábiles</td>
-                        <td role="cell" class="num">hasta 1,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">hasta 1,8 %</span></td>
                     </tr>
                     <tr role="row">
                         <th scope="row" role="rowheader">QR (Dinero en cuenta)</th>
                         <td role="cell" class="term">Inmediata</td>
-                        <td role="cell" class="num">0,8 %</td>
+                        <td role="cell" class="num"><span class="fee-num">0,8 %</span></td>
                     </tr>
                     </tbody>
                 </table>
