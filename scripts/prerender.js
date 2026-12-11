@@ -520,11 +520,21 @@ function build(entities, html) {
     fill('table', tableHtml);
     fill('faq', faqHtml);
     fill('month', esc(monthLabel));
+    const entityList = 'Mercado Pago, Ualá, Getnet, Naranja X, Galicia, Payway y Banco Provincia';
+    fill('lead', `Compará ${entityList} con sus tasas oficiales de ${esc(monthLabel)}.`);
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);
 
-    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>Comisiones por cobrar con tarjeta (${esc(monthLabel)}): Mercado Pago, Ualá, Getnet y más</title>`);
+    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>Comisiones por cobrar con tarjeta (${esc(monthLabel)}): Mercado Pago, Ualá, Getnet, Naranja X y más</title>`);
+    const metaDescription = `Calculá cuánto te cobran por vender con débito, crédito o QR en ${entityList}. Tasas oficiales, verificadas cada semana.`;
+    const socialDescription = `Calculadora de comisiones de ${entityList}. Tasas oficiales, verificadas cada semana.`;
+    const imageAlt = `Calculadora de cobrocontarjeta.com.ar: ingresá el monto de la venta y compará cuánto te queda con ${entityList}.`;
+    html = html.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(metaDescription)}">`);
+    html = html.replace(/<meta property="og:description" content="[^"]*">/, () => `<meta property="og:description" content="${esc(socialDescription)}">`);
+    html = html.replace(/<meta property="og:image:alt" content="[^"]*">/, () => `<meta property="og:image:alt" content="${esc(imageAlt)}">`);
+    html = html.replace(/<meta name="twitter:description" content="[^"]*">/, () => `<meta name="twitter:description" content="${esc(socialDescription)}">`);
+    html = html.replace(/<meta name="twitter:image:alt" content="[^"]*">/, () => `<meta name="twitter:image:alt" content="${esc(imageAlt)}">`);
     html = html.replace(
         /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
         () => `<script type="application/ld+json">\n${scriptJson(jsonLd, 2)}\n    </script>`

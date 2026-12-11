@@ -194,10 +194,9 @@
         "feeUrl": "https://www.naranjax.com/codigo-qr-comercios",
         "apiUrl": "N/A - Cobros desde la app Naranja X",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T22:51:51Z",
+        "lastUpdated": "2026-12-11T23:05:27Z",
         "notes": [
-            "Cobros con Tap (el celular como terminal) y QR desde la app Naranja X. La plata se acredita en la cuenta Naranja X.",
-            "Naranja X cobra con Nave, la plataforma de Banco Galicia, pero publica tasas propias."
+            "Cobros con Tap (el celular como terminal) y QR desde la app Naranja X. La plata se acredita en la cuenta Naranja X."
         ],
         "fees": [
             {

@@ -142,7 +142,6 @@ func (r rates) values() []common.FeeValue {
 // notes are rebuilt on every run, so they never outlive the source.
 var notes = []string{
 	"Cobros con Tap (el celular como terminal) y QR desde la app Naranja X. La plata se acredita en la cuenta Naranja X.",
-	"Naranja X cobra con Nave, la plataforma de Banco Galicia, pero publica tasas propias.",
 }
 
 func run() error {
