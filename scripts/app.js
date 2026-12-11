@@ -5,7 +5,7 @@
 (function () {
     const {
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
-        winnerText, ranking, DEFAULT_AMOUNT, AMOUNT_ERRORS
+        winnerText, resultsTitle, ranking, DEFAULT_AMOUNT, AMOUNT_ERRORS
     } = window.fees;
     const { isStale, staleWarning } = window.verificationDate;
 
@@ -16,12 +16,18 @@
     const aside = document.getElementById('resultados-aparte');
     const amountError = document.getElementById('monto-error');
     const status = document.getElementById('resultados-estado');
+    const title = document.getElementById('resultados-titulo');
+    const peek = document.getElementById('calc-peek');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
     let entities = null;
     let trackTimer = null;
     let announceTimer = null;
     let lastAmountValue = amountInput.value;
+    // The last amount that stayed in the field for a moment. A dimmed list
+    // shows this one, not a keystroke on the way to an error ("1.000.000.00").
+    let settledAmount = DEFAULT_AMOUNT;
 
     function state() {
         const { amount, error } = validateAmount(amountInput.value);
@@ -33,11 +39,30 @@
         };
     }
 
-    function render() {
+    // cue: true for a Débito/Crédito/QR or IVA change, which happens a few
+    // times per visit. Typing re-renders on every keystroke, so it never animates.
+    function render(cue) {
         if (!entities) return;
         const s = state();
         showAmountError(s.error);
-        list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva, s.error);
+        // An empty or invalid amount dims the last results instead of
+        // collapsing the list, so one Backspace does not move the page.
+        const waiting = Boolean(s.error || !s.amount);
+        if (waiting && list.querySelector('.result-row')) {
+            list.innerHTML = resultsHtml(entities, s.type, settledAmount, s.iva, null);
+            list.dataset.stale = '';
+            list.setAttribute('aria-hidden', 'true');
+            title.textContent = s.error
+                ? 'Corregí el monto para ver cuánto te queda'
+                : 'Ingresá el monto para ver cuánto te queda';
+        } else {
+            delete list.dataset.stale;
+            list.removeAttribute('aria-hidden');
+            list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva, s.error);
+            title.textContent = resultsTitle(s.type, s.amount, s.iva);
+            if (cue === true) cueChange();
+        }
+        if (peek) peek.textContent = waiting ? '' : winnerText(entities, s.type, s.amount, s.iva);
         announce(s);
         // aria-live: write only on change, or each keystroke re-announces it.
         const asideNow = asideText(entities, s.type);
@@ -60,6 +85,24 @@
         }, 800);
     }
 
+    // A short fade and lift so the new order reads as a change, not a jump.
+    // Reduced motion keeps the fade and drops the movement.
+    function cueChange() {
+        if (!list.animate) return;
+        const from = reduceMotion.matches ? { opacity: 0.5 } : { opacity: 0.5, transform: 'translateY(4px)' };
+        const to = reduceMotion.matches ? { opacity: 1 } : { opacity: 1, transform: 'none' };
+        list.animate([from, to], { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    }
+
+    // On phones the results sit under the card, behind the keyboard. Enter
+    // ("Listo") closes the keyboard and brings them into view.
+    function showResults() {
+        const results = list.closest('.results');
+        if (!results || window.matchMedia('(min-width: 1024px)').matches) return;
+        amountInput.blur();
+        results.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    }
+
     // The error sits under the field, tied to it by aria-describedby.
     function showAmountError(error) {
         const text = error ? AMOUNT_ERRORS[error] : '';
@@ -77,6 +120,7 @@
     function announce(s) {
         clearTimeout(announceTimer);
         announceTimer = setTimeout(() => {
+            if (!s.error && s.amount) settledAmount = s.amount;
             status.textContent = s.error
                 ? AMOUNT_ERRORS[s.error]
                 : winnerText(entities, s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
@@ -103,6 +147,7 @@
     function formatAmountField() {
         const { amount, error } = validateAmount(amountInput.value);
         if (error) return;
+        if (amount) settledAmount = amount;
         amountInput.value = amount ? amountFmt.format(amount) : '';
         lastAmountValue = amountInput.value;
     }
@@ -122,7 +167,10 @@
 
     amountInput.addEventListener('input', formatWhileTyping);
     amountInput.addEventListener('blur', formatAmountField);
-    form.addEventListener('change', render);
+    form.addEventListener('change', (event) => render(event.target !== amountInput));
+    amountInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') showResults();
+    });
     amountInput.addEventListener('focus', () => amountInput.select());
 
     // entity_view used to fire when a visitor opened a provider's detail

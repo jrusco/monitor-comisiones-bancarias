@@ -62,7 +62,7 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
     assert.equal(payway.ratesAreMaximum, true, 'data.json bna must keep ratesAreMaximum');
     assert.doesNotMatch(payway.logoUrl || '', /bna/i);
 
-    const { html } = build(entities, fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+    const { html } = build(readData(), readHtml());
     const card = html.match(/<article class="provider" id="entidad-bna"[\s\S]*?<\/article>/)[0];
     assert.match(card, /Arancel máximo \+ IVA/);
     assert.match(card, /arancel máximo publicado/);
@@ -146,7 +146,7 @@ test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', ()
     assert.match(answer(/cobra Banco Galicia/), /máximo publicado/);
     // In Galicia's card a ceiling row reads "hasta", never "(máximo publicado)".
     const galCard = html.match(/<article class="provider" id="entidad-galicia"[\s\S]*?<\/article>/)[0];
-    assert.match(galCard, /<td role="cell" class="num">hasta 0,8\s%<\/td>/);
+    assert.match(galCard, /<td role="cell" class="num"><span class="fee-num">hasta 0,8\s%<\/span><\/td>/);
     assert.doesNotMatch(galCard, /\(máximo publicado\)/);
     assert.match(galCard, /«Hasta» es el arancel máximo/);
     assert.match(answer(/Galicia o Mercado Pago/), /Galicia \(Nave\) [\d,]+ % \+ IVA/);
@@ -174,4 +174,9 @@ test('the new providers rank in every calculator tab (issue 62)', () => {
         const ids = new Set(fees.options(data, type).map((o) => o.entityId));
         for (const id of ['getnet', 'galicia']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
     }
+});
+
+test('a rate note such as "según marca" sits under the number, not inside it', () => {
+    const { html } = build(readData(), readHtml());
+    assert.match(html, /<span class="fee-num">1,4 a 1,6\s%<\/span><span class="fee-sub">según marca<\/span>/);
 });

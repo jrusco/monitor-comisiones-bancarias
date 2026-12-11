@@ -35,8 +35,41 @@ test('adds 21% IVA to the fee', () => {
 
 test('ranges show both pesos amounts with a $ sign', () => {
     const html = fees.resultsHtml(entities, 'debito', 10000, true);
-    assert.match(html, /−\$169 a \$194/);
+    // Each end in its own span, so a phone can break the range between them.
+    assert.match(html, /<span class="range-part">−\$169<\/span> <span class="range-part">a −\$194<\/span>/);
     assert.match(html, /Menor costo/);
+});
+
+test('centavos: under $1 always, and for every amount of a sale with centavos or under $1.000', () => {
+    assert.equal(fees.money(0.1), '$0,10');
+    assert.equal(fees.money(96.8), '$97');
+    assert.equal(fees.money(96.8, true), '$96,80');
+    assert.equal(fees.money(150000.4), '$150.000');
+    assert.equal(fees.usesCents(10000), false);
+    assert.equal(fees.usesCents(1500.5), true);
+    assert.equal(fees.usesCents(500), true);
+    assert.match(fees.resultsHtml(entities, 'debito', 10000, true), /−\$380</);
+    assert.match(fees.resultsHtml(entities, 'debito', 1500.5, true), /\$1\.\d{3},\d{2}</);
+});
+
+test('rows follow the IVA setting', () => {
+    assert.match(fees.resultsHtml(entities, 'debito', 10000, true), /%\u00a0\+\u00a0IVA/);
+    const off = fees.resultsHtml(entities, 'debito', 10000, false);
+    assert.doesNotMatch(off, /\+\u00a0IVA|\+ IVA/);
+    assert.match(off, /sin\u00a0IVA/);
+});
+
+test('a typed 0 is an error, an empty field is not', () => {
+    assert.deepEqual(fees.validateAmount('0'), { amount: 0, error: 'zero' });
+    assert.deepEqual(fees.validateAmount('0,00'), { amount: 0, error: 'zero' });
+    assert.ok(fees.AMOUNT_ERRORS.zero);
+});
+
+test('results title names the amount, the payment type and IVA off', () => {
+    assert.equal(fees.resultsTitle('credito', 150000, true), 'Te quedan de $150.000 con crédito');
+    assert.equal(fees.resultsTitle('qr', 10000, false), 'Te quedan de $10.000 con QR, sin sumar IVA');
+    assert.equal(fees.resultsTitle('debito', 0, true), 'Te quedan, de mayor a menor');
+    assert.equal(fees.resultsTitle('debito', 1500.5, true), 'Te quedan de $1.500,50 con débito');
 });
 
 const amountOf = (text) => fees.validateAmount(text).amount;
@@ -65,7 +98,7 @@ test('labels published maximum tariffs in the results (issue 66)', () => {
     const capped = [{ ...entities[0], ratesAreMaximum: true }, entities[1]];
     const html = fees.resultsHtml(capped, 'debito', 10000, true);
     const [rowA, rowB] = html.split('</li>');
-    assert.match(rowA, /<p class="result-meta">Arancel máximo 1,4 a 1,6\s%\s\+ IVA/);
+    assert.match(rowA, /<p class="result-meta">Arancel máximo 1,4\sa\s1,6\s%\s\+\sIVA/);
     assert.match(rowA, /Te quedan como mínimo /);
     assert.doesNotMatch(rowB, /Arancel máximo|como mínimo/);
 });
@@ -123,7 +156,7 @@ test('valid amounts parse as before (issue 71)', () => {
     for (const [text, amount] of Object.entries(cases)) {
         assert.deepEqual(fees.validateAmount(text), { amount, error: null }, text);
     }
-    for (const text of ['', '0', '  ', '$']) {
+    for (const text of ['', '  ', '$']) {
         assert.deepEqual(fees.validateAmount(text), { amount: 0, error: null }, JSON.stringify(text));
     }
 });
