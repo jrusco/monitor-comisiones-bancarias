@@ -184,6 +184,40 @@
         ]
     },
     {
+        "id": "naranjax",
+        "name": "Naranja X",
+        "type": "Agregador (Fintech)",
+        "color": "bg-naranjax-primary",
+        "textColor": "text-naranjax-dark",
+        "logo": "NX",
+        "logoUrl": "assets/logos/naranjax.svg",
+        "feeUrl": "https://www.naranjax.com/codigo-qr-comercios",
+        "apiUrl": "N/A - Cobros desde la app Naranja X",
+        "hasApi": false,
+        "lastUpdated": "2026-12-11T22:51:51Z",
+        "notes": [
+            "Cobros con Tap (el celular como terminal) y QR desde la app Naranja X. La plata se acredita en la cuenta Naranja X.",
+            "Naranja X cobra con Nave, la plataforma de Banco Galicia, pero publica tasas propias."
+        ],
+        "fees": [
+            {
+                "concept": "Débito (Tap/QR)",
+                "term": "Inmediata",
+                "rate": "1.2% + IVA"
+            },
+            {
+                "concept": "Crédito (Tap/QR)",
+                "term": "Inmediata",
+                "rate": "4.5% + IVA"
+            },
+            {
+                "concept": "QR (Dinero en cuenta)",
+                "term": "Inmediata",
+                "rate": "0.8% + IVA"
+            }
+        ]
+    },
+    {
         "id": "galicia",
         "name": "Banco Galicia (Nave)",
         "type": "Banco (Nave)",

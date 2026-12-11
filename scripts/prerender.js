@@ -140,6 +140,9 @@ function build(entities, html) {
     const getnetCredit = need('getnet', 'crédito a plazo', (c, t) => c === 'Crédito' && !isNow(t));
     const getnetCreditNow = need('getnet', 'crédito inmediato', (c, t) => c === 'Crédito' && isNow(t));
     const getnetQR = need('getnet', 'QR dinero en cuenta', (c) => /^QR/.test(c));
+    const nxDebit = need('naranjax', 'débito', (c) => /Débito/.test(c));
+    const nxCredit = need('naranjax', 'crédito', (c) => /Crédito/.test(c));
+    const nxQR = need('naranjax', 'QR dinero en cuenta', (c) => /^QR/.test(c));
     const galDebitNow = need('galicia', 'débito inmediato', (c, t) => /Débito/.test(c) && isNow(t));
     const galDebit = need('galicia', 'débito a plazo', (c, t) => /Débito/.test(c) && !isNow(t));
     const galCreditNow = need('galicia', 'crédito inmediato', (c, t) => /Crédito/.test(c) && isNow(t));
@@ -279,6 +282,39 @@ function build(entities, html) {
                 'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
             ],
             note: 'Las tasas de Getnet son máximos publicados; las de Mercado Pago son de la provincia de Buenos Aires. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+        },
+        {
+            // Tasa
+            q: '¿Cuánto cobra Naranja X por cobrar con débito y crédito?',
+            lead: `Naranja X cobra <strong>${rateHtml(nxDebit)}</strong> en débito y <strong>${rateHtml(nxCredit)}</strong> en crédito, con acreditación ${lower(nxDebit.term)}.`,
+            table: {
+                head: ['Medio', 'Comisión', 'Acreditación'],
+                rows: [
+                    ['Débito con Tap o QR', rateHtml(nxDebit), esc(nxDebit.term)],
+                    ['Crédito con Tap o QR', rateHtml(nxCredit), esc(nxCredit.term)],
+                    ['QR con dinero en cuenta', rateHtml(nxQR), esc(nxQR.term)]
+                ]
+            },
+            note: 'Son las tasas para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta.',
+            source: sourceLink(byId.naranjax, 'Comisiones de Naranja X')
+        },
+        {
+            // Comparación
+            q: '¿Naranja X o Ualá: cuál cobra menos?',
+            lead: `En débito, <strong>${cheaper(nxDebit, ualaDebit, 'Naranja X', 'Ualá')}</strong>: ${rateHtml(nxDebit)} contra ${rateHtml(ualaDebit)}.`,
+            table: {
+                head: ['', 'Naranja X', 'Ualá'],
+                rows: [
+                    ['Débito', `${rateHtml(nxDebit)}, ${whenText(nxDebit.term)}`, `${rateHtml(ualaDebit)}, ${whenText(ualaDebit.term)}`],
+                    ['Crédito', `${rateHtml(nxCredit)}, ${whenText(nxCredit.term)}`, `${rateHtml(ualaCredit)}, ${whenText(ualaCredit.term)}`],
+                    ['QR con dinero en cuenta', rateHtml(nxQR), '—']
+                ]
+            },
+            points: [
+                `En crédito, ${cheaper(nxCredit, ualaCredit, 'Naranja X', 'Ualá')}.`,
+                'Naranja X cobra con el celular (Tap) o QR; Ualá Bis usa un lector que se conecta al celular.'
+            ],
+            note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
         },
         {
             // Tasa
@@ -428,7 +464,7 @@ function build(entities, html) {
                 '@type': 'Dataset',
                 '@id': `${SITE}#datos`,
                 name: 'Comisiones por cobro con tarjeta en Argentina',
-                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Banco Galicia, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
+                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
                 url: SITE,
                 inLanguage: 'es-AR',
                 isAccessibleForFree: true,
