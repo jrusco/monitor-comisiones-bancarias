@@ -80,10 +80,10 @@ test('parses Argentine amounts', () => {
     assert.equal(amountOf('abc'), 0);
 });
 
-test('reads a lone decimal dot as a decimal point', () => {
-    assert.equal(amountOf('99.5'), 99.5);
-    assert.equal(amountOf('1234.56'), 1234.56);
+test('reads a dot as a thousands dot, and only a dot that cannot be one as decimal', () => {
+    assert.equal(amountOf('99.5'), 995);
     assert.equal(amountOf('1.234.567'), 1234567);
+    assert.equal(amountOf('1234.56'), 1234.56);
     assert.equal(amountOf('.5'), 0.5);
 });
 
@@ -135,9 +135,13 @@ test('rejects dots that are neither thousands nor one decimal dot', () => {
     }
 });
 
-test('accepts the dots a user types on the way to a valid amount', () => {
-    // "1.2" and "1.23" read as decimals until a third digit makes "1.234".
-    const cases = { '1.': 1, '1.2': 1.2, '1.23': 1.23, '1.234': 1234, '99.': 99, '1.234,': 1234, '12.345,6': 12345.6 };
+test('accepts the dots a user types on the way to a valid amount (issue 82)', () => {
+    // A group still being typed counts as thousands: the amount grows digit
+    // by digit, as it does without dots, and never jumps to centavos.
+    const cases = {
+        '1.': 1, '1.2': 12, '1.23': 123, '1.234': 1234, '99.': 99, '1.234,': 1234, '12.345,6': 12345.6,
+        '1.000.': 1000, '1.000.0': 10000, '1.000.00': 100000, '12.345.67': 1234567
+    };
     for (const [text, amount] of Object.entries(cases)) {
         assert.deepEqual(fees.validateAmount(text), { amount, error: null }, text);
     }
@@ -152,7 +156,7 @@ test('caps the amount at MAX_AMOUNT (issue 71)', () => {
 });
 
 test('valid amounts parse as before (issue 71)', () => {
-    const cases = { '10.000': 10000, '1500,75': 1500.75, '$ 25.000': 25000, '10 000': 10000, '99.5': 99.5, '1.234.567': 1234567 };
+    const cases = { '10.000': 10000, '1500,75': 1500.75, '$ 25.000': 25000, '10 000': 10000, '99,5': 99.5, '1.234.567': 1234567 };
     for (const [text, amount] of Object.entries(cases)) {
         assert.deepEqual(fees.validateAmount(text), { amount, error: null }, text);
     }
@@ -163,52 +167,89 @@ test('valid amounts parse as before (issue 71)', () => {
 
 test('groups thousands while typing and keeps the caret by the same digit (issue 71)', () => {
     const f = fees.formatAmountInput;
-    assert.deepEqual(f('1234', 4, false, false), { value: '1.234', caret: 5 });
-    assert.deepEqual(f('12345', 3, false, false), { value: '12.345', caret: 4 });
+    const grouped = { prevGrouped: true };
+    assert.deepEqual(f('1234', 4), { value: '1.234', caret: 5 });
+    assert.deepEqual(f('12345', 3), { value: '12.345', caret: 4 });
     // A digit typed in the middle of a grouped number.
-    assert.deepEqual(f('1.2345', 3, true, false), { value: '12.345', caret: 2 });
+    assert.deepEqual(f('1.2345', 3, grouped), { value: '12.345', caret: 2 });
     // Backspace at the end of "1.234" leaves "1.23": thousands dots, not decimals.
-    assert.deepEqual(f('1.23', 4, true, false), { value: '123', caret: 3 });
+    assert.deepEqual(f('1.23', 4, grouped), { value: '123', caret: 3 });
     // A decimal comma, typed or kept.
-    assert.deepEqual(f('1500,', 5, false, false), { value: '1.500,', caret: 6 });
-    assert.deepEqual(f('1.500,7', 7, true, false), { value: '1.500,7', caret: 7 });
-    // A dot typed after grouped digits is the decimal separator.
-    assert.deepEqual(f('1.234.', 6, true, true), { value: '1.234,', caret: 6 });
+    assert.deepEqual(f('1500,', 5), { value: '1.500,', caret: 6 });
+    assert.deepEqual(f('1.500,7', 7, grouped), { value: '1.500,7', caret: 7 });
     // Pasted text.
-    assert.deepEqual(f('$ 25.000', 8, false, false), { value: '25.000', caret: 6 });
-    assert.deepEqual(f('10 000', 6, false, false), { value: '10.000', caret: 6 });
-    assert.deepEqual(f('0010', 4, false, false), { value: '10', caret: 2 });
+    assert.deepEqual(f('$ 25.000', 8), { value: '25.000', caret: 6 });
+    assert.deepEqual(f('10 000', 6), { value: '10.000', caret: 6 });
+    assert.deepEqual(f('0010', 4), { value: '10', caret: 2 });
 });
 
 test('leaves possible decimal dots and invalid text as typed (issue 71)', () => {
     const f = fees.formatAmountInput;
-    assert.equal(f('99.', 3, false, true), null);
-    assert.equal(f('99.5', 4, false, false), null);
-    assert.equal(f('10.0', 4, false, false), null);
-    assert.equal(f('-500', 4, false, false), null);
-    assert.equal(f('1e6', 3, false, false), null);
-    assert.equal(f('1,2,3', 5, false, false), null);
+    assert.equal(f('99.', 3, { typedDot: true }), null);
+    assert.equal(f('99.5', 4), null);
+    assert.equal(f('10.0', 4), null);
+    assert.equal(f('-500', 4), null);
+    assert.equal(f('1e6', 3), null);
+    assert.equal(f('1,2,3', 5), null);
     assert.equal(fees.hasOnlyGroupingDots('1.234'), true);
     assert.equal(fees.hasOnlyGroupingDots('12.345,6'), true);
     assert.equal(fees.hasOnlyGroupingDots('99.5'), false);
     assert.equal(fees.hasOnlyGroupingDots('1234'), false);
 });
 
-test('pasted text ignores the grouping of the value it replaces', () => {
-    // Pasting "99.5" over the selected "10.000" must not read as 995.
-    const pasted = fees.amountEditFlags('insertFromPaste', null, '10.000');
-    assert.deepEqual(pasted, { prevGrouped: false, typedDot: false });
-    assert.equal(fees.formatAmountInput('99.5', 4, pasted.prevGrouped, pasted.typedDot), null);
-    assert.deepEqual(fees.validateAmount('99.5'), { amount: 99.5, error: null });
-    // Without the paste guard the old grouping would turn it into 995.
-    assert.deepEqual(fees.formatAmountInput('99.5', 4, true, false), { value: '995', caret: 3 });
+// What the field shows and calculates after typing text one key at a time
+// at the end of the field, as scripts/app.js formatWhileTyping does.
+function typeKeys(text) {
+    let value = '';
+    for (const key of text) {
+        const raw = value + key;
+        const next = fees.formatAmountInput(raw, raw.length, fees.amountEditFlags('insertText', key, value));
+        value = next ? next.value : raw;
+    }
+    return { value, ...fees.validateAmount(value) };
+}
+
+// Pasting text over the whole field (selected, as on focus).
+function paste(text, over = '10.000') {
+    const next = fees.formatAmountInput(text, text.length, fees.amountEditFlags('insertFromPaste', null, over));
+    const value = next ? next.value : text;
+    return { value, ...fees.validateAmount(value) };
+}
+
+test('typing thousands dots key by key keeps them thousands dots (issue 82)', () => {
+    assert.deepEqual(typeKeys('1.000.000'), { value: '1.000.000', amount: 1000000, error: null });
+    assert.deepEqual(typeKeys('12.345.678'), { value: '12.345.678', amount: 12345678, error: null });
+    assert.deepEqual(typeKeys('1.500,50'), { value: '1.500,50', amount: 1500.5, error: null });
+    // Without dots, the field adds them.
+    assert.deepEqual(typeKeys('1000000'), { value: '1.000.000', amount: 1000000, error: null });
+    assert.deepEqual(typeKeys('150050'), { value: '150.050', amount: 150050, error: null });
+    assert.deepEqual(typeKeys('1500,5'), { value: '1.500,5', amount: 1500.5, error: null });
+    // A dot typed after a complete group stays a dot until the next group.
+    assert.deepEqual(typeKeys('1.000.'), { value: '1.000.', amount: 1000, error: null });
+    assert.deepEqual(typeKeys('1.000.0'), { value: '1.000.0', amount: 10000, error: null });
+    // Every step on the way to 1.000.000 is a whole number of pesos.
+    let typed = '';
+    for (const key of '1.000.000') {
+        typed += key;
+        const { amount, error } = typeKeys(typed);
+        assert.equal(error, null, typed);
+        assert.ok(Number.isInteger(amount), `${typed} -> ${amount}`);
+    }
+    const typedDot = fees.amountEditFlags('insertText', '.', '1.234');
+    assert.deepEqual(typedDot, { prevGrouped: true, typedDot: true, pasted: false });
 });
 
-test('a dot typed after a grouped value becomes the decimal comma', () => {
-    const typed = fees.amountEditFlags('insertText', '.', '1.234');
-    assert.deepEqual(typed, { prevGrouped: true, typedDot: true });
-    assert.deepEqual(fees.formatAmountInput('1.234.', 6, typed.prevGrouped, typed.typedDot), { value: '1.234,', caret: 6 });
-    assert.deepEqual(fees.amountEditFlags('insertText', '5', '99'), { prevGrouped: false, typedDot: false });
+test('pasted amounts still work, and a pasted decimal dot becomes the comma (issue 82)', () => {
+    assert.deepEqual(fees.amountEditFlags('insertFromPaste', null, '10.000'), { prevGrouped: false, typedDot: false, pasted: true });
+    assert.deepEqual(paste('1.000.000'), { value: '1.000.000', amount: 1000000, error: null });
+    assert.deepEqual(paste('12.345.678'), { value: '12.345.678', amount: 12345678, error: null });
+    assert.deepEqual(paste('1.500,50'), { value: '1.500,50', amount: 1500.5, error: null });
+    assert.deepEqual(paste('$ 25.000'), { value: '25.000', amount: 25000, error: null });
+    // A phone in another locale: "99.5" pasted over "10.000" is 99,5, not 995.
+    assert.deepEqual(paste('99.5'), { value: '99,5', amount: 99.5, error: null });
+    assert.deepEqual(paste('1234.56'), { value: '1.234,56', amount: 1234.56, error: null });
+    assert.deepEqual(paste('1.234'), { value: '1.234', amount: 1234, error: null });
+    assert.deepEqual(paste('100.000.001'), { value: '100.000.001', amount: 0, error: 'max' });
 });
 
 test('the results list renders the amount error state', () => {
@@ -276,4 +317,53 @@ test('the ranking shows one row per provider: its cheapest option', () => {
     const ranked = fees.ranking(e, 'debito');
     assert.deepEqual(ranked.map((o) => [o.entityId, o.term]), [['p', '24 hs'], ['g', '1 día']]);
     assert.equal((fees.resultsHtml(e, 'debito', 10000, true).match(/class="result-row/g) || []).length, 2);
+});
+
+// Real providers with one of them past the 14-day check (issue 82).
+const { markStale, buildTime, STALE_AFTER_MS } = require('./verification-date');
+const realData = () => JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data.json'), 'utf8'));
+const DAY = 24 * 60 * 60 * 1000;
+
+function withStale(ids) {
+    const data = realData();
+    const now = buildTime(data);
+    for (const entity of data) {
+        entity.lastUpdated = new Date(ids.includes(entity.id) ? now - STALE_AFTER_MS - DAY : now - DAY).toISOString();
+    }
+    return markStale(data, now);
+}
+
+test('an unverified provider shows "Sin verificar desde el …" on its row and never gets "Menor costo" (issue 82)', () => {
+    const fresh = withStale([]);
+    const freshTop = fees.resultsHtml(fresh, 'debito', 10000, true).match(/<li class="result-row is-best"[^>]*data-entity="([^"]+)"/)[1];
+    const html = fees.resultsHtml(withStale([freshTop]), 'debito', 10000, true);
+    const row = html.match(new RegExp(`<li class="result-row[^"]*" data-entity="${freshTop}">[\\s\\S]*?</li>`))[0];
+    assert.match(row, /class="result-row is-unverified"/);
+    assert.match(row, /<p class="result-unverified">Sin verificar desde el \d{1,2}\sde\s[a-z]{3,4}\.?\sde\s\d{4}<\/p>/);
+    assert.doesNotMatch(row, /Menor costo/);
+    // The next fresh exact rate gets the tag instead.
+    const best = html.match(/<li class="result-row is-best"[^>]*data-entity="([^"]+)"/);
+    assert.ok(best, 'a fresh row is "Menor costo"');
+    assert.notEqual(best[1], freshTop);
+    const stale = withStale([freshTop]);
+    const name = stale.find((e) => e.id === freshTop).name;
+    assert.doesNotMatch(fees.winnerText(stale, 'debito', 10000, true), new RegExp(name.replace(/[()]/g, '\\$&')));
+    // The stale row keeps its place by price: it is still listed first.
+    assert.match(html, new RegExp(`^<li class="result-row is-unverified" data-entity="${freshTop}"`));
+});
+
+test('with every provider unverified, no row is "Menor costo" and the status names nobody (issue 82)', () => {
+    const all = withStale(realData().map((e) => e.id));
+    for (const type of ['debito', 'credito', 'qr']) {
+        const html = fees.resultsHtml(all, type, 10000, true);
+        assert.doesNotMatch(html, /Menor costo|is-best/, type);
+        assert.equal((html.match(/Sin verificar desde el/g) || []).length, fees.ranking(all, type).length, type);
+        assert.equal(fees.winnerText(all, type, 10000, true), '', type);
+    }
+});
+
+test('nothing is marked when every provider is within 14 days', () => {
+    const html = fees.resultsHtml(withStale([]), 'debito', 10000, true);
+    assert.doesNotMatch(html, /Sin verificar|is-unverified/);
+    assert.match(html, /Menor costo/);
 });
