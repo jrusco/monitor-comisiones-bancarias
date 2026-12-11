@@ -144,6 +144,11 @@ test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', ()
     assert.match(answer(/Getnet o Mercado Pago/), /Mercado Pago cobra menos que el máximo publicado de Getnet/);
     assert.doesNotMatch(answer(/cobra Getnet/), /: \d/, 'Getnet table rows say hasta');
     assert.match(answer(/cobra Banco Galicia/), /máximo publicado/);
+    // In Galicia's card a ceiling row reads "hasta", never "(máximo publicado)".
+    const galCard = html.match(/<article class="provider" id="entidad-galicia"[\s\S]*?<\/article>/)[0];
+    assert.match(galCard, /<td role="cell" class="num">hasta 0,8\s%<\/td>/);
+    assert.doesNotMatch(galCard, /\(máximo publicado\)/);
+    assert.match(galCard, /«Hasta» es el arancel máximo/);
     assert.match(answer(/Galicia o Mercado Pago/), /Galicia \(Nave\) [\d,]+ % \+ IVA/);
 
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];

@@ -186,14 +186,16 @@ test('the results list renders the amount error state', () => {
     assert.match(fees.resultsHtml(entities, 'debito', 0, true, null), /Ingresá el monto/);
 });
 
-test('a tie between an exact rate and a published maximum says "como mínimo"', () => {
+test('a published maximum never shares "Menor costo" with an exact rate', () => {
     // Banco Provincia (exact 0,8 %) sorts before Payway (maximum 0,8 %) on QR.
     const tie = [
         { id: 'bapro', name: 'Banco Provincia', color: 'bg-x', fees: [{ concept: 'QR (Saldo en Cuenta)', term: 'Inmediato', rate: '0.8% + IVA' }] },
         { id: 'bna', name: 'Payway', color: 'bg-y', ratesAreMaximum: true, fees: [{ concept: 'QR', term: 'Inmediato', rate: '0.8% + IVA' }] }
     ];
     assert.equal(fees.options(tie, 'qr')[0].name, 'Banco Provincia');
-    assert.equal(fees.winnerText(tie, 'qr', 10000, true), 'Menor costo: Banco Provincia y Payway, te quedan como mínimo $9.903.');
+    assert.equal(fees.winnerText(tie, 'qr', 10000, true), 'Menor costo: Banco Provincia, te quedan $9.903.');
+    const html = fees.resultsHtml(tie, 'qr', 10000, true);
+    assert.equal((html.match(/Menor costo/g) || []).length, 1, 'only the exact rate gets the tag');
 });
 
 test('the status sentence names only the cheapest option (issue 70)', () => {
@@ -215,5 +217,30 @@ test('three or more tied winners read as a list, with exact rates before ceiling
     const mk = (id, name, rate, max) => ({ id, name, color: 'x', ratesAreMaximum: max, fees: [{ concept: 'QR', term: 'Inmediata', rate }] });
     const entities = [mk('c', 'Ceiling', '0.8% + IVA', true), mk('b', 'Beta', '0.8% + IVA', false), mk('a', 'Alfa', '0.8% + IVA', false)];
     assert.deepEqual(fees.options(entities, 'qr').map((o) => o.name), ['Alfa', 'Beta', 'Ceiling']);
-    assert.match(fees.winnerText(entities, 'qr', 10000, true), /^Menor costo: Alfa, Beta y Ceiling, te quedan como mínimo/);
+    assert.equal(fees.winnerText(entities, 'qr', 10000, true), 'Menor costo: Alfa y Beta, te quedan $9.903.');
+    const three = [...entities, mk('d', 'Delta', '0.8% + IVA', false)];
+    assert.match(fees.winnerText(three, 'qr', 10000, true), /^Menor costo: Alfa, Beta y Delta, te quedan \$9\.903\.$/);
+});
+
+test('a ceiling below every exact rate ranks first but gets no "Menor costo" tag', () => {
+    const mk = (id, name, rate, max) => ({ id, name, color: 'x', ratesAreMaximum: max, fees: [{ concept: 'QR', term: 'Inmediata', rate }] });
+    const entities = [mk('c', 'Ceiling', '0.5% + IVA', true), mk('a', 'Alfa', '0.8% + IVA', false)];
+    const html = fees.resultsHtml(entities, 'qr', 10000, true);
+    const rows = html.split('</li>').filter((r) => r.includes('result-row'));
+    assert.doesNotMatch(rows[0], /Menor costo/);
+    assert.match(rows[1], /Menor costo/);
+    assert.equal(fees.winnerText(entities, 'qr', 10000, true), 'Menor costo: Alfa, te quedan $9.903.');
+    // With only ceilings, the sentence names the lowest one, "como mínimo".
+    assert.match(fees.winnerText([entities[0]], 'qr', 10000, true), /^Menor costo: Ceiling, te quedan como mínimo/);
+});
+
+test('the ranking shows one row per provider: its cheapest option', () => {
+    const e = [{ id: 'g', name: 'G', color: 'x', fees: [
+        { concept: 'Débito', term: 'Inmediata', rate: '1.6% + IVA' },
+        { concept: 'Débito', term: '1 día', rate: '0.8% + IVA (máximo publicado)' }
+    ] }, { id: 'p', name: 'P', color: 'y', fees: [{ concept: 'Débito', term: '24 hs', rate: '0.8% + IVA' }] }];
+    assert.equal(fees.options(e, 'debito').length, 3);
+    const ranked = fees.ranking(e, 'debito');
+    assert.deepEqual(ranked.map((o) => [o.entityId, o.term]), [['p', '24 hs'], ['g', '1 día']]);
+    assert.equal((fees.resultsHtml(e, 'debito', 10000, true).match(/class="result-row/g) || []).length, 2);
 });

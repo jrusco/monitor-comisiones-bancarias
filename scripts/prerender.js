@@ -28,8 +28,17 @@ function rateHtml(fee, withIVA = true) {
 
 // Rate for a table cell under "Comisión + IVA": a short asterisk, explained
 // under the table, keeps the column narrow on phones.
+// A row whose rate ends in "(máximo publicado)" reads "hasta 0,8 %": the
+// note would otherwise wrap the narrow rate column into three lines.
+const MAX_NOTE = /\s*\([^)]*máximo[^)]*\)\s*$/i;
+function isMaxRow(fee) {
+    return MAX_NOTE.test(fee.rate);
+}
+
 function rateCell(fee) {
-    const label = esc(fees.rateLabel(fee, false));
+    const label = isMaxRow(fee)
+        ? `hasta ${esc(fees.rateLabel({ ...fee, rate: fee.rate.replace(MAX_NOTE, '') }, false))}`
+        : esc(fees.rateLabel(fee, false));
     return lacksIVA(fee)
         ? `${label}<span aria-hidden="true">*</span><span class="sr-only"> (${NO_IVA_PHRASE})</span>`
         : label;
@@ -40,6 +49,7 @@ function rateCell(fee) {
 function providerNotes(entity) {
     const notes = [
         ...(entity.ratesAreMaximum ? ['Son los aranceles máximos que publica la fuente. Tu contrato puede tener una tasa menor.'] : []),
+        ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es el arancel máximo que publica la fuente: tu contrato puede tener una tasa menor.'] : []),
         ...(entity.notes || [])
     ];
     return notes.length ? `
@@ -76,10 +86,10 @@ function build(entities, html) {
             ? `<img src="${esc(entity.logoUrl)}" alt="" width="40" height="40" class="provider-logo ${esc(entity.color)}" loading="lazy">`
             : `<span class="provider-logo ${esc(entity.color)}" aria-hidden="true"></span>`;
         const rows = entity.fees.map((fee) => `
-                    <tr>
-                        <th scope="row">${esc(fee.concept)}</th>
-                        <td>${esc(fee.term)}</td>
-                        <td class="num">${rateCell(fee)}</td>
+                    <tr role="row">
+                        <th scope="row" role="rowheader">${esc(fee.concept)}</th>
+                        <td role="cell" class="term">${esc(fee.term)}</td>
+                        <td role="cell" class="num">${rateCell(fee)}</td>
                     </tr>`).join('');
         return `
             <article class="provider" id="entidad-${esc(entity.id)}" data-entity="${esc(entity.id)}" data-updated="${esc(entity.lastUpdated || '')}">
@@ -90,10 +100,10 @@ function build(entities, html) {
                         <p class="provider-type">${esc(entity.type)}</p>
                     </div>
                 </header>
-                <table class="fee-table">
+                <table class="fee-table" role="table">
                     <caption class="sr-only">Comisiones de ${esc(entity.name)}</caption>
-                    <thead><tr><th scope="col">Medio</th><th scope="col">Acreditación</th><th scope="col" class="num">${entity.ratesAreMaximum ? 'Arancel máximo + IVA' : 'Comisión + IVA'}</th></tr></thead>
-                    <tbody>${rows}
+                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th><th scope="col" role="columnheader" class="term">Acreditación</th><th scope="col" role="columnheader" class="num">${entity.ratesAreMaximum ? 'Arancel máximo + IVA' : 'Comisión + IVA'}</th></tr></thead>
+                    <tbody role="rowgroup">${rows}
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
                 <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${providerNotes(entity)}
@@ -471,7 +481,7 @@ function build(entities, html) {
         () => `<script type="application/ld+json">\n${scriptJson(jsonLd, 2)}\n    </script>`
     );
 
-    return { html, debitCount: fees.options(entities, 'debito').length, faqCount: faq.length, monthLabel };
+    return { html, debitCount: fees.ranking(entities, 'debito').length, faqCount: faq.length, monthLabel };
 }
 
 module.exports = { build };
