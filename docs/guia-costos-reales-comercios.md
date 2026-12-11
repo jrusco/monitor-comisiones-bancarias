@@ -36,20 +36,20 @@ Estas filas salen tal cual de `data.json`. Los aranceles de Mercado Pago son los
 
 | Entidad | Concepto | Plazo | Arancel | Verificado por el monitor |
 | --- | --- | --- | --- | --- |
-| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4% - 1,6% + IVA (según marca) | 2026-12-09 |
-| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2% + IVA | 2026-12-09 |
-| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8% + IVA | 2026-12-09 |
-| Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8% + IVA | 2026-12-06 |
-| Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8% + IVA | 2026-12-06 |
-| Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6% | 2026-12-06 |
-| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | Inmediato | 0,8% + IVA | 2026-12-06 |
-| Mercado Pago [^dj-mercadopago] | Point - Débito | En el momento | 3,14% + IVA | 2026-12-06 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | En el momento | 6,29% + IVA | 2026-12-06 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | 10 días | 4,40% + IVA | 2026-12-06 |
-| Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80% - 6,29% + IVA (según medio) | 2026-12-06 |
-| Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9% + IVA | 2026-12-06 |
-| Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9% + IVA | 2026-12-06 |
-| Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9% + IVA | 2026-12-06 |
+| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4% - 1,6% + IVA (según marca) | 2026-12-11 |
+| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2% + IVA | 2026-12-11 |
+| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8% + IVA | 2026-12-11 |
+| Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8% + IVA | 2026-12-11 |
+| Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8% + IVA | 2026-12-11 |
+| Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6% | 2026-12-11 |
+| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | Inmediato | 0,8% + IVA | 2026-12-11 |
+| Mercado Pago [^dj-mercadopago] | Point - Débito | En el momento | 3,14% + IVA | 2026-12-11 |
+| Mercado Pago [^dj-mercadopago] | Point - Crédito | En el momento | 6,29% + IVA | 2026-12-11 |
+| Mercado Pago [^dj-mercadopago] | Point - Crédito | 10 días | 4,40% + IVA | 2026-12-11 |
+| Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80% - 6,29% + IVA (según medio) | 2026-12-11 |
+| Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9% + IVA | 2026-12-11 |
+| Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9% + IVA | 2026-12-11 |
+| Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9% + IVA | 2026-12-11 |
 | Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1% + IVA | 2026-12-11 |
 | Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | Hasta 1,53% + IVA | 2026-12-11 |
 | Getnet [^dj-getnet] | Crédito | 8 días hábiles | Hasta 2% + IVA | 2026-12-11 |
@@ -280,10 +280,10 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 
 ## Fuentes
 
-[^dj-bna]: Payway (vía BNA): tarifas de `data.json`, verificadas por el monitor el 2026-12-09. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
-[^dj-bapro]: Banco Provincia: tarifas de `data.json`, verificadas por el monitor el 2026-12-06. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
-[^dj-mercadopago]: Mercado Pago: tarifas de `data.json`, verificadas por el monitor el 2026-12-06. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
-[^dj-uala]: Ualá (Bis): tarifas de `data.json`, verificadas por el monitor el 2026-12-06. Fuente: <https://www.ualabis.com.ar/lectores>.
+[^dj-bna]: Payway (vía BNA): tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
+[^dj-bapro]: Banco Provincia: tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
+[^dj-mercadopago]: Mercado Pago: tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
+[^dj-uala]: Ualá (Bis): tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.ualabis.com.ar/lectores>.
 [^dj-getnet]: Getnet: tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.getnet.net/ar/aranceles>.
 [^dj-galicia]: Banco Galicia (Nave): tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
 [^mp_caba]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán). Vigente: 2026-03-06. Verificado: 2026-12-10. <https://www.mercadopago.com.ar/ayuda/2779>
