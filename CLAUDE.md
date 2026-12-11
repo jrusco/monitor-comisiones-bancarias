@@ -19,3 +19,4 @@ Rates live in `data.json`. Scrapers are `cmd/update-*`. The weekly job is `.gith
 | Update Fees staying green after a scraper failure | `.github/workflows/update-fees.yml` step `Fail the job if a scraper failed` |
 | Tailwind CLI replaced by an HTML 504 page | workflow step `Build Tailwind CSS` installs `@tailwindcss/cli` from npm, then checks the CSS is larger than 20KB and contains every `data.json` `color` utility |
 | `index.html` left out of date after a `data.json` edit | `node --test scripts/prerender.test.js` |
+| A new repo file served on the public site, or a page asset left out of it | `node --test scripts/build-site.test.js` (allowlist in `scripts/build-site.js`) |

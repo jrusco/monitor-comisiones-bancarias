@@ -2,7 +2,7 @@
 
 A project to aggregate, compare, and display credit card transaction fees from popular Argentine financial entities.
 
-Hosted at <https://jrusco.github.io/monitor-comisiones-bancarias/>
+Hosted at <https://cobrocontarjeta.com.ar>
 
 ## Quick Start
 
@@ -16,6 +16,10 @@ xdg-open index.html
 python3 -m http.server 8000
 # Then visit http://localhost:8000
 ```
+
+## Deployment
+
+`.github/workflows/pages.yml` publishes the site to GitHub Pages on every push to `main` and after each Update Fees run. It serves only the files listed in `scripts/build-site.js` (`PUBLISHED`); agent instructions, docs, scrapers and tests stay in the repo. Run `node scripts/build-site.js` to see the list.
 
 ## Fee Updates
 

@@ -1,13 +1,14 @@
 // Calculator behaviour. The results for $10.000 débito and the fee data
 // (#datos) are already in the HTML (scripts/prerender.js); this re-renders the
 // results when the inputs change, flags providers whose rates could not be
-// verified recently, and sends the GA4 events.
+// verified recently (on their result row and their fee card), and sends the
+// GA4 events.
 (function () {
     const {
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
         winnerText, resultsTitle, ranking, DEFAULT_AMOUNT, AMOUNT_ERRORS
     } = window.fees;
-    const { isStale, staleWarning } = window.verificationDate;
+    const { isStale, staleWarning, markStale } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
     const amountInput = document.getElementById('monto');
@@ -20,7 +21,10 @@
     const peek = document.getElementById('calc-peek');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+    const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+    // entities with unverified set for providers past the 14-day check on
+    // the day of this visit (verificationDate.markStale).
     let entities = null;
     let trackTimer = null;
     let announceTimer = null;
@@ -44,6 +48,25 @@
     function render(cue) {
         if (!entities) return;
         const s = state();
+        draw(s, cue);
+        announce(s);
+        clearTimeout(trackTimer);
+        trackTimer = setTimeout(() => {
+            // entity = the cheapest provider for these inputs, as the old
+            // simulator's entity field was the provider picked.
+            const top = ranking(entities, s.type)[0];
+            // amount_error tells an invalid or too large amount apart from an empty field.
+            track('simulator_use', {
+                payment_type: s.type,
+                amount: s.amount,
+                amount_error: s.error || '',
+                entity: top ? top.entityId : ''
+            });
+        }, 800);
+    }
+
+    // The visible part of render: field error, results, title, peek, aside.
+    function draw(s, cue) {
         showAmountError(s.error);
         // An empty or invalid amount dims the last results instead of
         // collapsing the list, so one Backspace does not move the page.
@@ -63,26 +86,12 @@
             if (cue === true) cueChange();
         }
         if (peek) peek.textContent = waiting ? '' : winnerText(entities, s.type, s.amount, s.iva);
-        announce(s);
         // aria-live: write only on change, or each keystroke re-announces it.
         const asideNow = asideText(entities, s.type);
         if (aside && aside.textContent !== asideNow) {
             aside.textContent = asideNow;
             aside.hidden = !asideNow;
         }
-        clearTimeout(trackTimer);
-        trackTimer = setTimeout(() => {
-            // entity = the cheapest provider for these inputs, as the old
-            // simulator's entity field was the provider picked.
-            const top = ranking(entities, s.type)[0];
-            // amount_error tells an invalid or too large amount apart from an empty field.
-            track('simulator_use', {
-                payment_type: s.type,
-                amount: s.amount,
-                amount_error: s.error || '',
-                entity: top ? top.entityId : ''
-            });
-        }, 800);
     }
 
     // A short fade and lift so the new order reads as a change, not a jump.
@@ -128,10 +137,11 @@
     }
 
     // Groups thousands while typing and keeps the caret next to the same digit.
+    // A typed dot is a thousands dot; only a comma starts the centavos.
     function formatWhileTyping(event) {
-        const { prevGrouped, typedDot } = amountEditFlags(event.inputType, event.data, lastAmountValue);
+        const flags = amountEditFlags(event.inputType, event.data, lastAmountValue);
         const caret = amountInput.selectionStart ?? amountInput.value.length;
-        const next = formatAmountInput(amountInput.value, caret, prevGrouped, typedDot);
+        const next = formatAmountInput(amountInput.value, caret, flags);
         if (next && next.value !== amountInput.value) {
             amountInput.value = next.value;
             amountInput.setSelectionRange(next.caret, next.caret);
@@ -142,17 +152,27 @@
         render();
     }
 
-    // On blur, show a valid amount in its final form ("99.5" -> "99,5").
+    // On blur, show a valid amount in its final form: "1.000.0" -> "10.000",
+    // "1.500,5" -> "1.500,50" (centavos always with two digits).
     // An invalid or too large value stays as typed, next to its error.
     function formatAmountField() {
         const { amount, error } = validateAmount(amountInput.value);
         if (error) return;
         if (amount) settledAmount = amount;
-        amountInput.value = amount ? amountFmt.format(amount) : '';
+        amountInput.value = !amount ? '' : (Number.isInteger(amount) ? amountFmt : centsFmt).format(amount);
         lastAmountValue = amountInput.value;
     }
 
+    // The prerender marks providers stale as of the newest verification in
+    // data.json. A visit days later can find more of them past the check:
+    // add the card warning and, if a result row disagrees, redraw the list
+    // (draw only, so a page view is not counted as a calculator use).
     function flagStaleProviders() {
+        const rowsDisagree = [...list.querySelectorAll('.result-row[data-entity]')].some((row) => {
+            const entity = entities.find((e) => e.id === row.dataset.entity);
+            return entity && Boolean(entity.unverified) !== row.classList.contains('is-unverified');
+        });
+        if (rowsDisagree) draw(state());
         for (const entity of entities) {
             if (!isStale(entity.lastUpdated)) continue;
             const card = document.getElementById(`entidad-${entity.id}`);
@@ -208,7 +228,7 @@
     });
 
     try {
-        entities = JSON.parse(document.getElementById('datos').textContent);
+        entities = markStale(JSON.parse(document.getElementById('datos').textContent));
     } catch (error) {
         // Without data the prerendered $10.000 débito list would sit under
         // inputs it does not match, so replace it with a visible error.

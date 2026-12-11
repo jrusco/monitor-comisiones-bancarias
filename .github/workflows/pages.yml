@@ -1,0 +1,53 @@
+name: Deploy site
+
+# Publishes only the files listed in scripts/build-site.js, so repo-internal
+# files (CLAUDE.md, .cursor/, docs, scrapers, tests) are not served.
+# Needs Settings > Pages > Source set to "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  # Update Fees pushes with GITHUB_TOKEN, which does not start push
+  # workflows, so its finished runs trigger a deploy here. It runs even when
+  # a scraper failed: the job still commits the fees it could verify.
+  workflow_run:
+    workflows: [Update Fees]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build the published file list
+        run: |
+          node --test scripts/build-site.test.js
+          node scripts/build-site.js
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

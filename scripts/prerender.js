@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const fees = require('./fees');
-const { formatDate, formatMonth, verificationSummary } = require('./verification-date');
+const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
@@ -79,8 +79,15 @@ function build(entities, html) {
             : esc(text);
     }
 
+    // ---------- Verification ----------
+    // Stale means 14 days behind the newest verification in data.json, not
+    // behind the clock, so the same data.json always builds the same page.
+    // The browser checks again against the visit's date (scripts/app.js).
+    const now = buildTime(entities);
+    const checked = markStale(entities, now);
+
     // ---------- Default calculator results ----------
-    const resultsHtml = fees.resultsHtml(entities, 'debito', fees.DEFAULT_AMOUNT, true);
+    const resultsHtml = fees.resultsHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true);
 
     // ---------- Full fee table ----------
     const tableHtml = entities.map((entity) => {
@@ -110,7 +117,8 @@ function build(entities, html) {
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
                 <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${providerNotes(entity)}
-                <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>
+                <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>${isStale(entity.lastUpdated, now) ? `
+                <p class="provider-stale">${esc(staleWarning(entity.lastUpdated))}</p>` : ''}
             </article>`;
     }).join('');
 
@@ -472,7 +480,7 @@ function build(entities, html) {
     fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
     fill('results', resultsHtml);
     fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));
-    fill('peek', esc(fees.winnerText(entities, 'debito', fees.DEFAULT_AMOUNT, true)));
+    fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
     fill('month', esc(monthLabel));

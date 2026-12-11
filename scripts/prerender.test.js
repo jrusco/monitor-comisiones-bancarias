@@ -180,3 +180,24 @@ test('a rate note such as "según marca" sits under the number, not inside it', 
     const { html } = build(readData(), readHtml());
     assert.match(html, /<span class="fee-num">1,4 a 1,6\s%<\/span><span class="fee-sub">según marca<\/span>/);
 });
+
+test('a provider past the 14-day check is flagged in the page source, without JS (issue 82)', () => {
+    const data = readData();
+    const newest = Math.max(...data.map((e) => Date.parse(e.lastUpdated)));
+    // Banco Provincia ranks first in débito today; make it 15 days old.
+    const bapro = data.find((e) => e.id === 'bapro');
+    bapro.lastUpdated = new Date(newest - 15 * 24 * 60 * 60 * 1000).toISOString();
+    const { html } = build(data, readHtml());
+
+    const card = html.match(/<article class="provider" id="entidad-bapro"[\s\S]*?<\/article>/)[0];
+    assert.match(card, /<p class="provider-stale">No pudimos verificar estas tasas desde el \d{1,2} de [a-z]{3,4}\.? de \d{4}\. Confirmalas en la fuente oficial\.<\/p>/);
+    const results = html.match(/<!-- build:results -->[\s\S]*?<!-- \/build:results -->/)[0];
+    const row = results.match(/<li class="result-row[^"]*" data-entity="bapro">[\s\S]*?<\/li>/)[0];
+    assert.match(row, /Sin verificar desde el/);
+    assert.doesNotMatch(row, /Menor costo/);
+    const peek = html.match(/<!-- build:peek -->([\s\S]*?)<!-- \/build:peek -->/)[1];
+    assert.doesNotMatch(peek, /Banco Provincia/);
+    // The other cards stay unflagged, and the inlined data has no marker.
+    assert.equal((html.match(/class="provider-stale"/g) || []).length, 1);
+    assert.doesNotMatch(html.match(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/)[0], /unverified/);
+});

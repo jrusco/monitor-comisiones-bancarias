@@ -1,0 +1,84 @@
+// Copies the files the public site needs into _site/, which the Pages
+// workflow (.github/workflows/pages.yml) publishes. Everything else in the
+// repo (agent instructions, docs, scrapers, tests, notes) stays on GitHub
+// only. The list is an allowlist: a new file is private until it is added
+// here, and scripts/build-site.test.js makes every tracked file pick a side.
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+
+// Served at cobrocontarjeta.com.ar. A directory entry publishes every file in it.
+const PUBLISHED = [
+    'index.html',
+    '404.html',
+    'CNAME',
+    'ads.txt',
+    'robots.txt',
+    'sitemap.xml',
+    'favicon.svg',
+    'apple-touch-icon.png',
+    'og-image.png',          // older shares of the link still point here
+    'og-image-v2.png',
+    'tailwind.min.css',
+    'data.json',             // the Dataset download in the page's JSON-LD
+    'assets/fonts/',
+    'assets/logos/',
+    'scripts/app.js',
+    'scripts/fees.js',
+    'scripts/verification-date.js'
+];
+
+// Tracked files that are not served, and why. The test fails on a tracked
+// file that is in neither list.
+const KEPT_OUT = {
+    '.cursor/': 'agent skill for driving the site in Chrome',
+    '.github/': 'CI and scheduled workflows',
+    '.gitignore': 'git config',
+    '.nojekyll': 'only used by branch-based Pages builds',
+    'CLAUDE.md': 'agent instructions',
+    'README.md': 'repo readme, read on GitHub',
+    'LICENSE': 'read on GitHub; the footer names the license',
+    'adsense-further-improvements.md': 'internal notes',
+    'sprint-1-completion-summary.md': 'internal notes',
+    'changelog.json': 'fee change log the update job writes; not used by the page',
+    'docs/': 'internal docs and the guide source, read on GitHub',
+    'cmd/': 'Go scrapers',
+    'internal/': 'Go scraper code',
+    'go.mod': 'Go module',
+    'go.sum': 'Go module',
+    'input.css': 'Tailwind source of tailwind.min.css',
+    'scripts/': 'build scripts and tests (except the three the page loads)'
+};
+
+function listFiles(entry) {
+    const full = path.join(ROOT, entry);
+    if (!entry.endsWith('/')) return [entry];
+    return fs.readdirSync(full, { withFileTypes: true }).flatMap((d) =>
+        d.isDirectory() ? listFiles(`${entry}${d.name}/`) : [`${entry}${d.name}`]);
+}
+
+function publishedFiles() {
+    return PUBLISHED.flatMap(listFiles);
+}
+
+function build(outDir = path.join(ROOT, '_site')) {
+    fs.rmSync(outDir, { recursive: true, force: true });
+    const files = publishedFiles();
+    for (const file of files) {
+        const from = path.join(ROOT, file);
+        if (!fs.existsSync(from)) throw new Error(`build-site: ${file} is listed in PUBLISHED but missing`);
+        const to = path.join(outDir, file);
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.copyFileSync(from, to);
+    }
+    return files;
+}
+
+module.exports = { PUBLISHED, KEPT_OUT, publishedFiles, build };
+
+if (require.main === module) {
+    const files = build(process.argv[2] ? path.resolve(process.argv[2]) : undefined);
+    console.log(`✓ _site: ${files.length} files`);
+    for (const file of files) console.log(`  ${file}`);
+}
