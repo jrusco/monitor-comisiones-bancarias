@@ -8,6 +8,8 @@
     }
     root.fees = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+
+
     const IVA = 0.21;
     const DEFAULT_AMOUNT = 10000;
 
@@ -464,4 +466,6 @@
         resultsHtml,
         asideText
     };
+
+
 });
