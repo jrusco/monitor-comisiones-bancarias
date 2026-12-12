@@ -34,6 +34,19 @@
         return `${day}/${month}/${year}`;
     }
 
+    // "12/12/2026" for the home answer, same calendar date as the header badge.
+    function formatNumericDate(isoString) {
+        if (!isoString || Number.isNaN(new Date(isoString).getTime())) return null;
+        const parts = new Intl.DateTimeFormat('es-AR', {
+            day: 'numeric',
+            month: 'numeric',
+            year: 'numeric',
+            timeZone: TIME_ZONE,
+        }).formatToParts(new Date(isoString));
+        const get = (type) => parts.find((p) => p.type === type)?.value;
+        return `${get('day')}/${get('month')}/${get('year')}`;
+    }
+
     function isStale(isoString, now = Date.now()) {
         if (!isoString) return true;
         const verifiedAt = new Date(isoString).getTime();
@@ -86,5 +99,5 @@
         return { text, datetime: oldestISO, fresh };
     }
 
-    return { STALE_AFTER_MS, TIME_ZONE, formatDate, formatMonth, isStale, staleWarning, unverifiedLabel, markStale, buildTime, verificationSummary };
+    return { STALE_AFTER_MS, TIME_ZONE, formatDate, formatMonth, formatNumericDate, isStale, staleWarning, unverifiedLabel, markStale, buildTime, verificationSummary };
 });

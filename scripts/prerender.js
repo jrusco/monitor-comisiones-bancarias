@@ -589,8 +589,10 @@ function build(entities, html) {
         return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
     }
     const entityList = entityNameList(entities);
-    const answerDate = summary.datetime ? formatDate(summary.datetime) : null;
-    fill('home-answer', fees.homeCheapestAnswer(answerDate, checked));
+    fill('home-answer', fees.homeCheapestAnswer(checked, {
+        datetime: summary.datetime,
+        siteStale: staleCount > 0,
+    }));
     fill('lead', `Compará ${entityListJoinHtml(entities)} con sus tasas oficiales de ${esc(monthLabel)}.`);
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.

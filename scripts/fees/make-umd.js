@@ -4,8 +4,14 @@ const path = require('path');
 
 function buildUmdFromFactory(factorySource) {
     const body = factorySource
-        .replace(/^'use strict';\s*module\.exports = \(function \(\) \{/, '')
+        .replace(/^'use strict';\s*/, '')
+        .replace(/const \{ formatNumericDate \} = require\('\.\.\/verification-date'\);\s*/, '')
+        .replace(/^module\.exports = \(function \(\) \{\s*/, '')
         .replace(/\}\)\(\);\s*$/, '');
+    const formatNumericDateBinding = `const formatNumericDate = (typeof require === 'function'
+        ? require('./verification-date').formatNumericDate
+        : (typeof globalThis !== 'undefined' ? globalThis : this).verificationDate.formatNumericDate);
+`;
     return `// Shared fee logic for the calculator. Runs in the browser (window.fees)
 // and in Node (require), so the prerendered HTML and the live calculator
 // always rank and format the same way.
@@ -16,6 +22,8 @@ function buildUmdFromFactory(factorySource) {
     }
     root.fees = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+'use strict';
+${formatNumericDateBinding}
 ${body}
 });
 `;
