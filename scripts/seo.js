@@ -1,7 +1,9 @@
 'use strict';
 
-// Home-page <title> and meta description (SEO sign-off Dec 2026). Month label comes
-// from verificationSummary + formatMonth so the title stays aligned with on-page dates.
+// Home-page <title> and meta description (SEO sign-off Dec 2026). The title's
+// {mes} {año} uses formatMonth(verificationSummary(entities).datetime) — the same
+// oldest-verification instant as the header "Verificado el …" date (formatDate on
+// summary.datetime in scripts/prerender.js).
 const META_DESCRIPTION =
     'Calculá cuánto te cobran de comisión por vender con débito, crédito o QR en Mercado Pago, Ualá, Getnet, Naranja X, Payway, Nave y Banco Provincia. Datos oficiales, verificados cada semana.';
 
