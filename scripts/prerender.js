@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const fees = require('./fees/index.js');
+const { META_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
@@ -540,17 +541,14 @@ function build(entities, html) {
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);
 
-    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>Comisiones por cobrar con tarjeta (${esc(monthLabel)}): Mercado Pago, Ualá, Getnet, Naranja X y más</title>`);
-    const metaDescription = `Calculá cuánto te cobran por vender con débito, crédito o QR en ${entityList}. Tasas oficiales, verificadas cada semana.`;
-    const socialDescription = `Calculadora de comisiones de ${entityList}. Tasas oficiales, verificadas cada semana.`;
+    html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(pageTitle(monthLabel))}</title>`);
     const imageAlt = `cobrocontarjeta.com.ar: ¿Cuánto te cobran por vender con tarjeta? Logos de ${entityList}.`;
     html = html.replace(/<meta property="og:site_name" content="[^"]*">/, '<meta property="og:site_name" content="cobrocontarjeta.com.ar">');
     html = html.replace(/<meta property="og:image" content="[^"]*">/, '<meta property="og:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
     html = html.replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
-    html = html.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(metaDescription)}">`);
-    html = html.replace(/<meta property="og:description" content="[^"]*">/, () => `<meta property="og:description" content="${esc(socialDescription)}">`);
+    html = html.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(META_DESCRIPTION)}">`);
+  // og:title, og:description, twitter:title and twitter:description stay as authored in index.html.
     html = html.replace(/<meta property="og:image:alt" content="[^"]*">/, () => `<meta property="og:image:alt" content="${esc(imageAlt)}">`);
-    html = html.replace(/<meta name="twitter:description" content="[^"]*">/, () => `<meta name="twitter:description" content="${esc(socialDescription)}">`);
     html = html.replace(/<meta name="twitter:image:alt" content="[^"]*">/, () => `<meta name="twitter:image:alt" content="${esc(imageAlt)}">`);
     html = html.replace(
         /<script type="application\/ld\+json">[\s\S]*?<\/script>/,

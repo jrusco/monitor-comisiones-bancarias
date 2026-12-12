@@ -3,10 +3,21 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { build } = require('./prerender');
+const { META_DESCRIPTION, pageTitle } = require('./seo');
+const { formatMonth, verificationSummary } = require('./verification-date');
 
 const root = path.join(__dirname, '..');
 const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
 const readHtml = () => fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('home title and meta description match SEO sign-off', () => {
+    const data = readData();
+    const html = readHtml();
+    const summary = verificationSummary(data);
+    const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
+    assert.ok(html.includes(`<title>${pageTitle(monthLabel)}</title>`));
+    assert.ok(html.includes(`<meta name="description" content="${META_DESCRIPTION}">`));
+});
 
 test('index.html has no banned brand variants in visible copy', () => {
     const html = readHtml()
