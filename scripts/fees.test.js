@@ -411,3 +411,42 @@ test('results rows include a payout line separate from the rate', () => {
     assert.match(html, /class="result-payout">Acreditación/);
     assert.doesNotMatch(html, /result-meta">[^<]*·[^<]*hs/);
 });
+
+test('home cheapest answer: ties, stale skip, missing credit, fastest equals cheapest (issue 104)', () => {
+    const mk = (id, name, rate, term, opts = {}) => ({
+        id,
+        name,
+        color: 'bg-x',
+        lastUpdated: opts.lastUpdated ?? '2026-12-12T12:00:00Z',
+        unverified: opts.unverified ?? '',
+        ratesAreMaximum: opts.max ?? false,
+        fees: (opts.fees ?? [{ concept: 'Débito', term, rate }]).map((f) => ({ ...f })),
+    });
+    const fresh = '2026-12-12T12:00:00Z';
+    const tied = [
+        mk('a', 'Alfa', '0.8% + IVA', 'Inmediato'),
+        mk('b', 'Beta', '0.8% + IVA', '24 hs hábiles'),
+    ];
+    const answer = fees.homeCheapestAnswer('12 de dic de 2026', tied);
+    assert.match(answer, /Con débito, la comisión publicada más baja es 0,8[\s\u00a0]%[\s\u00a0]\+[\s\u00a0]IVA \(Alfa y Beta/);
+    assert.doesNotMatch(answer, /acredita más rápido/);
+
+    const staleCheap = [
+        mk('old', 'Viejo', '0,5% + IVA', 'Inmediato', { unverified: 'Sin verificar', lastUpdated: '2020-01-01T00:00:00Z' }),
+        mk('new', 'Nuevo', '0,8% + IVA', 'Inmediato', { lastUpdated: fresh }),
+    ];
+    assert.match(fees.homeCheapestAnswer('1 de ene de 2026', staleCheap), /Nuevo, acreditación/);
+    assert.doesNotMatch(fees.homeCheapestAnswer('1 de ene de 2026', staleCheap), /Viejo/);
+
+    const debitOnly = [mk('p', 'Solo', '1% + IVA', 'Inmediato', {
+        fees: [{ concept: 'Débito', term: 'Inmediato', rate: '1% + IVA' }],
+    })];
+    const noCredit = fees.homeCheapestAnswer('1 de ene de 2026', debitOnly);
+    assert.match(noCredit, /Con débito,/);
+    assert.doesNotMatch(noCredit, /Con crédito,/);
+
+    const sameFastCheap = [mk('x', 'Rápido y Barato', '1,2% + IVA', 'Inmediato')];
+    const short = fees.homeCheapestAnswer('1 de ene de 2026', sameFastCheap);
+    assert.doesNotMatch(short, /acredita más rápido/);
+    assert.match(short, /Datos del 1 de ene de 2026\./);
+});

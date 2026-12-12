@@ -519,6 +519,68 @@ module.exports = (function () {
     // the results instead of ranking it. The FAQ reuses the same sentence.
     const CLAVE_DNI_NOT_QR = 'no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.';
 
+    // Winners for the home answer: same eligibility as taggedRows / isBest, with a
+    // fixed sort mode so prerender never depends on the DOM.
+    function answerWinners(entities, type, mode) {
+        const rows = mode === 'rapido' ? fastRanking(entities, type) : cheapRanking(entities, type);
+        if (!rows.length) return [];
+        let pool = rows;
+        if (mode === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
+        const top = pool.find(eligible);
+        if (!top) return [];
+        return pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max);
+    }
+
+    function joinNamesHtml(options) {
+        const names = [...new Set(options.map((o) => nameHtml(o.name)))];
+        if (names.length < 2) return names.join('');
+        return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+    }
+
+    function answerRateHtml(option) {
+        const text = optionRateText(option, true).replace(/^arancel máximo /, '');
+        return text.replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
+    }
+
+    function answerPayoutHtml(term) {
+        return termLabel(term).replace(/ /g, '\u00a0').replace(/\u00a0\(/, ' (');
+    }
+
+    // Plain sentences for under the H1 (prerender only). dateLabel is
+    // formatDate(summary.datetime), same as the header badge.
+    function homeCheapestAnswer(dateLabel, entities) {
+        const parts = [];
+        const debit = answerWinners(entities, 'debito', 'costo');
+        if (debit.length) {
+            parts.push(
+                `Con débito, la comisión publicada más baja es ${answerRateHtml(debit[0])} (${joinNamesHtml(debit)}, acreditación ${answerPayoutHtml(debit[0].term)}).`
+            );
+        }
+        const credit = answerWinners(entities, 'credito', 'costo');
+        if (credit.length) {
+            parts.push(
+                `Con crédito, la más baja es ${answerRateHtml(credit[0])} (${joinNamesHtml(credit)}, acreditación ${answerPayoutHtml(credit[0].term)}).`
+            );
+        }
+        let fast = [];
+        try {
+            fast = answerWinners(entities, 'debito', 'rapido');
+        } catch {
+            // omit the fastest clause when a term cannot be ranked
+        }
+        const cheapDebitIds = new Set(debit.map((o) => o.entityId));
+        const showFast = fast.length && !fast.every((o) => cheapDebitIds.has(o.entityId));
+        if (showFast) {
+            const one = fast[0];
+            const name = fast.length === 1 ? nameHtml(one.name) : joinNamesHtml(fast);
+            parts.push(
+                `La que acredita más rápido con débito es ${name}: ${answerPayoutHtml(one.term)}, con ${answerRateHtml(one)}.`
+            );
+        }
+        if (dateLabel) parts.push(`Datos del ${dateLabel}.`);
+        return parts.join(' ');
+    }
+
     // Plain text for the note under one tab's results, or ''.
     function asideText(entities, type) {
         if (type !== 'qr') return '';
@@ -564,6 +626,7 @@ module.exports = (function () {
         escapeHtml,
         resultsHtml,
         asideText,
+        homeCheapestAnswer,
         payoutDays,
         termLabel,
         termCell,
