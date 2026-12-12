@@ -4,7 +4,7 @@
 
 Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: aranceles, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-**Datos al {{fecha_referencia}}.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las tarifas de las entidades que compara el monitor (Mercado Pago, Ualá, Getnet, Banco Galicia, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza el monitor cada semana. Si una cifra lleva ⚠️, pasaron más de {{dias_vencimiento}} días desde su última verificación.
+**Datos al {{fecha_referencia}}.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las tarifas de las entidades que compara el monitor (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza el monitor cada semana. Si una cifra lleva ⚠️, pasaron más de {{dias_vencimiento}} días desde su última verificación.
 
 Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.
 
@@ -183,7 +183,7 @@ El costo variable incluye arancel, IVA si corresponde y costo de esperar.
 Estas afirmaciones circulan pero no encontramos una fuente primaria, así que no las usamos:
 
 - Los coeficientes de cuotas de Fiserv y los precios de terminales Posnet y Clover que vende Banco Provincia.
-- Las condiciones de Macro, BBVA y Naranja X, la lista de bancos de Modo y los programas de FECOBA.
+- Las condiciones de Macro y BBVA, la lista de bancos de Modo y los programas de FECOBA.
 - Un arancel de 0,6% para el QR de Ualá.
 - Contracargos de 0,1% a 0,5% de las ventas y una alícuota de Ingresos Brutos minorista de 0,5% a 1%.
 - Qué entidad recibe la «comisión por cuenta y orden de terceros» de los cobros con QR.
@@ -192,7 +192,7 @@ Estas afirmaciones circulan pero no encontramos una fuente primaria, así que no
 
 ## 9. Cómo se mantiene esta guía
 
-- Los aranceles de Mercado Pago, Ualá, Getnet, Banco Galicia, Payway y Banco Provincia se actualizan cuando el monitor actualiza `data.json`. Las demás cifras viven en `docs/guia-costos/fuentes.json`, cada una con su fuente, vigencia y fecha de verificación.
+- Los aranceles de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia se actualizan cuando el monitor actualiza `data.json`. Las demás cifras viven en `docs/guia-costos/fuentes.json`, cada una con su fuente, vigencia y fecha de verificación.
 - Regenerá la guía con `node scripts/build-guide.js`. La CI falla si la guía quedó desactualizada respecto de sus fuentes.
 - `node scripts/build-guide.js --links` revisa que ningún enlace devuelva error.
 - Revisá cada trimestre lo que más cambia: precios de terminales, coeficientes de cuotas, tasas de Mercado Pago, Payway y Getnet, fechas de promociones, la vigencia del mecanismo de la RG 5817/2026 (vence en diciembre de 2026), la situación de las billeteras ante el impuesto al cheque y las alícuotas de ARBA y SIRTAC.

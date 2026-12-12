@@ -157,6 +157,19 @@ test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', ()
     }
 });
 
+test('Naranja X has FAQ entries with rates and source (issue 79)', () => {
+    const { html } = build(readData(), readHtml());
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const nxRate = faq.find((q) => /cobra Naranja X/.test(q.name));
+    const nxCompare = faq.find((q) => /Naranja X o Ualá/.test(q.name));
+    assert.ok(nxRate, 'Naranja X rate FAQ');
+    assert.match(nxRate.acceptedAnswer.text, /Naranja X cobra 1,2 % \+ IVA en débito y 4,5 % \+ IVA en crédito/);
+    assert.ok(nxCompare, 'Naranja X vs Ualá FAQ');
+    const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    assert.ok(faqHtml.includes('href="https://www.naranjax.com/codigo-qr-comercios"'));
+});
+
 test('a published ceiling keeps its label in the credit ranking (issue 62)', () => {
     const { html } = build(readData(), readHtml());
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
