@@ -29,13 +29,90 @@ test('FAQ tables ship in a horizontal scroll container with wrapping cells', () 
     }
 });
 
-test('Ualá Bis display alias uses nbsp in FAQ prose', () => {
-    const html = readHtml();
-    const faq = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)?.[0] || '';
-    assert.match(faq, /Ualá\u00a0\(Bis\) usa un lector/);
+test('FAQ table CSS does not allow mid-word breaks', () => {
+    const css = fs.readFileSync(path.join(root, 'input.css'), 'utf8');
+    const block = css.match(/\.faq-table-scroll[\s\S]*?\.faq-sub \{/)?.[0] || '';
+    assert.doesNotMatch(block, /overflow-wrap:\s*anywhere|word-break:\s*break-all/);
 });
 
-test('all FAQ open: document width fits the viewport', async (t) => {
+test('Ualá Bis display alias uses nbsp in FAQ prose without renaming', () => {
+    const html = readHtml();
+    const faq = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)?.[0] || '';
+    assert.match(faq, /Ualá\u00a0Bis usa un lector/);
+    assert.doesNotMatch(faq, /Ualá\u00a0\(Bis\) usa un lector/);
+});
+
+test('FAQ table row labels use normal spaces between provider name words', () => {
+    const html = readHtml();
+    const faq = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)?.[0] || '';
+    const tableBodies = [...faq.matchAll(/<table class="faq-table">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/g)];
+    for (const [, tbody] of tableBodies) {
+        assert.doesNotMatch(tbody, /Banco\u00a0/, 'FAQ table cells must not use nbsp in provider names');
+    }
+});
+
+/** Runs in the browser via puppeteer page.evaluate */
+function sweepFaqLayout() {
+    const vw = document.documentElement.clientWidth;
+    const edgeViolations = [];
+    const wordViolations = [];
+
+    const within = (right, limit, label) => {
+        if (right > limit + 1) edgeViolations.push({ label, right, limit });
+    };
+
+    document.querySelectorAll('.faq-table-scroll').forEach((wrap, wi) => {
+        const limit = wrap.getBoundingClientRect().right;
+        wrap.querySelectorAll('th, td').forEach((cell, ci) => {
+            within(cell.getBoundingClientRect().right, limit, `table ${wi} cell ${ci}`);
+            within(cell.getBoundingClientRect().right, vw, `table ${wi} cell ${ci} viewport`);
+        });
+    });
+
+  document.querySelectorAll('.faq-body').forEach((body) => {
+        body.querySelectorAll('*').forEach((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) within(r.right, vw, 'faq-body');
+        });
+    });
+
+    document.querySelectorAll('.faq-table').forEach((table, ti) => {
+        const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+            const text = node.textContent;
+            if (!text || !text.trim()) continue;
+            const wordRe = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
+            let m;
+            while ((m = wordRe.exec(text)) !== null) {
+                const word = m[0];
+                if (word.length < 2) continue;
+                const range = document.createRange();
+                range.setStart(node, m.index);
+                range.setEnd(node, m.index + word.length);
+                const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+                if (rects.length > 1) {
+                    wordViolations.push({ table: ti, word, rects: rects.length });
+                }
+            }
+        }
+    });
+
+    const doc = document.documentElement;
+    return {
+        scrollWidth: doc.scrollWidth,
+        clientWidth: doc.clientWidth,
+        overflowingTables: [...document.querySelectorAll('.faq-table-scroll')].filter(
+            (el) => el.scrollWidth > el.clientWidth + 1
+        ).length,
+        edgeViolations: edgeViolations.slice(0, 20),
+        edgeViolationCount: edgeViolations.length,
+        wordViolations: wordViolations.slice(0, 20),
+        wordViolationCount: wordViolations.length,
+    };
+}
+
+test('all FAQ open: viewport fit, cell edges, and no mid-word breaks in tables', async (t) => {
     if (!puppeteer) {
         t.skip('puppeteer-core not installed');
         return;
@@ -83,20 +160,12 @@ test('all FAQ open: document width fits the viewport', async (t) => {
                 document.querySelectorAll('.faq-item').forEach((item) => { item.open = true; });
             });
             await page.evaluate(() => document.fonts.ready);
-            await new Promise((r) => setTimeout(r, 300));
-            const metrics = await page.evaluate(() => {
-                const doc = document.documentElement;
-                const overflowingTables = [...document.querySelectorAll('.faq-table-scroll')].filter(
-                    (el) => el.scrollWidth > el.clientWidth + 1
-                ).length;
-                return {
-                    scrollWidth: doc.scrollWidth,
-                    clientWidth: doc.clientWidth,
-                    overflowingTables,
-                };
-            });
+            await new Promise((r) => setTimeout(r, 400));
+            const metrics = await page.evaluate(sweepFaqLayout);
             results.push({ width: w, ...metrics });
             assert.equal(metrics.scrollWidth, metrics.clientWidth, `horizontal page scroll at ${w}px`);
+            assert.equal(metrics.edgeViolationCount, 0, `cell past viewport/wrapper at ${w}px: ${JSON.stringify(metrics.edgeViolations)}`);
+            assert.equal(metrics.wordViolationCount, 0, `mid-word breaks at ${w}px: ${JSON.stringify(metrics.wordViolations)}`);
             await page.close();
         }
     } finally {
@@ -104,5 +173,5 @@ test('all FAQ open: document width fits the viewport', async (t) => {
         await new Promise((resolve) => server.close(resolve));
     }
 
-    t.diagnostic(`FAQ scroll sweep: ${JSON.stringify(results)}`);
+    t.diagnostic(`FAQ layout sweep: ${JSON.stringify(results.map(({ width, scrollWidth, clientWidth, overflowingTables, edgeViolationCount, wordViolationCount }) => ({ width, scrollWidth, clientWidth, overflowingTables, edgeViolationCount, wordViolationCount })))}`);
 });

@@ -54,15 +54,29 @@ const DISPLAY_NAME_ALIASES = [
     { alias: 'Ualá Bis', entityId: 'uala' }
 ];
 
+// Join alias words with nbsp only — never rewrite to the canonical data.json spelling.
+function aliasNbspHtml(alias) {
+    return alias.split(/\s+/).map((part) => esc(part)).join('\u00a0');
+}
+
 function nameReplacements(entities) {
-    const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
     const reps = [];
     for (const e of entities) {
         if (e.name.includes(' ')) reps.push({ plain: e.name, html: fees.nameHtml(e.name) });
     }
-    for (const { alias, entityId } of DISPLAY_NAME_ALIASES) {
-        const entity = byId[entityId];
-        if (entity && alias !== entity.name) reps.push({ plain: alias, html: fees.nameHtml(entity.name) });
+    for (const { alias } of DISPLAY_NAME_ALIASES) {
+        reps.push({ plain: alias, html: aliasNbspHtml(alias) });
+    }
+    return reps.sort((a, b) => b.plain.length - a.plain.length);
+}
+
+function nameReplacementsPlain(entities) {
+    const reps = [];
+    for (const e of entities) {
+        if (e.name.includes(' ')) reps.push({ plain: e.name, html: esc(e.name) });
+    }
+    for (const { alias } of DISPLAY_NAME_ALIASES) {
+        reps.push({ plain: alias, html: esc(alias) });
     }
     return reps.sort((a, b) => b.plain.length - a.plain.length);
 }
@@ -100,10 +114,16 @@ function build(entities, html) {
     }
 
     const reps = nameReplacements(entities);
+    const repsPlain = nameReplacementsPlain(entities);
 
     // Visible FAQ prose: provider names from data.json keep non-breaking spaces (spec §7b).
     function embedProviderNames(fragment) {
         return applyNameReplacements(fragment, reps);
+    }
+
+    // FAQ table cells: normal spaces so names wrap at word boundaries (not mid-word).
+    function embedProviderNamesInFaqTable(fragment) {
+        return applyNameReplacements(fragment, repsPlain);
     }
 
     function faqHeadCell(h) {
@@ -280,7 +300,7 @@ function build(entities, html) {
             lead: `Por una venta de ${fees.money(fees.DEFAULT_AMOUNT)} con crédito te descuentan <strong>entre ${creditRank[0].fee} y ${creditRank[creditRank.length - 1].fee}</strong>, IVA incluido.`,
             table: {
                 head: ['Opción', 'Comisión', 'Te descuentan'],
-                rows: creditRank.map((r) => [`${fees.nameHtml(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
+                rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
             },
             note: 'No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.'
         },
@@ -452,8 +472,8 @@ function build(entities, html) {
         if (item.table) {
             const head = item.table.head.map((h) => faqHeadCell(h)).join('');
             const rows = item.table.rows.map(([th, ...cells]) => {
-                const rowHead = String(th).includes('<') ? th : esc(th);
-                return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${embedProviderNames(c)}</td>`).join('')}</tr>`;
+                const rowHead = String(th).includes('<') ? embedProviderNamesInFaqTable(th) : embedProviderNamesInFaqTable(esc(th));
+                return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${embedProviderNamesInFaqTable(c)}</td>`).join('')}</tr>`;
             }).join('');
             parts.push(`<div class="faq-table-scroll"><table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`);
         }
