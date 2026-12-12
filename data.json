@@ -11,7 +11,7 @@
         "feeUrl": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones",
         "apiUrl": "N/A — BNA ofrece terminales Payway; +Pagos Nación es otro producto",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T22:53:43Z",
+        "lastUpdated": "2026-12-12T12:15:37Z",
         "notes": [
             "Crédito con American Express: hasta 2,8 % + IVA.",
             "Monotributistas: 0 % en débito.",
@@ -46,7 +46,7 @@
         "feeUrl": "https://www.bancoprovincia.com.ar/web/adhesion_comercios",
         "apiUrl": "N/A - Integración vía Procesadores",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T22:53:45Z",
+        "lastUpdated": "2026-12-12T12:15:38Z",
         "fees": [
             {
                 "concept": "Débito",
@@ -82,7 +82,7 @@
         "apiUrl": "https://api.mercadopago.com/v1/payment_methods",
         "apiDocs": "https://www.mercadopago.com.ar/developers/es/docs/your-integrations",
         "hasApi": true,
-        "lastUpdated": "2026-12-11T22:53:43Z",
+        "lastUpdated": "2026-12-12T12:15:36Z",
         "fees": [
             {
                 "concept": "Point - Débito",
@@ -118,7 +118,7 @@
         "apiUrl": "https://api.uala.com.ar/merchant/v1/fees (Requiere Auth)",
         "apiDocs": "https://desarrolladores.uala.com.ar/",
         "hasApi": true,
-        "lastUpdated": "2026-12-11T22:53:46Z",
+        "lastUpdated": "2026-12-12T12:15:39Z",
         "fees": [
             {
                 "concept": "mPOS - Débito",
@@ -149,7 +149,7 @@
         "feeUrl": "https://www.getnet.net/ar/aranceles",
         "apiUrl": "N/A - Aranceles solo en la web; la API de Getnet es para cobrar",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T22:53:46Z",
+        "lastUpdated": "2026-12-12T12:15:40Z",
         "notes": [
             "La acreditación inmediata es solo para cuentas en Santander.",
             "Acreditación anticipada a 24 horas hábiles: hasta 1 % + IVA en débito y 6,75 % + IVA en crédito.",
@@ -194,7 +194,7 @@
         "feeUrl": "https://www.naranjax.com/codigo-qr-comercios",
         "apiUrl": "N/A - Cobros desde la app Naranja X",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T23:05:27Z",
+        "lastUpdated": "2026-12-12T12:15:41Z",
         "notes": [
             "Cobros con Tap (el celular como terminal) y QR desde la app Naranja X. La plata se acredita en la cuenta Naranja X."
         ],
@@ -227,7 +227,7 @@
         "feeUrl": "https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave",
         "apiUrl": "N/A - Integración vía Nave",
         "hasApi": false,
-        "lastUpdated": "2026-12-11T22:53:47Z",
+        "lastUpdated": "2026-12-12T12:15:42Z",
         "notes": [
             "Para cobrar con Nave necesitás una cuenta en Banco Galicia."
         ],

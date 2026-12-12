@@ -4,7 +4,7 @@
 
 Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: aranceles, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-**Datos al 2026-12-11.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las tarifas de las entidades que compara el monitor (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza el monitor cada semana. Si una cifra lleva ⚠️, pasaron más de 90 días desde su última verificación.
+**Datos al 2026-12-12.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las tarifas de las entidades que compara el monitor (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza el monitor cada semana. Si una cifra lleva ⚠️, pasaron más de 90 días desde su última verificación.
 
 Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.
 
@@ -36,33 +36,33 @@ Estas filas salen tal cual de `data.json`. Los aranceles de Mercado Pago son los
 
 | Entidad | Concepto | Plazo | Arancel | Verificado por el monitor |
 | --- | --- | --- | --- | --- |
-| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4% - 1,6% + IVA (según marca) | 2026-12-11 |
-| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2% + IVA | 2026-12-11 |
-| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8% + IVA | 2026-12-11 |
-| Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8% + IVA | 2026-12-11 |
-| Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8% + IVA | 2026-12-11 |
-| Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6% | 2026-12-11 |
-| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | Inmediato | 0,8% + IVA | 2026-12-11 |
-| Mercado Pago [^dj-mercadopago] | Point - Débito | En el momento | 3,14% + IVA | 2026-12-11 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | En el momento | 6,29% + IVA | 2026-12-11 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | 10 días | 4,40% + IVA | 2026-12-11 |
-| Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80% - 6,29% + IVA (según medio) | 2026-12-11 |
-| Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9% + IVA | 2026-12-11 |
-| Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9% + IVA | 2026-12-11 |
-| Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | Hasta 1,53% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | Crédito | 8 días hábiles | Hasta 2% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | Crédito | Inmediata (cuenta Santander) | Hasta 7,28% + IVA | 2026-12-11 |
-| Getnet [^dj-getnet] | QR (Dinero en cuenta) | Inmediata | Hasta 0,8% + IVA | 2026-12-11 |
-| Naranja X [^dj-naranjax] | Débito (Tap/QR) | Inmediata | 1,2% + IVA | 2026-12-11 |
-| Naranja X [^dj-naranjax] | Crédito (Tap/QR) | Inmediata | 4,5% + IVA | 2026-12-11 |
-| Naranja X [^dj-naranjax] | QR (Dinero en cuenta) | Inmediata | 0,8% + IVA | 2026-12-11 |
-| Banco Galicia (Nave) [^dj-galicia] | Débito | Inmediata | 1,6% + IVA | 2026-12-11 |
-| Banco Galicia (Nave) [^dj-galicia] | Débito | 1 día | 0,8% + IVA (máximo publicado) | 2026-12-11 |
-| Banco Galicia (Nave) [^dj-galicia] | Crédito | Inmediata | 5,8% + IVA | 2026-12-11 |
-| Banco Galicia (Nave) [^dj-galicia] | Crédito | Hasta 18 días hábiles | 1,8% + IVA (máximo publicado) | 2026-12-11 |
-| Banco Galicia (Nave) [^dj-galicia] | QR (Dinero en cuenta) | Inmediata | 0,8% + IVA | 2026-12-11 |
+| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4% - 1,6% + IVA (según marca) | 2026-12-12 |
+| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2% + IVA | 2026-12-12 |
+| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8% + IVA | 2026-12-12 |
+| Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8% + IVA | 2026-12-12 |
+| Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8% + IVA | 2026-12-12 |
+| Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6% | 2026-12-12 |
+| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | Inmediato | 0,8% + IVA | 2026-12-12 |
+| Mercado Pago [^dj-mercadopago] | Point - Débito | En el momento | 3,14% + IVA | 2026-12-12 |
+| Mercado Pago [^dj-mercadopago] | Point - Crédito | En el momento | 6,29% + IVA | 2026-12-12 |
+| Mercado Pago [^dj-mercadopago] | Point - Crédito | 10 días | 4,40% + IVA | 2026-12-12 |
+| Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80% - 6,29% + IVA (según medio) | 2026-12-12 |
+| Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9% + IVA | 2026-12-12 |
+| Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9% + IVA | 2026-12-12 |
+| Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9% + IVA | 2026-12-12 |
+| Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1% + IVA | 2026-12-12 |
+| Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | Hasta 1,53% + IVA | 2026-12-12 |
+| Getnet [^dj-getnet] | Crédito | 8 días hábiles | Hasta 2% + IVA | 2026-12-12 |
+| Getnet [^dj-getnet] | Crédito | Inmediata (cuenta Santander) | Hasta 7,28% + IVA | 2026-12-12 |
+| Getnet [^dj-getnet] | QR (Dinero en cuenta) | Inmediata | Hasta 0,8% + IVA | 2026-12-12 |
+| Naranja X [^dj-naranjax] | Débito (Tap/QR) | Inmediata | 1,2% + IVA | 2026-12-12 |
+| Naranja X [^dj-naranjax] | Crédito (Tap/QR) | Inmediata | 4,5% + IVA | 2026-12-12 |
+| Naranja X [^dj-naranjax] | QR (Dinero en cuenta) | Inmediata | 0,8% + IVA | 2026-12-12 |
+| Banco Galicia (Nave) [^dj-galicia] | Débito | Inmediata | 1,6% + IVA | 2026-12-12 |
+| Banco Galicia (Nave) [^dj-galicia] | Débito | 1 día | 0,8% + IVA (máximo publicado) | 2026-12-12 |
+| Banco Galicia (Nave) [^dj-galicia] | Crédito | Inmediata | 5,8% + IVA | 2026-12-12 |
+| Banco Galicia (Nave) [^dj-galicia] | Crédito | Hasta 18 días hábiles | 1,8% + IVA (máximo publicado) | 2026-12-12 |
+| Banco Galicia (Nave) [^dj-galicia] | QR (Dinero en cuenta) | Inmediata | 0,8% + IVA | 2026-12-12 |
 
 ### 2.2 Otras tarifas publicadas
 
@@ -279,17 +279,17 @@ Estas afirmaciones circulan pero no encontramos una fuente primaria, así que no
 
 **Cifras con más de 90 días sin verificar:**
 
-Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 2026-12-11.
+Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 2026-12-12.
 
 ## Fuentes
 
-[^dj-bna]: Payway (vía BNA): tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
-[^dj-bapro]: Banco Provincia: tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
-[^dj-mercadopago]: Mercado Pago: tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
-[^dj-uala]: Ualá (Bis): tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.ualabis.com.ar/lectores>.
-[^dj-getnet]: Getnet: tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.getnet.net/ar/aranceles>.
-[^dj-naranjax]: Naranja X: tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.naranjax.com/codigo-qr-comercios>.
-[^dj-galicia]: Banco Galicia (Nave): tarifas de `data.json`, verificadas por el monitor el 2026-12-11. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
+[^dj-bna]: Payway (vía BNA): tarifas de `data.json`, verificadas por el monitor el 2026-12-12. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
+[^dj-bapro]: Banco Provincia: tarifas de `data.json`, verificadas por el monitor el 2026-12-12. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
+[^dj-mercadopago]: Mercado Pago: tarifas de `data.json`, verificadas por el monitor el 2026-12-12. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
+[^dj-uala]: Ualá (Bis): tarifas de `data.json`, verificadas por el monitor el 2026-12-12. Fuente: <https://www.ualabis.com.ar/lectores>.
+[^dj-getnet]: Getnet: tarifas de `data.json`, verificadas por el monitor el 2026-12-12. Fuente: <https://www.getnet.net/ar/aranceles>.
+[^dj-naranjax]: Naranja X: tarifas de `data.json`, verificadas por el monitor el 2026-12-12. Fuente: <https://www.naranjax.com/codigo-qr-comercios>.
+[^dj-galicia]: Banco Galicia (Nave): tarifas de `data.json`, verificadas por el monitor el 2026-12-12. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
 [^mp_caba]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán). Vigente: 2026-03-06. Verificado: 2026-12-10. <https://www.mercadopago.com.ar/ayuda/2779>
 [^mp_pba_plazos]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla Buenos Aires, Chubut, Córdoba y Entre Ríos). Vigente: 2026-03-06. Verificado: 2026-12-10. <https://www.mercadopago.com.ar/ayuda/2779>
 [^mp_extranjeras]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (nota sobre tarjetas de crédito extranjeras y Sucrédito). Vigente: 2026-03-06. Verificado: 2026-12-10. <https://www.mercadopago.com.ar/ayuda/2779>
