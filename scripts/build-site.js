@@ -17,9 +17,14 @@ const PUBLISHED = [
     'robots.txt',
     'sitemap.xml',
     'favicon.svg',
+    'favicon.ico',
     'apple-touch-icon.png',
+    'icon-192.png',
+    'icon-512.png',
+    'site.webmanifest',
     'og-image.png',          // older shares of the link still point here
     'og-image-v2.png',
+    'og-image-v3.png',
     'tailwind.min.css',
     'data.json',             // the Dataset download in the page's JSON-LD
     'assets/fonts/',
@@ -43,6 +48,7 @@ const KEPT_OUT = {
     'sprint-1-completion-summary.md': 'internal notes',
     'changelog.json': 'fee change log the update job writes; not used by the page',
     'docs/': 'internal docs and the guide source, read on GitHub',
+    'design/': 'design bias list for reviews',
     'cmd/': 'Go scrapers',
     'internal/': 'Go scraper code',
     'go.mod': 'Go module',

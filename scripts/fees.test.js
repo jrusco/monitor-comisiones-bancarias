@@ -1,6 +1,23 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fees = require('./fees');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { buildUmd } = require('./fees/make-umd');
+const fees = require('./fees/index.js');
+const root = path.join(__dirname, '..');
+
+test('scripts/fees.js matches scripts/fees/factory.js (run node scripts/fees/make-umd.js after edits)', () => {
+    const umdPath = path.join(__dirname, 'fees.js');
+    assert.equal(fs.readFileSync(umdPath, 'utf8'), buildUmd());
+});
+
+test('node scripts/fees/make-umd.js leaves scripts/fees.js unchanged', () => {
+    const umdPath = path.join(__dirname, 'fees.js');
+    const before = fs.readFileSync(umdPath, 'utf8');
+    execFileSync(process.execPath, [path.join(__dirname, 'fees', 'make-umd.js')], { cwd: root });
+    assert.equal(fs.readFileSync(umdPath, 'utf8'), before);
+});
 
 const entities = [
     { id: 'a', name: 'A', color: 'bg-a', fees: [
@@ -110,7 +127,7 @@ test('explains Clave DNI under the QR results instead of ranking it (issue 68)',
     ] }];
     assert.deepEqual(fees.options(bapro, 'qr').map((o) => o.min), [0.8]);
     const text = fees.asideText(bapro, 'qr');
-    assert.match(text, /^Banco Provincia también cobra con Clave DNI: 0,6\s%, sin IVA adicional publicado, acreditación inmediata\./);
+    assert.match(text, /^Banco\u00a0Provincia también cobra con Clave DNI: 0,6\s%, sin IVA adicional publicado, acreditación inmediata\./);
     assert.match(text, /no es un pago con QR/);
     assert.equal(fees.asideText(bapro, 'debito'), '');
 });
@@ -267,7 +284,7 @@ test('a published maximum never shares "Menor costo" with an exact rate', () => 
         { id: 'bna', name: 'Payway', color: 'bg-y', ratesAreMaximum: true, fees: [{ concept: 'QR', term: 'Inmediato', rate: '0.8% + IVA' }] }
     ];
     assert.equal(fees.options(tie, 'qr')[0].name, 'Banco Provincia');
-    assert.equal(fees.winnerText(tie, 'qr', 10000, true), 'Menor costo: Banco Provincia, te quedan $9.903.');
+    assert.equal(fees.winnerText(tie, 'qr', 10000, true), 'Menor costo: Banco\u00a0Provincia, te quedan $9.903.');
     const html = fees.resultsHtml(tie, 'qr', 10000, true);
     assert.equal((html.match(/Menor costo/g) || []).length, 1, 'only the exact rate gets the tag');
 });
@@ -366,4 +383,31 @@ test('nothing is marked when every provider is within 14 days', () => {
     const html = fees.resultsHtml(withStale([]), 'debito', 10000, true);
     assert.doesNotMatch(html, /Sin verificar|is-unverified/);
     assert.match(html, /Menor costo/);
+});
+
+test('payoutDays parses every term in data.json', () => {
+    const data = realData();
+    const terms = new Set();
+    for (const entity of data) {
+        for (const fee of entity.fees) terms.add(fee.term);
+    }
+    for (const term of terms) {
+        assert.ok(Number.isFinite(fees.payoutDays(term)), term);
+    }
+});
+
+test('termLabel and termCell cover every term in data.json', () => {
+    const data = realData();
+    for (const entity of data) {
+        for (const fee of entity.fees) {
+            assert.ok(fees.termLabel(fee.term).length > 0, fee.term);
+            assert.ok(fees.termCell(fee.term).length > 0, fee.term);
+        }
+    }
+});
+
+test('results rows include a payout line separate from the rate', () => {
+    const html = fees.resultsHtml(entities, 'debito', 10000, true);
+    assert.match(html, /class="result-payout">Acreditación/);
+    assert.doesNotMatch(html, /result-meta">[^<]*·[^<]*hs/);
 });

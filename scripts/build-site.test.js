@@ -41,6 +41,26 @@ test('every tracked file is either published or kept out on purpose', (t) => {
     assert.deepEqual(loose, [], 'Add these to PUBLISHED or KEPT_OUT in scripts/build-site.js');
 });
 
+test('manifest and head icon paths resolve in the published site', () => {
+    const { out } = buildTmp();
+    const manifest = JSON.parse(fs.readFileSync(path.join(out, 'site.webmanifest'), 'utf8'));
+    for (const icon of manifest.icons) {
+        assert.match(icon.src, /^\//);
+        const file = path.join(out, icon.src.replace(/^\//, ''));
+        assert.ok(fs.existsSync(file), `site.webmanifest -> ${icon.src}`);
+    }
+    for (const page of ['index.html', '404.html']) {
+        const html = fs.readFileSync(path.join(out, page), 'utf8');
+        for (const tag of html.matchAll(/<link\b[^>]*>/gi)) {
+            const el = tag[0];
+            if (!/rel="[^"]*(?:icon|manifest)/i.test(el)) continue;
+            const href = el.match(/\bhref="([^"]+)"/)?.[1];
+            if (!href || !href.startsWith('/')) continue;
+            assert.ok(fs.existsSync(path.join(out, href.replace(/^\//, ''))), `${page} -> ${href}`);
+        }
+    }
+});
+
 test('every local file the pages load is in the published site', () => {
     const { out } = buildTmp();
     for (const page of ['index.html', '404.html']) {

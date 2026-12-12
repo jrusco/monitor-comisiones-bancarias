@@ -1,0 +1,563 @@
+'use strict';
+
+module.exports = (function () {
+
+    const IVA = 0.21;
+    const DEFAULT_AMOUNT = 10000;
+
+    const PAYMENT_TYPES = [
+        { id: 'debito', label: 'Débito' },
+        { id: 'credito', label: 'Crédito' },
+        { id: 'qr', label: 'QR' }
+    ];
+
+    // "1.4% - 1.6% + IVA (según marca)" -> [1.4, 1.6]
+    function parseRates(rate) {
+        return [...String(rate).matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)]
+            .map((m) => parseFloat(m[1].replace(',', '.')));
+    }
+
+    // Which calculator tab a fee row belongs to. A fee may be in no tab
+    // (Clave DNI, Link de Pago); it still shows in the full table.
+    function paymentType(concept) {
+        if (/Débito/i.test(concept)) return 'debito';
+        if (/Crédito/i.test(concept)) return 'credito';
+        if (/QR/i.test(concept)) return 'qr';
+        return null;
+    }
+
+    // "Point - Débito" -> "Point"; "Débito (Terminal/QR)" -> "Terminal o QR"
+    function productLabel(concept) {
+        const paren = concept.match(/\(([^)]+)\)/);
+        if (paren) return paren[1].replace('/', ' o ');
+        const dash = concept.split(' - ');
+        if (dash.length > 1) return dash[0];
+        return '';
+    }
+
+    function rateNote(rate) {
+        const note = String(rate).match(/\(([^)]+)\)\s*$/);
+        return note ? note[1] : '';
+    }
+
+    // Display text for a fee's rate: "3.14% + IVA" -> "3,14 % + IVA";
+    // "0.80% - 6.29% + IVA (según medio)" -> "0,8 a 6,29 % + IVA (según medio)".
+    // withIVA adds "+ IVA" only when the source rate says IVA applies.
+    // Returns plain text: escape it before putting it in HTML.
+    function rateLabel(fee, withIVA = true) {
+        if (!fee) return '';
+        const rates = parseRates(fee.rate);
+        if (!rates.length) return String(fee.rate);
+        const text = rateText({ min: Math.min(...rates), max: Math.max(...rates) });
+        const iva = withIVA && /IVA/i.test(fee.rate) ? ' + IVA' : '';
+        const note = rateNote(fee.rate);
+        return `${text}${iva}${note ? ` (${note})` : ''}`;
+    }
+
+    // A rate whose source does not mention IVA, while the page adds IVA on top.
+    const NO_IVA_PHRASE = 'sin IVA adicional publicado';
+    function lacksIVA(fee) {
+        return parseRates(fee.rate).length > 0 && !/IVA/i.test(fee.rate);
+    }
+
+    function options(entities, type) {
+        const rows = [];
+        for (const entity of entities) {
+            for (const fee of entity.fees) {
+                if (paymentType(fee.concept) !== type) continue;
+                const rates = parseRates(fee.rate);
+                if (rates.length === 0) continue;
+                // A single row can be a published ceiling ("(máximo publicado)")
+                // in a provider whose other rates are exact (Galicia's Nave).
+                const rowNote = rateNote(fee.rate);
+                const rowIsMaximum = /máximo/i.test(rowNote);
+                rows.push({
+                    entityId: entity.id,
+                    // Set by verificationDate.markStale when the provider's
+                    // rates are past the 14-day check: "Sin verificar desde el …".
+                    unverified: entity.unverified || '',
+                    name: entity.name,
+                    logoUrl: entity.logoUrl || '',
+                    logo: entity.logo || '',
+                    color: entity.color,
+                    isMaximum: Boolean(entity.ratesAreMaximum) || rowIsMaximum,
+                    product: productLabel(fee.concept),
+                    term: fee.term,
+                    note: rowIsMaximum ? '' : rowNote,
+                    min: Math.min(...rates),
+                    max: Math.max(...rates)
+                });
+            }
+        }
+        // On a tie, an exact rate ranks above a published ceiling.
+        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es'));
+        return rows;
+    }
+
+    function payoutDays(term) {
+        const t = String(term).trim();
+        if (/^(en el momento|inmediat[oa])/i.test(t)) return 0;
+        const hours = t.match(/^(\d+)\s*(hs|horas)\s+hábiles/i);
+        if (hours) return Math.ceil(Number(hours[1]) / 24);
+        const nums = [...t.replace(/\([^)]*\)/g, '').matchAll(/\d+/g)].map((m) => Number(m[0]));
+        if (nums.length && /d[ií]as?/i.test(t)) return Math.max(...nums);
+        throw new Error(`payoutDays: término sin formato conocido: ${t}`);
+    }
+
+    function termLabel(term) {
+        const t = String(term).trim();
+        const q = t.match(/\s*(\([^)]*\))\s*$/);
+        const base = q ? t.slice(0, q.index).trim() : t;
+        const qual = q ? ` ${q[1]}` : '';
+        let out;
+        if (/^(en el momento|inmediat[oa])$/i.test(base)) out = 'en el momento';
+        else if (/^hasta /i.test(base)) out = `hasta ${base.slice(6)}`;
+        else if (/^(\d+)\s*(hs|horas)\s+hábiles$/i.test(base)) out = `en ${base.match(/^\d+/)[0]} horas hábiles`;
+        else if (/^(\d+)-(\d+)\s+(.*)$/.test(base)) {
+            const m = base.match(/^(\d+)-(\d+)\s+(.*)$/);
+            out = `en ${m[1]} a ${m[2]} ${m[3]}`;
+        } else out = `en ${base}`;
+        return out + qual;
+    }
+
+    function termCell(term) {
+        const l = termLabel(term).replace(/^en (?!el momento)/, '');
+        return l.charAt(0).toUpperCase() + l.slice(1);
+    }
+
+    function sortOrder() {
+        if (typeof document === 'undefined') return 'costo';
+        const checked = document.querySelector('input[name="orden"]:checked');
+        return checked ? checked.value : 'costo';
+    }
+
+    function rankAmount() {
+        if (typeof document === 'undefined') return DEFAULT_AMOUNT;
+        const raw = (document.getElementById('monto') || {}).value || '';
+        const v = validateAmount(raw);
+        return v.amount || DEFAULT_AMOUNT;
+    }
+
+    function rankIva() {
+        if (typeof document === 'undefined') return true;
+        const i = document.getElementById('iva');
+        return i ? i.checked : true;
+    }
+
+    const cheapRanking = (entities, type) => {
+        const seen = new Set();
+        return options(entities, type).filter((o) => !seen.has(o.entityId) && seen.add(o.entityId));
+    };
+
+    function fastRanking(entities, type) {
+        const best = new Map();
+        for (const o of options(entities, type)) {
+            const d = payoutDays(o.term);
+            const cur = best.get(o.entityId);
+            const better = !cur || d < cur.days
+                || (d === cur.days && (o.min < cur.min || (o.min === cur.min && o.max < cur.max)));
+            if (better) best.set(o.entityId, { ...o, days: d });
+        }
+        const keep = (o) => calculate(o, rankAmount(), rankIva()).keepMin;
+        return [...best.values()].sort((a, b) => a.days - b.days || keep(b) - keep(a)
+            || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es'));
+    }
+
+    function ranking(entities, type) {
+        return sortOrder() === 'rapido' ? fastRanking(entities, type) : cheapRanking(entities, type);
+    }
+
+    function nameHtml(name) {
+        return escapeHtml(name).replace(/ /g, '\u00a0');
+    }
+
+    function namePlain(name) {
+        return String(name).replace(/ /g, '\u00a0');
+    }
+
+    function calculate(option, amount, includeIVA) {
+        const factor = includeIVA ? 1 + IVA : 1;
+        const feeMin = amount * (option.min / 100) * factor;
+        const feeMax = amount * (option.max / 100) * factor;
+        return {
+            feeMin,
+            feeMax,
+            keepMin: amount - feeMax,
+            keepMax: amount - feeMin,
+            isRange: option.max !== option.min
+        };
+    }
+
+    const moneyFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+    const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pctFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+
+    // Whole pesos, or centavos when cents is true (see usesCents). A fee
+    // under $1 always keeps its centavos: "$0" would read as free.
+    function money(value, cents = false) {
+        const rounded = Math.round(value * 100) / 100;
+        if (cents || (rounded !== 0 && Math.abs(rounded) < 1)) return '$' + centsFmt.format(rounded);
+        return '$' + moneyFmt.format(Math.round(value));
+    }
+
+    // One rule for every amount in a calculation: centavos when the sale has
+    // them ("1500,50") or is under $1.000, where whole pesos hide the fee.
+    function usesCents(amount) {
+        return amount < 1000 || !Number.isInteger(Math.round(amount * 100) / 100);
+    }
+
+    // Keeps a short phrase on one line: "1 día", "% + IVA", "o QR".
+    function nbsp(text) {
+        return String(text).replace(/ /g, '\u00a0');
+    }
+
+    function pct(value) {
+        return pctFmt.format(value) + ' %';
+    }
+
+    // Rate of a ranked option with IVA, for any text that states it.
+    // Published ceilings (Payway) must not read as the exact fee.
+    // includeIVA false (the visitor turned IVA off) says "sin IVA", so a row
+    // never claims IVA the amounts beside it leave out.
+    function optionRateText(option, includeIVA = true) {
+        return `${option.isMaximum ? 'arancel máximo ' : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
+    }
+
+    function capitalize(text) {
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function rateText(option) {
+        return option.max !== option.min
+            ? `${pctFmt.format(option.min)} a ${pct(option.max)}`
+            : pct(option.min);
+    }
+
+    // Largest amount the calculator accepts. A single card sale above
+    // $100.000.000 is not a small-merchant sale; it is almost always a typo.
+    const MAX_AMOUNT = 100000000;
+
+    const AMOUNT_ERRORS = {
+        invalid: 'Escribí solo números, por ejemplo 10.000 o 1500,75.',
+        zero: 'El monto tiene que ser mayor a $0.',
+        max: `El monto máximo es ${money(MAX_AMOUNT)}.`
+    };
+
+    // Characters an amount may contain: digits, spaces, "$", "." and ",".
+    // Anything else ("-500", "1e6", "abc") is an error, not a different amount.
+    const AMOUNT_CHARS = /^[\d\s$.,]*$/;
+
+    // True when raw uses only amount characters and at most one comma.
+    function isAmountText(raw) {
+        return AMOUNT_CHARS.test(raw) && (raw.match(/,/g) || []).length <= 1;
+    }
+
+    const GROUPED = /^\d{1,3}(\.\d{3})+$/;
+    // Thousands dots still being typed: the last group has 0 to 2 digits.
+    // "1.", "1.0", "1.000.00". es-AR: a dot here is never a decimal point.
+    const GROUPING_IN_PROGRESS = /^\d{1,3}(\.\d{3})*\.\d{0,2}$/;
+    // A lone dot that can only be a decimal point from another locale:
+    // "1234.5" (no valid grouping before it) or ".5".
+    const LONE_DECIMAL_DOT = /^\d*\.\d{0,2}$/;
+
+    // True when every dot is a thousands dot (complete or still being
+    // typed) or the one decimal dot. compact has no spaces or "$". Accepts
+    // "1.234", "1.234,5", "1500,75", "1.000.0" and "1234.5"; rejects
+    // "1.2.3", "1..5" and "12.3456".
+    function hasValidDots(compact) {
+        const [intPart, decimals] = compact.split(',');
+        if (decimals !== undefined) {
+            return /^\d*$/.test(decimals) && (/^\d*$/.test(intPart) || GROUPED.test(intPart));
+        }
+        return /^\d*$/.test(compact) || GROUPED.test(compact) ||
+            GROUPING_IN_PROGRESS.test(compact) || LONE_DECIMAL_DOT.test(compact);
+    }
+
+    // Reads the amount field (es-AR). Returns { amount, error }: amount is 0
+    // when the field is empty, zero or has an error; error is null,
+    // 'invalid', 'zero' or 'max'. A dot is a thousands separator and only a
+    // comma is decimal: "1.000.000" -> 1000000, "1.500,50" -> 1500.5. Dots
+    // still being typed count as thousands too, so the amount grows digit by
+    // digit ("1.000.0" -> 10000) instead of jumping to centavos. Only a dot
+    // that cannot be a thousands dot ("1234.5", ".5") is read as decimal.
+    // Pasted text is turned into es-AR first (formatAmountInput).
+    function validateAmount(text) {
+        const raw = String(text);
+        let clean = raw.replace(/[\s$]/g, '');
+        if (!isAmountText(raw) || !hasValidDots(clean)) {
+            return { amount: 0, error: 'invalid' };
+        }
+        if (!clean.includes(',') && !GROUPING_IN_PROGRESS.test(clean) && /^\d*\.\d{1,2}$/.test(clean)) {
+            clean = clean.replace('.', ',');
+        }
+        clean = clean.replace(/\./g, '').replace(',', '.');
+        const value = parseFloat(clean);
+        if (!Number.isFinite(value)) return { amount: 0, error: null };
+        // "0" or "0,00" typed on purpose is an error; an empty field is not.
+        if (value <= 0) return { amount: 0, error: /\d/.test(clean) ? 'zero' : null };
+        if (value > MAX_AMOUNT) return { amount: 0, error: 'max' };
+        return { amount: value, error: null };
+    }
+
+    // Live formatting for the amount field: groups thousands while typing.
+    // raw is the field value, caret the cursor index in it. flags comes from
+    // amountEditFlags: prevGrouped is true when the value before this edit
+    // had only thousands dots ("1.234"), typedDot when this edit typed a
+    // "." key, pasted when it pasted or dropped text.
+    // A typed dot is always a thousands dot (es-AR), so "1.000." stays as
+    // typed until the next group is complete. Pasted text with one decimal
+    // dot ("99.5", "1234.56") gets the decimal comma instead.
+    // Returns { value, caret }, or null to leave the field as typed: an
+    // invalid value stays visible next to its error, and a group still being
+    // typed ("1.000.0") keeps its dot until it has three digits.
+    function formatAmountInput(raw, caret, flags = {}) {
+        const { prevGrouped = false, typedDot = false, pasted = false } = flags;
+        if (!isAmountText(raw)) return null;
+        let text = raw;
+        const at = caret;
+        const pastedCompact = text.replace(/[\s$]/g, '');
+        if (pasted && /^\d*\.\d{1,2}$/.test(pastedCompact)) {
+            const dot = text.lastIndexOf('.');
+            text = text.slice(0, dot) + ',' + text.slice(dot + 1);
+        }
+        const compact = text.replace(/[\s$]/g, '');
+        if (!compact.includes(',') && compact.includes('.')) {
+            const groups = compact.split('.');
+            const grouped = groups.slice(1).every((g) => g.length === 3);
+            if (!grouped) {
+                // "1.000." just typed: keep the dot, the next group is coming.
+                if (typedDot && GROUPING_IN_PROGRESS.test(compact)) return null;
+                if (!prevGrouped) return null;
+            }
+        }
+        // Count digits and the comma before the caret, then rebuild.
+        const kept = (s) => s.replace(/[^\d,]/g, '');
+        let before = kept(text.slice(0, at)).length;
+        const [intRaw, decimals] = kept(text).split(',');
+        const intDigits = intRaw.replace(/^0+(?=\d)/, '');
+        before = Math.max(0, before - (intRaw.length - intDigits.length));
+        const intPart = intDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const value = decimals === undefined ? intPart : `${intPart},${decimals}`;
+        let pos = 0;
+        let seen = 0;
+        while (pos < value.length && seen < before) {
+            if (value[pos] !== '.') seen++;
+            pos++;
+        }
+        return { value, caret: pos };
+    }
+
+    // True when every dot in value is a thousands separator: "1.234", "12.345,6".
+    function hasOnlyGroupingDots(value) {
+        const intPart = String(value).replace(/[\s$]/g, '').split(',')[0];
+        return GROUPED.test(intPart);
+    }
+
+    // The flags formatAmountInput needs for one input event. inputType and
+    // data come from the event; lastValue is the field before the edit.
+    // Pasted text replaces the old value, so the old grouping says nothing
+    // about it: "99.5" pasted over "10.000" stays 99,5 instead of 995.
+    function amountEditFlags(inputType, data, lastValue) {
+        const pasted = /^insertFrom|^insertReplacement/.test(inputType || '');
+        return {
+            prevGrouped: !pasted && hasOnlyGroupingDots(lastValue),
+            typedDot: inputType === 'insertText' && data === '.',
+            pasted
+        };
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // "Menor costo" goes to the cheapest exact rate, never to a published
+    // ceiling (it only says the fee is at most that much) and never to a
+    // provider whose rates are past the verification check: the next fresh
+    // row gets it, and with every row unverified nothing does. Ties share
+    // the tag: two providers at exactly 0,8 % are both the cheapest.
+    function isBest(option, top) {
+        return Boolean(top) && !option.isMaximum && !option.unverified &&
+            option.min === top.min && option.max === top.max;
+    }
+
+    function bestExact(rows) {
+        return rows.find((o) => !o.isMaximum && !o.unverified);
+    }
+
+    function keepText(r, cents = false) {
+        return r.isRange ? `${money(r.keepMin, cents)} a ${money(r.keepMax, cents)}` : money(r.keepMax, cents);
+    }
+
+    // A range as two spans, so on a phone it can break between the ends
+    // instead of squeezing the provider name.
+    // prefix ("−" for fees) goes on both ends: "−$169 a −$194".
+    function rangeHtml(from, to, prefix = '') {
+        return `<span class="range-part">${prefix}${from}</span> <span class="range-part">a ${prefix}${to}</span>`;
+    }
+
+    // Heading over the results: the amount and payment type the list is for,
+    // so it still makes sense once the inputs are scrolled away.
+    function resultsTitle(type, amount, includeIVA) {
+        if (!amount) return 'Te quedan, de mayor a menor';
+        const label = { debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type;
+        const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
+        return sortOrder() === 'rapido' ? `${base}, por cobro más rápido` : base;
+    }
+
+    // Published ceilings leave the seller at least this much, not exactly.
+    function keepLabel(isMaximum) {
+        return isMaximum ? 'te quedan como mínimo' : 'te quedan';
+    }
+
+    const eligible = (o) => !o.isMaximum && !o.unverified;
+    function tagLabel() {
+        return sortOrder() === 'rapido' ? 'Cobro más rápido' : 'Menor costo';
+    }
+
+    function taggedRows(rows) {
+        if (!rows.length) return new Set();
+        let pool = rows;
+        if (sortOrder() === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
+        const top = pool.find(eligible);
+        if (!top) return new Set();
+        return new Set(pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max));
+    }
+
+    // One <li> per option, or one empty-state <li>. Same markup in the
+    // prerender and the browser. error is validateAmount's error, if any.
+    function resultsHtml(entities, type, amount, includeIVA, error) {
+        if (error) {
+            return '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>';
+        }
+        const rows = ranking(entities, type);
+        if (!amount) {
+            return '<li class="result-empty">Ingresá el monto de la venta para ver cuánto te queda.</li>';
+        }
+        const best = taggedRows(rows);
+        const cents = usesCents(amount);
+        return rows.map((option) => {
+            const r = calculate(option, amount, includeIVA);
+            const isBestRow = best.has(option);
+            const keep = r.isRange ? rangeHtml(money(r.keepMin, cents), money(r.keepMax, cents)) : money(r.keepMax, cents);
+            const fee = r.isRange ? rangeHtml(money(r.feeMin, cents), money(r.feeMax, cents), '−') : `−${money(r.feeMin, cents)}`;
+            const productText = option.product ? nameHtml(option.product) : '';
+            const product = productText ? ` <span class="result-product">${productText}</span>` : '';
+            const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
+            const note = option.note ? ` (${nbsp(escapeHtml(option.note))})` : '';
+            const payout = `Acreditación ${nbsp(escapeHtml(termLabel(option.term))).replace(/\u00a0\(/, ' (')}`;
+            // alt="" on purpose: the provider name is the next text in the row.
+            const logo = option.logoUrl
+                ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="40" height="40" class="result-logo ${escapeHtml(option.color)}">`
+                : `<span class="result-logo logo-fallback ${escapeHtml(option.color)}" aria-hidden="true">${escapeHtml(option.logo || '')}</span>`;
+            const unverified = option.unverified
+                ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
+                : '';
+            const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
+            return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
+                ${logo}
+                <div class="result-who">
+                    ${isBestRow ? `<span class="result-tag">${tagLabel()}</span>` : ''}
+                    <p class="result-name">${nameHtml(option.name)}${product}</p>
+                    <p class="result-meta">${rateNbsp}${note}</p>
+                    <p class="result-payout">${payout}</p>${unverified}
+                </div>
+                <div class="result-money">
+                    <p class="result-keep"><span class="sr-only">${keepSr} </span>${keep}</p>
+                    <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
+                </div>
+            </li>`;
+        }).join('');
+    }
+
+    // ["A", "B", "C"] -> "A, B y C".
+    function joinNames(names) {
+        const fixed = names.map(namePlain);
+        return fixed.length < 2 ? fixed.join('') : `${fixed.slice(0, -1).join(', ')} y ${fixed[fixed.length - 1]}`;
+    }
+
+    // One sentence for the screen-reader status: the cheapest exact rate and
+    // what the seller keeps. Ties share the rate, so they share the amount.
+    // With only ceilings in a tab, it names the lowest one, "como mínimo".
+    // With only unverified rows it says nothing.
+    function winnerText(entities, type, amount, includeIVA) {
+        const rows = ranking(entities, type);
+        if (!amount || !rows.length) return '';
+        const tied = [...taggedRows(rows)];
+        if (!tied.length) {
+            if (sortOrder() === 'rapido') return '';
+            const top = bestExact(rows) || rows.find((o) => !o.unverified);
+            if (!top) return '';
+            const fallback = top.isMaximum ? [top] : rows.filter((o) => isBest(o, top));
+            const names = fallback.map((o) => o.name).filter((name, i, all) => all.indexOf(name) === i);
+            const keep = keepText(calculate(top, amount, includeIVA), usesCents(amount));
+            const label = keepLabel(fallback.some((o) => o.isMaximum));
+            return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
+        }
+        const names = [...new Set(tied.map((o) => o.name))];
+        const keep = keepText(calculate(tied[0], amount, includeIVA), usesCents(amount));
+        const label = keepLabel(tied.some((o) => o.isMaximum));
+        return `${tagLabel()}: ${joinNames(names)}, ${label} ${keep}.`;
+    }
+
+    // Banco Provincia publishes Clave DNI next to its QR, but it is a
+    // separate Cuenta DNI method with no QR, so the QR tab explains it under
+    // the results instead of ranking it. The FAQ reuses the same sentence.
+    const CLAVE_DNI_NOT_QR = 'no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.';
+
+    // Plain text for the note under one tab's results, or ''.
+    function asideText(entities, type) {
+        if (type !== 'qr') return '';
+        const parts = [];
+        for (const entity of entities) {
+            const fee = entity.fees.find((f) => /Clave DNI/i.test(f.concept));
+            if (!fee || !parseRates(fee.rate).length) continue;
+            const iva = lacksIVA(fee) ? `, ${NO_IVA_PHRASE}` : '';
+            const term = /inmediat/i.test(fee.term) ? 'acreditación inmediata' : `acreditación en ${String(fee.term).toLowerCase()}`;
+            parts.push(`${namePlain(entity.name)} también cobra con Clave DNI: ${rateLabel(fee)}${iva}, ${term}. No está en el ranking porque ${CLAVE_DNI_NOT_QR}`);
+        }
+        return parts.join(' ');
+    }
+
+    return {
+        IVA,
+        DEFAULT_AMOUNT,
+        PAYMENT_TYPES,
+        parseRates,
+        paymentType,
+        productLabel,
+        options,
+        ranking,
+        calculate,
+        money,
+        pct,
+        rateText,
+        optionRateText,
+        lacksIVA,
+        NO_IVA_PHRASE,
+        CLAVE_DNI_NOT_QR,
+        rateNote,
+        rateLabel,
+        validateAmount,
+        formatAmountInput,
+        hasOnlyGroupingDots,
+        amountEditFlags,
+        winnerText,
+        resultsTitle,
+        usesCents,
+        MAX_AMOUNT,
+        AMOUNT_ERRORS,
+        escapeHtml,
+        resultsHtml,
+        asideText,
+        payoutDays,
+        termLabel,
+        termCell,
+        nameHtml,
+        namePlain
+    };
+
+})();
