@@ -49,16 +49,26 @@ function rateCell(fee) {
     return note ? `${label}<span class="fee-sub">${esc(note)}</span>` : label;
 }
 
+// Plain text with data.json provider names kept on one line (spec §7b).
+function embedProviderNamesInPlain(text, entities) {
+    let out = esc(text);
+    for (const e of [...entities].sort((a, b) => b.name.length - a.name.length)) {
+        if (!e.name.includes(' ')) continue;
+        out = out.split(esc(e.name)).join(fees.nameHtml(e.name));
+    }
+    return out;
+}
+
 // Conditions under a provider's table. Rates flagged as published ceilings
 // say so first, from the flag, so the sentence cannot outlive it.
-function providerNotes(entity) {
+function providerNotes(entity, entities) {
     const notes = [
         ...(entity.ratesAreMaximum ? ['Son los aranceles máximos que publica la fuente. Tu contrato puede tener una tasa menor.'] : []),
         ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es el arancel máximo que publica la fuente: tu contrato puede tener una tasa menor.'] : []),
         ...(entity.notes || [])
     ];
     return notes.length ? `
-                <ul class="provider-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '';
+                <ul class="provider-notes">${notes.map((n) => `<li>${embedProviderNamesInPlain(n, entities)}</li>`).join('')}</ul>` : '';
 }
 
 function build(entities, html) {
@@ -138,7 +148,7 @@ function build(entities, html) {
                     <tbody role="rowgroup">${rows}
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
-                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${providerNotes(entity)}
+                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${providerNotes(entity, entities)}
                 <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>${isStale(entity.lastUpdated, now) ? `
                 <p class="provider-stale">${esc(staleWarning(entity.lastUpdated))}</p>` : ''}
             </article>`;
