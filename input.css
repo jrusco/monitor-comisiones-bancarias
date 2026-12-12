@@ -90,7 +90,7 @@
 }
 
 /* ---------- Base ---------- */
-html { scroll-behavior: smooth; scroll-padding-top: var(--space-4); -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--space-4); -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body {
     font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
     font-size: var(--text-body); line-height: var(--text-body--line-height); font-variant-numeric: tabular-nums;
@@ -317,11 +317,28 @@ a:hover { color: var(--color-ink); }
 .faq-body > * + * { margin-top: var(--space-3); }
 .faq-lead { color: var(--color-ink); font-size: var(--text-body); }
 .faq-lead strong { font-weight: 700; }
-.faq-table { width: 100%; border-collapse: collapse; font-size: var(--text-body); font-variant-numeric: tabular-nums; }
-.faq-table thead th { font-size: var(--text-meta); font-weight: 600; color: var(--color-ink-muted); text-align: left; padding: var(--space-1) var(--space-2) var(--space-1) 0; border-bottom: 1px solid var(--color-line); }
-.faq-table tbody th { font-weight: 600; text-align: left; color: var(--color-ink); }
-.faq-table tbody th, .faq-table td { padding: var(--space-2) var(--space-2) var(--space-2) 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.faq-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: var(--space-2) 0;
+    padding-bottom: var(--space-1);
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+    background: linear-gradient(to right, var(--color-paper), var(--color-paper)) padding-box,
+        linear-gradient(to right, transparent calc(100% - 1.25rem), rgb(27 27 31 / 0.06)) border-box;
+}
+.faq-table-scroll::-webkit-scrollbar { height: 4px; }
+.faq-table-scroll::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: var(--radius-sm); }
+.faq-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: var(--text-body); font-variant-numeric: tabular-nums; table-layout: fixed; }
+.faq-table thead th { font-size: var(--text-meta); font-weight: 600; color: var(--color-ink-muted); text-align: left; padding: var(--space-1) var(--space-2) var(--space-1) 0; border-bottom: 1px solid var(--color-line); white-space: normal; overflow-wrap: anywhere; }
+.faq-table tbody th { font-weight: 600; text-align: left; color: var(--color-ink); white-space: normal; overflow-wrap: anywhere; }
+.faq-table tbody th, .faq-table td { padding: var(--space-2) var(--space-2) var(--space-2) 0; border-bottom: 1px solid var(--color-line); vertical-align: top; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
 .faq-table td { color: var(--color-ink); }
+.faq-table .term { overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+    .faq-table { font-size: var(--text-meta); line-height: var(--text-meta--line-height); }
+}
 .faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
 .faq-points { list-style: disc; padding-left: var(--space-6); }
 .faq-points li + li { margin-top: var(--space-1); }

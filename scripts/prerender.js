@@ -49,14 +49,35 @@ function rateCell(fee) {
     return note ? `${label}<span class="fee-sub">${esc(note)}</span>` : label;
 }
 
-// Plain text with data.json provider names kept on one line (spec §7b).
-function embedProviderNamesInPlain(text, entities) {
-    let out = esc(text);
-    for (const e of [...entities].sort((a, b) => b.name.length - a.name.length)) {
-        if (!e.name.includes(' ')) continue;
-        out = out.split(esc(e.name)).join(fees.nameHtml(e.name));
+// Visible shorthand → data.json name (FAQ copy only; tables keep wrapping headers).
+const DISPLAY_NAME_ALIASES = [
+    { alias: 'Ualá Bis', entityId: 'uala' }
+];
+
+function nameReplacements(entities) {
+    const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
+    const reps = [];
+    for (const e of entities) {
+        if (e.name.includes(' ')) reps.push({ plain: e.name, html: fees.nameHtml(e.name) });
+    }
+    for (const { alias, entityId } of DISPLAY_NAME_ALIASES) {
+        const entity = byId[entityId];
+        if (entity && alias !== entity.name) reps.push({ plain: alias, html: fees.nameHtml(entity.name) });
+    }
+    return reps.sort((a, b) => b.plain.length - a.plain.length);
+}
+
+function applyNameReplacements(fragment, reps) {
+    let out = fragment;
+    for (const { plain, html } of reps) {
+        out = out.split(esc(plain)).join(html);
     }
     return out;
+}
+
+// Plain text with data.json provider names kept on one line (spec §7b).
+function embedProviderNamesInPlain(text, entities) {
+    return applyNameReplacements(esc(text), nameReplacements(entities));
 }
 
 // Conditions under a provider's table. Rates flagged as published ceilings
@@ -78,20 +99,17 @@ function build(entities, html) {
         return concept === 'Link de Pago' ? 'Link de pago' : concept;
     }
 
-    // Visible FAQ copy: provider names from data.json keep non-breaking spaces (spec §7b).
+    const reps = nameReplacements(entities);
+
+    // Visible FAQ prose: provider names from data.json keep non-breaking spaces (spec §7b).
     function embedProviderNames(fragment) {
-        let out = fragment;
-        for (const e of [...entities].sort((a, b) => b.name.length - a.name.length)) {
-            if (!e.name.includes(' ')) continue;
-            out = out.split(esc(e.name)).join(fees.nameHtml(e.name));
-        }
-        return out;
+        return applyNameReplacements(fragment, reps);
     }
 
     function faqHeadCell(h) {
         if (h === '') return '<td></td>';
         if (String(h).includes('<')) return `<th scope="col">${h}</th>`;
-        return `<th scope="col">${esc(h).replace(/ /g, '\u00a0')}</th>`;
+        return `<th scope="col">${esc(h)}</th>`;
     }
 
     // Every FAQ answer depends on these fees. A selector that stops matching
@@ -372,7 +390,7 @@ function build(entities, html) {
             q: '¿Banco Galicia o Mercado Pago: cuál conviene?',
             lead: `Con acreditación en el momento, <strong>${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago', isCap('galicia', galDebitNow), false)}</strong> en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}.`,
             table: {
-                head: ['', fees.nameHtml(byId.galicia.name), fees.nameHtml(byId.mercadopago.name)],
+                head: ['', esc(byId.galicia.name), esc(byId.mercadopago.name)],
                 rows: [
                     ['Débito, en el momento', rateHtml(galDebitNow), rateHtml(mpDebit)],
                     ['Crédito, en el momento', rateHtml(galCreditNow), rateHtml(mpCreditNow)],
@@ -434,10 +452,10 @@ function build(entities, html) {
         if (item.table) {
             const head = item.table.head.map((h) => faqHeadCell(h)).join('');
             const rows = item.table.rows.map(([th, ...cells]) => {
-                const rowHead = String(th).includes('<') ? th : esc(th).replace(/ /g, '\u00a0');
+                const rowHead = String(th).includes('<') ? th : esc(th);
                 return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${embedProviderNames(c)}</td>`).join('')}</tr>`;
             }).join('');
-            parts.push(`<table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`);
+            parts.push(`<div class="faq-table-scroll"><table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`);
         }
         if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${embedProviderNames(p)}</li>`).join('')}</ul>`);
         const fine = [item.note, item.source].filter(Boolean).join(' ');

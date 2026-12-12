@@ -21,6 +21,13 @@ test('home title and meta description match SEO sign-off', () => {
     assert.ok(headerWhen && html.includes(headerWhen), 'title month and header date share verificationSummary.datetime');
 });
 
+test('every FAQ table is wrapped for optional horizontal scroll', () => {
+    const html = readHtml();
+    const tables = (html.match(/<table class="faq-table">/g) || []).length;
+    const wraps = (html.match(/<div class="faq-table-scroll">/g) || []).length;
+    assert.equal(wraps, tables);
+});
+
 test('index.html has no banned brand variants in visible copy', () => {
     const html = readHtml()
         .replace(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/, '')
