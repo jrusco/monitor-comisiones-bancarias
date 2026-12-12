@@ -8,12 +8,13 @@
 // is not what build() makes from data.json.
 const fs = require('fs');
 const path = require('path');
-const fees = require('./fees');
+const fees = require('./fees/index.js');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
 const NO_IVA_NOTE = 'La fuente no publica IVA adicional para esta tasa.';
+const termEsc = (term) => esc(fees.termCell(term));
 
 // "<" inside a <script> element can close it; < keeps the JSON valid.
 const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
@@ -94,11 +95,11 @@ function build(entities, html) {
         const verified = entity.lastUpdated ? `Verificado el ${formatDate(entity.lastUpdated)}` : 'Sin verificación';
         const logo = entity.logoUrl
             ? `<img src="${esc(entity.logoUrl)}" alt="" width="40" height="40" class="provider-logo ${esc(entity.color)}" loading="lazy">`
-            : `<span class="provider-logo ${esc(entity.color)}" aria-hidden="true"></span>`;
+            : `<span class="provider-logo logo-fallback ${esc(entity.color)}" aria-hidden="true">${esc(entity.logo || '')}</span>`;
         const rows = entity.fees.map((fee) => `
                     <tr role="row">
                         <th scope="row" role="rowheader">${esc(fee.concept)}</th>
-                        <td role="cell" class="term">${esc(fee.term)}</td>
+                        <td role="cell" class="term">${esc(fees.termCell(fee.term))}</td>
                         <td role="cell" class="num">${rateCell(fee)}</td>
                     </tr>`).join('');
         return `
@@ -106,7 +107,7 @@ function build(entities, html) {
                 <header class="provider-head">
                     ${logo}
                     <div>
-                        <h3 class="provider-name">${esc(entity.name)}</h3>
+                        <h3 class="provider-name">${fees.nameHtml(entity.name)}</h3>
                         <p class="provider-type">${esc(entity.type)}</p>
                     </div>
                 </header>
@@ -197,8 +198,8 @@ function build(entities, html) {
             table: {
                 head: ['Medio', 'Comisión', 'Acreditación'],
                 rows: [
-                    ['Point, débito', rateHtml(mpDebit), esc(mpDebit.term)],
-                    ['QR', rateHtml(mpQR), esc(mpQR.term)]
+                    ['Point, débito', rateHtml(mpDebit), termEsc(mpDebit.term)],
+                    ['QR', rateHtml(mpQR), termEsc(mpQR.term)]
                 ]
             },
             note: 'Tasas de la provincia de Buenos Aires.',
@@ -234,14 +235,14 @@ function build(entities, html) {
         },
         {
             // Tasa (procesador)
-            q: '¿Cuáles son las tarifas Payway si adherís por Banco Nación?',
+            q: '¿Cuáles son las comisiones de Payway si adherís por Banco Nación?',
             lead: `Payway cobra <strong>${rateHtml(bnaDebit)}</strong> en débito y <strong>${rateHtml(bnaCredit)}</strong> en crédito. Son sus aranceles máximos públicos.`,
             table: {
                 head: ['Medio', 'Arancel máximo', 'Acreditación'],
                 rows: [
-                    ['Débito', rateHtml(bnaDebit), esc(bnaDebit.term)],
-                    ['Crédito', rateHtml(bnaCredit), esc(bnaCredit.term)],
-                    ['QR con transferencias', rateHtml(bnaQR), esc(bnaQR.term)]
+                    ['Débito', rateHtml(bnaDebit), termEsc(bnaDebit.term)],
+                    ['Crédito', rateHtml(bnaCredit), termEsc(bnaCredit.term)],
+                    ['QR con transferencias', rateHtml(bnaQR), termEsc(bnaQR.term)]
                 ]
             },
             note: 'Banco Nación no publica un arancel propio: ofrece terminales Payway. Tu contrato puede tener otras condiciones.',
@@ -254,11 +255,11 @@ function build(entities, html) {
             table: {
                 head: ['Medio', 'Arancel máximo', 'Acreditación'],
                 rows: [
-                    ['Débito', capHtml('getnet', getnetDebit), esc(getnetDebit.term)],
-                    ['Débito', capHtml('getnet', getnetDebitNow), esc(getnetDebitNow.term)],
-                    ['Crédito en 1 pago', capHtml('getnet', getnetCredit), esc(getnetCredit.term)],
-                    ['Crédito en 1 pago', capHtml('getnet', getnetCreditNow), esc(getnetCreditNow.term)],
-                    ['QR con dinero en cuenta', capHtml('getnet', getnetQR), esc(getnetQR.term)]
+                    ['Débito', capHtml('getnet', getnetDebit), termEsc(getnetDebit.term)],
+                    ['Débito', capHtml('getnet', getnetDebitNow), termEsc(getnetDebitNow.term)],
+                    ['Crédito en 1 pago', capHtml('getnet', getnetCredit), termEsc(getnetCredit.term)],
+                    ['Crédito en 1 pago', capHtml('getnet', getnetCreditNow), termEsc(getnetCreditNow.term)],
+                    ['QR con dinero en cuenta', capHtml('getnet', getnetQR), termEsc(getnetQR.term)]
                 ]
             },
             note: 'Son los aranceles máximos que publica Getnet: tu contrato puede tener una tasa menor. Getnet no publica una tasa aparte para link de pago.',
@@ -267,7 +268,7 @@ function build(entities, html) {
         {
             // Comparación
             q: '¿Qué conviene más: Getnet o Mercado Pago?',
-            lead: `Si podés esperar la acreditación, <strong>${cheaper(getnetCredit, mpCredit10, 'Getnet', 'Mercado Pago', true, false)}</strong> en crédito: hasta ${rateHtml(getnetCredit)} a ${esc(getnetCredit.term)} contra ${rateHtml(mpCredit10)} a ${esc(mpCredit10.term)}.`,
+            lead: `Si podés esperar la acreditación, <strong>${cheaper(getnetCredit, mpCredit10, 'Getnet', 'Mercado Pago', true, false)}</strong> en crédito: hasta ${rateHtml(getnetCredit)} a ${termEsc(getnetCredit.term)} contra ${rateHtml(mpCredit10)} a ${termEsc(mpCredit10.term)}.`,
             table: {
                 head: ['', 'Getnet', 'Mercado Pago'],
                 rows: [
@@ -290,9 +291,9 @@ function build(entities, html) {
             table: {
                 head: ['Medio', 'Comisión', 'Acreditación'],
                 rows: [
-                    ['Débito con Tap o QR', rateHtml(nxDebit), esc(nxDebit.term)],
-                    ['Crédito con Tap o QR', rateHtml(nxCredit), esc(nxCredit.term)],
-                    ['QR con dinero en cuenta', rateHtml(nxQR), esc(nxQR.term)]
+                    ['Débito con Tap o QR', rateHtml(nxDebit), termEsc(nxDebit.term)],
+                    ['Crédito con Tap o QR', rateHtml(nxCredit), termEsc(nxCredit.term)],
+                    ['QR con dinero en cuenta', rateHtml(nxQR), termEsc(nxQR.term)]
                 ]
             },
             note: 'Son las tasas para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta.',
@@ -323,11 +324,11 @@ function build(entities, html) {
             table: {
                 head: ['Medio', 'Comisión', 'Acreditación'],
                 rows: [
-                    ['Débito', rateHtml(galDebitNow), esc(galDebitNow.term)],
-                    ['Débito', rateHtml(galDebit), esc(galDebit.term)],
-                    ['Crédito en 1 pago', rateHtml(galCreditNow), esc(galCreditNow.term)],
-                    ['Crédito en 1 pago', rateHtml(galCredit), esc(galCredit.term)],
-                    ['QR con dinero en cuenta', rateHtml(galQR), esc(galQR.term)]
+                    ['Débito', rateHtml(galDebitNow), termEsc(galDebitNow.term)],
+                    ['Débito', rateHtml(galDebit), termEsc(galDebit.term)],
+                    ['Crédito en 1 pago', rateHtml(galCreditNow), termEsc(galCreditNow.term)],
+                    ['Crédito en 1 pago', rateHtml(galCredit), termEsc(galCredit.term)],
+                    ['QR con dinero en cuenta', rateHtml(galQR), termEsc(galQR.term)]
                 ]
             },
             note: 'Nave es la plataforma de cobros de Galicia: las tasas valen para Nave Point, QR y link de pago. Necesitás una cuenta en Banco Galicia.',
@@ -338,7 +339,7 @@ function build(entities, html) {
             q: '¿Banco Galicia o Mercado Pago: cuál conviene?',
             lead: `Con acreditación en el momento, <strong>${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago', isCap('galicia', galDebitNow), false)}</strong> en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}.`,
             table: {
-                head: ['', 'Galicia (Nave)', 'Mercado Pago'],
+                head: ['', fees.nameHtml(byId.galicia.name), fees.nameHtml(byId.mercadopago.name)],
                 rows: [
                     ['Débito, en el momento', rateHtml(galDebitNow), rateHtml(mpDebit)],
                     ['Crédito, en el momento', rateHtml(galCreditNow), rateHtml(mpCreditNow)],
@@ -450,8 +451,7 @@ function build(entities, html) {
             {
                 '@type': 'WebApplication',
                 '@id': `${SITE}#app`,
-                name: 'Cobro con Tarjeta Argentina',
-                alternateName: 'Monitor de Comisiones Bancarias',
+                name: 'cobrocontarjeta.com.ar',
                 description: 'Calculadora y comparador de comisiones por cobrar con tarjeta de débito, crédito y QR en Argentina.',
                 url: SITE,
                 applicationCategory: 'FinanceApplication',
@@ -510,8 +510,13 @@ function build(entities, html) {
         html = html.replace(re, (_, open, close) => `${open}${content}${close}`);
     }
 
+    const staleCount = entities.filter((e) => isStale(e.lastUpdated, now)).length;
+    const dateText = summary.datetime ? `<span class="updated-date">${esc(formatDate(summary.datetime))}</span>` : 'Sin fecha de verificación';
+    const staleSuffix = staleCount
+        ? `<span class="site-stale"><span class="site-stale-sep"> · </span>${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
+        : '';
     const updatedHtml = summary.datetime
-        ? `<span class="updated-long">Actualizado el </span><span class="updated-short" aria-hidden="true">Act. </span>${esc(formatDate(summary.datetime))}`
+        ? `<span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}${staleSuffix}`
         : 'Sin fecha de verificación';
     fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
     fill('results', resultsHtml);
@@ -519,8 +524,18 @@ function build(entities, html) {
     fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
-    const entityList = 'Mercado Pago, Ualá, Getnet, Naranja X, Galicia, Payway y Banco Provincia';
-    fill('lead', `Compará ${entityList} con sus tasas oficiales de ${esc(monthLabel)}.`);
+    function entityNameList(list) {
+        if (list.length < 2) return list.map((e) => e.name).join('');
+        const names = list.map((e) => e.name);
+        return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+    }
+    function entityListJoinHtml(list) {
+        const parts = list.map((e) => fees.nameHtml(e.name));
+        if (parts.length < 2) return parts.join('');
+        return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
+    }
+    const entityList = entityNameList(entities);
+    fill('lead', `Compará ${entityListJoinHtml(entities)} con sus tasas oficiales de ${esc(monthLabel)}.`);
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);
@@ -528,7 +543,10 @@ function build(entities, html) {
     html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>Comisiones por cobrar con tarjeta (${esc(monthLabel)}): Mercado Pago, Ualá, Getnet, Naranja X y más</title>`);
     const metaDescription = `Calculá cuánto te cobran por vender con débito, crédito o QR en ${entityList}. Tasas oficiales, verificadas cada semana.`;
     const socialDescription = `Calculadora de comisiones de ${entityList}. Tasas oficiales, verificadas cada semana.`;
-    const imageAlt = `Calculadora de cobrocontarjeta.com.ar: ingresá el monto de la venta y compará cuánto te queda con ${entityList}.`;
+    const imageAlt = `cobrocontarjeta.com.ar: ¿Cuánto te cobran por vender con tarjeta? Logos de ${entityList}.`;
+    html = html.replace(/<meta property="og:site_name" content="[^"]*">/, '<meta property="og:site_name" content="cobrocontarjeta.com.ar">');
+    html = html.replace(/<meta property="og:image" content="[^"]*">/, '<meta property="og:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
+    html = html.replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
     html = html.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(metaDescription)}">`);
     html = html.replace(/<meta property="og:description" content="[^"]*">/, () => `<meta property="og:description" content="${esc(socialDescription)}">`);
     html = html.replace(/<meta property="og:image:alt" content="[^"]*">/, () => `<meta property="og:image:alt" content="${esc(imageAlt)}">`);

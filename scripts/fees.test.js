@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fees = require('./fees');
+const fees = require('./fees/index.js');
 
 const entities = [
     { id: 'a', name: 'A', color: 'bg-a', fees: [
@@ -366,4 +366,31 @@ test('nothing is marked when every provider is within 14 days', () => {
     const html = fees.resultsHtml(withStale([]), 'debito', 10000, true);
     assert.doesNotMatch(html, /Sin verificar|is-unverified/);
     assert.match(html, /Menor costo/);
+});
+
+test('payoutDays parses every term in data.json', () => {
+    const data = realData();
+    const terms = new Set();
+    for (const entity of data) {
+        for (const fee of entity.fees) terms.add(fee.term);
+    }
+    for (const term of terms) {
+        assert.ok(Number.isFinite(fees.payoutDays(term)), term);
+    }
+});
+
+test('termLabel and termCell cover every term in data.json', () => {
+    const data = realData();
+    for (const entity of data) {
+        for (const fee of entity.fees) {
+            assert.ok(fees.termLabel(fee.term).length > 0, fee.term);
+            assert.ok(fees.termCell(fee.term).length > 0, fee.term);
+        }
+    }
+});
+
+test('results rows include a payout line separate from the rate', () => {
+    const html = fees.resultsHtml(entities, 'debito', 10000, true);
+    assert.match(html, /class="result-payout">Acreditación/);
+    assert.doesNotMatch(html, /result-meta">[^<]*·[^<]*hs/);
 });

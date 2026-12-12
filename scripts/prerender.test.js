@@ -8,6 +8,20 @@ const root = path.join(__dirname, '..');
 const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
 const readHtml = () => fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
+test('index.html has no banned brand variants in visible copy', () => {
+    const html = readHtml()
+        .replace(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/, '')
+        .replace(/<p class="provider-type">[^<]*<\/p>/g, '');
+    const banned = [
+        'Cobro con Tarjeta Argentina',
+        'Monitor de Comisiones Bancarias',
+    ];
+    for (const phrase of banned) {
+        assert.doesNotMatch(html, new RegExp(phrase.replace(/[()]/g, '\\$&')));
+    }
+    assert.match(html, /comisiones de Payway si adherís por Banco Nación/);
+});
+
 test('index.html matches what prerender builds from data.json', () => {
     const html = readHtml();
     assert.ok(
@@ -111,16 +125,16 @@ test('og:image and twitter:image point at the same 1200x630 PNG in the repo', ()
     assert.equal(png.readUInt32BE(16), Number(meta('property', 'og:image:width')));
     assert.equal(png.readUInt32BE(20), Number(meta('property', 'og:image:height')));
     assert.ok(
-        png.equals(fs.readFileSync(path.join(root, 'og-image.png'))),
-        'og-image.png must be a copy of the current preview. Run: node scripts/render-og-image.js'
+        png.equals(fs.readFileSync(path.join(root, 'og-image-v3.png'))),
+        'og-image-v3.png must match the current preview. Run: node scripts/render-og-image.js'
     );
 });
 
 test('the header badge keeps the long label for screen readers', () => {
     const { html } = build(readData(), readHtml());
     const badge = html.match(/<!-- build:updated -->([\s\S]*?)<!-- \/build:updated -->/)[1];
-    assert.match(badge, /<span class="updated-long">Actualizado el <\/span>/);
-    assert.match(badge, /<span class="updated-short" aria-hidden="true">Act\. <\/span>/);
+    assert.match(badge, /<span class="updated-long">Verificado el <\/span>/);
+    assert.match(badge, /<span class="updated-short" aria-hidden="true">Verif\. <\/span>/);
 
     const undated = readData().map((e) => ({ ...e, lastUpdated: undefined }));
     const none = build(undated, readHtml()).html.match(/<!-- build:updated -->([\s\S]*?)<!-- \/build:updated -->/)[1];

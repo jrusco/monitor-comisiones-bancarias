@@ -19,6 +19,7 @@
     const status = document.getElementById('resultados-estado');
     const title = document.getElementById('resultados-titulo');
     const peek = document.getElementById('calc-peek');
+    const resultsPanel = list.closest('.results');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
     const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -56,11 +57,13 @@
             // simulator's entity field was the provider picked.
             const top = ranking(entities, s.type)[0];
             // amount_error tells an invalid or too large amount apart from an empty field.
+            const orden = form.querySelector('input[name="orden"]:checked');
             track('simulator_use', {
                 payment_type: s.type,
                 amount: s.amount,
                 amount_error: s.error || '',
-                entity: top ? top.entityId : ''
+                entity: top ? top.entityId : '',
+                order: orden ? orden.value : 'costo'
             });
         }, 800);
     }
@@ -83,6 +86,10 @@
             list.removeAttribute('aria-hidden');
             list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva, s.error);
             title.textContent = resultsTitle(s.type, s.amount, s.iva);
+            if (resultsPanel) {
+                const orden = form.querySelector('input[name="orden"]:checked');
+                resultsPanel.dataset.order = orden ? orden.value : 'costo';
+            }
             if (cue === true) cueChange();
         }
         if (peek) peek.textContent = waiting ? '' : winnerText(entities, s.type, s.amount, s.iva);
@@ -94,13 +101,9 @@
         }
     }
 
-    // A short fade and lift so the new order reads as a change, not a jump.
-    // Reduced motion keeps the fade and drops the movement.
     function cueChange() {
         if (!list.animate) return;
-        const from = reduceMotion.matches ? { opacity: 0.5 } : { opacity: 0.5, transform: 'translateY(4px)' };
-        const to = reduceMotion.matches ? { opacity: 1 } : { opacity: 1, transform: 'none' };
-        list.animate([from, to], { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        list.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     }
 
     // On phones the results sit under the card, behind the keyboard. Enter
@@ -239,9 +242,11 @@
     }
 
     flagStaleProviders();
+    syncHeaderStale();
     trackEntityViews();
     // The prerendered list already matches the defaults; redraw only if the
     // browser restored other values (back button, autofill).
     const s = state();
     if (s.error || s.amount !== DEFAULT_AMOUNT || s.type !== 'debito' || !s.iva) render();
+    else if (resultsPanel) resultsPanel.dataset.order = 'costo';
 })();

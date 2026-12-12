@@ -18,9 +18,7 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 const root = path.resolve(__dirname, '..');
 const source = path.join(__dirname, 'og-image.html');
-const output = path.join(root, 'og-image-v2.png');
-// Links shared before the rename still point at og-image.png.
-const legacy = path.join(root, 'og-image.png');
+const output = path.join(root, 'og-image-v3.png');
 
 const defaults = [
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -65,5 +63,4 @@ if (w !== WIDTH || h !== HEIGHT) {
     console.error(`Expected ${WIDTH}x${HEIGHT}, got ${w}x${h}.`);
     process.exit(1);
 }
-fs.copyFileSync(output, legacy);
-console.log(`Wrote ${path.relative(root, output)} and ${path.relative(root, legacy)} (${w}x${h}, ${Math.round(png.length / 1024)} KB)`);
+console.log(`Wrote ${path.relative(root, output)} (${w}x${h}, ${Math.round(png.length / 1024)} KB)`);

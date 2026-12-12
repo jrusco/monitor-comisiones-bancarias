@@ -86,6 +86,7 @@
                     unverified: entity.unverified || '',
                     name: entity.name,
                     logoUrl: entity.logoUrl || '',
+                    logo: entity.logo || '',
                     color: entity.color,
                     isMaximum: Boolean(entity.ratesAreMaximum) || rowIsMaximum,
                     product: productLabel(fee.concept),
@@ -101,12 +102,81 @@
         return rows;
     }
 
-    // The calculator ranking: one row per provider, its cheapest option for
-    // this payment type (options() order, so an exact rate beats a ceiling
-    // on a tie). The other settlement terms stay in the provider tables.
-    function ranking(entities, type) {
+    function payoutDays(term) {
+        const t = String(term).trim();
+        if (/^(en el momento|inmediat[oa])/i.test(t)) return 0;
+        const hours = t.match(/^(\d+)\s*(hs|horas)\s+hábiles/i);
+        if (hours) return Math.ceil(Number(hours[1]) / 24);
+        const nums = [...t.replace(/\([^)]*\)/g, '').matchAll(/\d+/g)].map((m) => Number(m[0]));
+        if (nums.length && /d[ií]as?/i.test(t)) return Math.max(...nums);
+        throw new Error(`payoutDays: término sin formato conocido: ${t}`);
+    }
+
+    function termLabel(term) {
+        const t = String(term).trim();
+        const q = t.match(/\s*(\([^)]*\))\s*$/);
+        const base = q ? t.slice(0, q.index).trim() : t;
+        const qual = q ? ` ${q[1]}` : '';
+        let out;
+        if (/^(en el momento|inmediat[oa])$/i.test(base)) out = 'en el momento';
+        else if (/^hasta /i.test(base)) out = `hasta ${base.slice(6)}`;
+        else if (/^(\d+)\s*(hs|horas)\s+hábiles$/i.test(base)) out = `en ${base.match(/^\d+/)[0]} horas hábiles`;
+        else if (/^(\d+)-(\d+)\s+(.*)$/.test(base)) {
+            const m = base.match(/^(\d+)-(\d+)\s+(.*)$/);
+            out = `en ${m[1]} a ${m[2]} ${m[3]}`;
+        } else out = `en ${base}`;
+        return out + qual;
+    }
+
+    function termCell(term) {
+        const l = termLabel(term).replace(/^en (?!el momento)/, '');
+        return l.charAt(0).toUpperCase() + l.slice(1);
+    }
+
+    function sortOrder() {
+        if (typeof document === 'undefined') return 'costo';
+        const checked = document.querySelector('input[name="orden"]:checked');
+        return checked ? checked.value : 'costo';
+    }
+
+    function rankAmount() {
+        if (typeof document === 'undefined') return DEFAULT_AMOUNT;
+        const raw = (document.getElementById('monto') || {}).value || '';
+        const v = validateAmount(raw);
+        return v.amount || DEFAULT_AMOUNT;
+    }
+
+    function rankIva() {
+        if (typeof document === 'undefined') return true;
+        const i = document.getElementById('iva');
+        return i ? i.checked : true;
+    }
+
+    const cheapRanking = (entities, type) => {
         const seen = new Set();
         return options(entities, type).filter((o) => !seen.has(o.entityId) && seen.add(o.entityId));
+    };
+
+    function fastRanking(entities, type) {
+        const best = new Map();
+        for (const o of options(entities, type)) {
+            const d = payoutDays(o.term);
+            const cur = best.get(o.entityId);
+            const better = !cur || d < cur.days
+                || (d === cur.days && (o.min < cur.min || (o.min === cur.min && o.max < cur.max)));
+            if (better) best.set(o.entityId, { ...o, days: d });
+        }
+        const keep = (o) => calculate(o, rankAmount(), rankIva()).keepMin;
+        return [...best.values()].sort((a, b) => a.days - b.days || keep(b) - keep(a)
+            || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es'));
+    }
+
+    function ranking(entities, type) {
+        return sortOrder() === 'rapido' ? fastRanking(entities, type) : cheapRanking(entities, type);
+    }
+
+    function nameHtml(name) {
+        return escapeHtml(name).replace(/ /g, '\u00a0');
     }
 
     function calculate(option, amount, includeIVA) {
@@ -338,12 +408,27 @@
     function resultsTitle(type, amount, includeIVA) {
         if (!amount) return 'Te quedan, de mayor a menor';
         const label = { debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type;
-        return `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
+        const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
+        return sortOrder() === 'rapido' ? `${base}, por cobro más rápido` : base;
     }
 
     // Published ceilings leave the seller at least this much, not exactly.
     function keepLabel(isMaximum) {
         return isMaximum ? 'te quedan como mínimo' : 'te quedan';
+    }
+
+    const eligible = (o) => !o.isMaximum && !o.unverified;
+    function tagLabel() {
+        return sortOrder() === 'rapido' ? 'Cobro más rápido' : 'Menor costo';
+    }
+
+    function taggedRows(rows) {
+        if (!rows.length) return new Set();
+        let pool = rows;
+        if (sortOrder() === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
+        const top = pool.find(eligible);
+        if (!top) return new Set();
+        return new Set(pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max));
     }
 
     // One <li> per option, or one empty-state <li>. Same markup in the
@@ -356,35 +441,36 @@
         if (!amount) {
             return '<li class="result-empty">Ingresá el monto de la venta para ver cuánto te queda.</li>';
         }
-        const top = bestExact(rows);
+        const best = taggedRows(rows);
         const cents = usesCents(amount);
         return rows.map((option) => {
             const r = calculate(option, amount, includeIVA);
-            const best = isBest(option, top);
+            const isBestRow = best.has(option);
             const keep = r.isRange ? rangeHtml(money(r.keepMin, cents), money(r.keepMax, cents)) : money(r.keepMax, cents);
             const fee = r.isRange ? rangeHtml(money(r.feeMin, cents), money(r.feeMax, cents), '−') : `−${money(r.feeMin, cents)}`;
-            // A short last word ("QR") stays with the one before it.
             const productText = option.product ? escapeHtml(option.product).replace(/ (\S{1,3})$/, '\u00a0$1') : '';
             const product = productText ? ` <span class="result-product">${productText}</span>` : '';
-            // Rate, term and note each break only between, not inside, when short.
             const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
-            const term = option.term.length <= 16 ? nbsp(escapeHtml(option.term)) : escapeHtml(option.term).replace(/^(\S+) (\S+)/, '$1\u00a0$2');
-            const note = option.note ? ` · ${nbsp(escapeHtml(option.note))}` : '';
+            const note = option.note ? ` (${nbsp(escapeHtml(option.note))})` : '';
+            const payout = `Acreditación ${nbsp(escapeHtml(termLabel(option.term))).replace(/\u00a0\(/, ' (')}`;
+            // alt="" on purpose: the provider name is the next text in the row.
             const logo = option.logoUrl
-                ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="36" height="36" class="result-logo ${escapeHtml(option.color)}">`
-                : `<span class="result-logo ${escapeHtml(option.color)}" aria-hidden="true"></span>`;
+                ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="40" height="40" class="result-logo ${escapeHtml(option.color)}">`
+                : `<span class="result-logo logo-fallback ${escapeHtml(option.color)}" aria-hidden="true">${escapeHtml(option.logo || '')}</span>`;
             const unverified = option.unverified
                 ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
                 : '';
-            return `<li class="result-row${best ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
+            const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
+            return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
                 ${logo}
                 <div class="result-who">
-                    ${best ? '<span class="result-tag">Menor costo</span>' : ''}
-                    <p class="result-name">${escapeHtml(option.name)}${product}</p>
-                    <p class="result-meta">${rateNbsp} · ${term}${note}</p>${unverified}
+                    ${isBestRow ? `<span class="result-tag">${tagLabel()}</span>` : ''}
+                    <p class="result-name">${nameHtml(option.name)}${product}</p>
+                    <p class="result-meta">${rateNbsp}${note}</p>
+                    <p class="result-payout">${payout}</p>${unverified}
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">${capitalize(keepLabel(option.isMaximum))} </span>${keep}</p>
+                    <p class="result-keep"><span class="sr-only">${keepSr} </span>${keep}</p>
                     <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
                 </div>
             </li>`;
@@ -403,16 +489,21 @@
     function winnerText(entities, type, amount, includeIVA) {
         const rows = ranking(entities, type);
         if (!amount || !rows.length) return '';
-        // Unverified rates are never named the cheapest (see isBest).
-        const top = bestExact(rows) || rows.find((o) => !o.unverified);
-        if (!top) return '';
-        const tied = top.isMaximum ? [top] : rows.filter((o) => isBest(o, top));
-        const names = tied
-            .map((o) => o.name)
-            .filter((name, i, all) => all.indexOf(name) === i);
-        const keep = keepText(calculate(top, amount, includeIVA), usesCents(amount));
+        const tied = [...taggedRows(rows)];
+        if (!tied.length) {
+            if (sortOrder() === 'rapido') return '';
+            const top = bestExact(rows) || rows.find((o) => !o.unverified);
+            if (!top) return '';
+            const fallback = top.isMaximum ? [top] : rows.filter((o) => isBest(o, top));
+            const names = fallback.map((o) => o.name).filter((name, i, all) => all.indexOf(name) === i);
+            const keep = keepText(calculate(top, amount, includeIVA), usesCents(amount));
+            const label = keepLabel(fallback.some((o) => o.isMaximum));
+            return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
+        }
+        const names = [...new Set(tied.map((o) => o.name))];
+        const keep = keepText(calculate(tied[0], amount, includeIVA), usesCents(amount));
         const label = keepLabel(tied.some((o) => o.isMaximum));
-        return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
+        return `${tagLabel()}: ${joinNames(names)}, ${label} ${keep}.`;
     }
 
     // Banco Provincia publishes Clave DNI next to its QR, but it is a
@@ -464,7 +555,11 @@
         AMOUNT_ERRORS,
         escapeHtml,
         resultsHtml,
-        asideText
+        asideText,
+        payoutDays,
+        termLabel,
+        termCell,
+        nameHtml
     };
 
 
