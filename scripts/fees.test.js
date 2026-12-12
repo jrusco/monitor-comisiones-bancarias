@@ -450,3 +450,46 @@ test('home cheapest answer: ties, stale skip, missing credit, fastest equals che
     assert.doesNotMatch(short, /acredita más rápido/);
     assert.match(short, /Datos del 1 de ene de 2026\./);
 });
+
+test('home answer third sentence: instant tie, rate tie, drop when same as cheapest débito (issue 104)', () => {
+    const mk = (id, name, rate, term, opts = {}) => ({
+        id,
+        name,
+        color: 'bg-x',
+        lastUpdated: '2026-12-12T12:00:00Z',
+        fees: [{ concept: 'Débito', term, rate }],
+        ...opts,
+    });
+    const instantTie = [
+        mk('a', 'Alfa', '2% + IVA', 'Inmediato'),
+        mk('b', 'Beta', '1% + IVA', 'Inmediato'),
+        mk('c', 'Gama', '3% + IVA', 'Inmediato'),
+        mk('slow', 'Lento', '0,5% + IVA', '24 hs hábiles'),
+    ];
+    const tieRates = fees.homeCheapestAnswer('1 de ene de 2026', instantTie);
+    assert.match(tieRates, /Entre las que acreditan en.el.momento con débito, la más barata es Beta:/);
+    assert.match(tieRates, /1\s%[\s\u00a0]\+[\s\u00a0]IVA/);
+    assert.doesNotMatch(tieRates, /acredita más rápido con débito es/);
+
+    const sameRate = [
+        mk('slow', 'Lento', '0,5% + IVA', '24 hs hábiles'),
+        mk('a', 'Alfa', '1% + IVA', 'Inmediato'),
+        mk('b', 'Beta', '1% + IVA', 'Inmediato'),
+        mk('c', 'Gama', '2% + IVA', 'Inmediato'),
+    ];
+    const both = fees.homeCheapestAnswer('1 de ene de 2026', sameRate);
+    assert.match(both, /las más baratas son Alfa y Beta:/);
+    assert.match(both, /Lento, acreditación/);
+
+    const cheapInstant = [mk('x', 'Rápida', '1% + IVA', 'Inmediato')];
+    assert.doesNotMatch(fees.homeCheapestAnswer('1 de ene de 2026', cheapInstant), /Entre las que acreditan|acredita más rápido/);
+
+    const checked = markStale(realData(), buildTime(realData()));
+    const third = fees.fastestDebitThirdSentence(checked);
+    const cobro = fees.rapidoDebitCobroMasRapidoWinners(checked);
+    assert.ok(third);
+    assert.deepEqual(
+        third.winners.map((o) => o.entityId).sort(),
+        cobro.map((o) => o.entityId).sort(),
+    );
+});
