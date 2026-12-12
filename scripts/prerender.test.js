@@ -54,6 +54,16 @@ test('index.html matches what prerender builds from data.json', () => {
     );
 });
 
+test('the home lead counts providers and uses the verification month (issue 104)', () => {
+    const data = readData();
+    const { html } = build(data, readHtml());
+    const summary = verificationSummary(data);
+    const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
+    const lead = html.match(/<p class="lead"><!-- build:lead -->([\s\S]*?)<!-- \/build:lead -->/)?.[1] ?? '';
+    assert.match(lead, new RegExp(`^Compará ${data.length} formas de cobro con sus tasas oficiales de ${monthLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$`));
+    assert.doesNotMatch(lead, /Payway|Mercado/);
+});
+
 test('the results list is not a live region; the status and error elements exist', () => {
     const html = readHtml();
     const list = html.match(/<ol[^>]*id="resultados"[^>]*>/);
