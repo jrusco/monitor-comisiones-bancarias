@@ -49,23 +49,13 @@ function rateCell(fee) {
     return note ? `${label}<span class="fee-sub">${esc(note)}</span>` : label;
 }
 
-// Visible shorthand → data.json name (FAQ copy only; tables keep wrapping headers).
-const DISPLAY_NAME_ALIASES = [
-    { alias: 'Ualá Bis', entityId: 'uala' }
-];
-
-// Join alias words with nbsp only — never rewrite to the canonical data.json spelling.
-function aliasNbspHtml(alias) {
-    return alias.split(/\s+/).map((part) => esc(part)).join('\u00a0');
-}
-
 function nameReplacements(entities) {
     const reps = [];
     for (const e of entities) {
-        if (e.name.includes(' ')) reps.push({ plain: e.name, html: fees.nameHtml(e.name) });
-    }
-    for (const { alias } of DISPLAY_NAME_ALIASES) {
-        reps.push({ plain: alias, html: aliasNbspHtml(alias) });
+        const html = fees.nameHtml(e.name);
+        reps.push({ plain: e.name, html });
+        const display = fees.displayName(e.name);
+        if (display !== e.name) reps.push({ plain: display, html });
     }
     return reps.sort((a, b) => b.plain.length - a.plain.length);
 }
@@ -73,10 +63,10 @@ function nameReplacements(entities) {
 function nameReplacementsPlain(entities) {
     const reps = [];
     for (const e of entities) {
-        if (e.name.includes(' ')) reps.push({ plain: e.name, html: esc(e.name) });
-    }
-    for (const { alias } of DISPLAY_NAME_ALIASES) {
-        reps.push({ plain: alias, html: esc(alias) });
+        const plain = esc(fees.displayName(e.name));
+        reps.push({ plain: e.name, html: plain });
+        const display = fees.displayName(e.name);
+        if (display !== e.name) reps.push({ plain: display, html: plain });
     }
     return reps.sort((a, b) => b.plain.length - a.plain.length);
 }
@@ -181,7 +171,7 @@ function build(entities, html) {
                     </div>
                 </header>
                 <table class="fee-table" role="table">
-                    <caption class="sr-only">Comisiones de ${esc(entity.name)}</caption>
+                    <caption class="sr-only">Comisiones de ${esc(fees.displayName(entity.name))}</caption>
                     <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th><th scope="col" role="columnheader" class="term">Acreditación</th><th scope="col" role="columnheader" class="num">${entity.ratesAreMaximum ? 'Arancel máximo + IVA' : 'Comisión + IVA'}</th></tr></thead>
                     <tbody role="rowgroup">${rows}
                     </tbody>
@@ -475,7 +465,8 @@ function build(entities, html) {
                 const rowHead = String(th).includes('<') ? embedProviderNamesInFaqTable(th) : embedProviderNamesInFaqTable(esc(th));
                 return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${embedProviderNamesInFaqTable(c)}</td>`).join('')}</tr>`;
             }).join('');
-            parts.push(`<div class="faq-table-scroll"><table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`);
+            const tableLabel = `Tabla: ${item.q}`;
+            parts.push(`<div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(tableLabel)}"><table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`);
         }
         if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${embedProviderNames(p)}</li>`).join('')}</ul>`);
         const fine = [item.note, item.source].filter(Boolean).join(' ');
@@ -483,26 +474,9 @@ function build(entities, html) {
         return parts.join('');
     }
 
-    // Plain-text answer for JSON-LD: each table row becomes one sentence.
-    // Comparison tables (empty first header) name the column for each value;
-    // other tables just list the row's values.
+    // Plain-text answer for JSON-LD: same words as the visible FAQ body.
     function answerText(item) {
-        const sentences = [item.lead];
-        if (item.table) {
-            const labelled = item.table.head[0] === '';
-            const cols = item.table.head.slice(1);
-            const lcFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-            for (const [th, ...cells] of item.table.rows) {
-                const values = cells
-                    .map((c, i) => [cols[i], lcFirst(c)])
-                    .filter(([, c]) => c !== '—')
-                    .map(([col, c]) => (!labelled ? c : /^(\d|hasta )/.test(c) ? `${col} ${c}` : `${col}: ${c}`));
-                sentences.push(`${th.replace(/ <span class="faq-sub">(.*?)<\/span>/, ', $1')}: ${values.join(labelled ? '; ' : ', ')}.`);
-            }
-        }
-        if (item.points) sentences.push(...item.points);
-        if (item.note) sentences.push(item.note);
-        return stripTags(sentences.join(' ')).replace(/\s+/g, ' ').trim();
+        return stripTags(answerHtml(item)).replace(/\s+/g, ' ').trim();
     }
 
     const faqHtml = faq.map((item, i) => `
@@ -512,7 +486,14 @@ function build(entities, html) {
             </details>`).join('');
 
 
-    const stripTags = (s) => s.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const stripTags = (s) => s
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<\/(p|li|tr|td|th|div|ul|table|h[1-6])>/gi, '$& ')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&quot;/g, '"')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&');
 
     // ---------- JSON-LD ----------
     const summary = verificationSummary(entities);
@@ -556,7 +537,7 @@ function build(entities, html) {
                     position: i + 1,
                     item: {
                         '@type': 'PaymentService',
-                        name: entity.name,
+                        name: fees.displayName(entity.name),
                         url: `${SITE}#entidad-${entity.id}`,
                         areaServed: { '@type': 'Country', name: 'Argentina' },
                         ...(entity.feeUrl ? { feesAndCommissionsSpecification: entity.feeUrl } : {})
@@ -598,8 +579,8 @@ function build(entities, html) {
     fill('table', tableHtml);
     fill('faq', faqHtml);
     function entityNameList(list) {
-        if (list.length < 2) return list.map((e) => e.name).join('');
-        const names = list.map((e) => e.name);
+        const names = list.map((e) => fees.displayName(e.name));
+        if (names.length < 2) return names.join('');
         return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
     }
     function entityListJoinHtml(list) {

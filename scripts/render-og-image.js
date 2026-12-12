@@ -13,6 +13,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const fees = require('./fees');
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -21,7 +22,7 @@ const source = path.join(__dirname, 'og-image.html');
 const output = path.join(root, 'og-image-v3.png');
 
 function ogNamesLine(entities) {
-    const parts = entities.map((e) => e.name.replace(/ /g, '\u00a0'));
+    const parts = entities.map((e) => fees.namePlain(e.name));
     if (parts.length < 2) return parts[0] || '';
     return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
 }

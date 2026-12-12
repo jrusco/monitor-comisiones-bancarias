@@ -21,7 +21,7 @@ function readHtml() {
 test('FAQ tables ship in a horizontal scroll container with wrapping cells', () => {
     const html = readHtml();
     const tables = html.match(/<table class="faq-table">/g) || [];
-    const wraps = html.match(/<div class="faq-table-scroll">/g) || [];
+    const wraps = html.match(/<div class="faq-table-scroll"[^>]*role="region"/g) || [];
     assert.equal(wraps.length, tables.length);
     assert.ok(tables.length > 0);
     for (const thead of html.matchAll(/<div class="faq-table-scroll">[\s\S]*?<thead>([\s\S]*?)<\/thead>/g)) {
@@ -29,10 +29,15 @@ test('FAQ tables ship in a horizontal scroll container with wrapping cells', () 
     }
 });
 
-test('FAQ table CSS does not allow mid-word breaks', () => {
+test('FAQ table CSS uses break-word without fixed layout or scroll cue gradient', () => {
     const css = fs.readFileSync(path.join(root, 'input.css'), 'utf8');
-    const block = css.match(/\.faq-table-scroll[\s\S]*?\.faq-sub \{/)?.[0] || '';
-    assert.doesNotMatch(block, /overflow-wrap:\s*anywhere|word-break:\s*break-all/);
+    const scrollBlock = css.match(/\.faq-table-scroll \{[\s\S]*?\}/)?.[0] || '';
+    const tableBlock = css.match(/\.faq-table \{[\s\S]*?\}/)?.[0] || '';
+    assert.doesNotMatch(scrollBlock, /linear-gradient/);
+    assert.doesNotMatch(tableBlock, /table-layout:\s*fixed/);
+    assert.match(css, /\.faq-table th, \.faq-table td[\s\S]*overflow-wrap:\s*break-word/);
+    assert.doesNotMatch(css, /overflow-wrap:\s*anywhere/);
+    assert.doesNotMatch(css, /html\s*\{[^}]*overflow-x:\s*clip/);
 });
 
 test('Ualá Bis display alias uses nbsp in FAQ prose without renaming', () => {
@@ -62,9 +67,10 @@ function sweepFaqLayout() {
     };
 
     document.querySelectorAll('.faq-table-scroll').forEach((wrap, wi) => {
-        const limit = wrap.getBoundingClientRect().right;
+        const wrapBox = wrap.getBoundingClientRect();
+        const contentRight = wrapBox.left + wrap.scrollWidth;
         wrap.querySelectorAll('th, td').forEach((cell, ci) => {
-            within(cell.getBoundingClientRect().right, limit, `table ${wi} cell ${ci}`);
+            within(cell.getBoundingClientRect().right, contentRight, `table ${wi} cell ${ci}`);
             within(cell.getBoundingClientRect().right, vw, `table ${wi} cell ${ci} viewport`);
         });
     });
@@ -93,6 +99,23 @@ function sweepFaqLayout() {
                 const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
                 if (rects.length > 1) {
                     wordViolations.push({ table: ti, word, rects: rects.length });
+                }
+            }
+            const endRange = document.createRange();
+            const trimmed = text.replace(/\s+$/, '');
+            if (trimmed.length > 0) {
+                endRange.setStart(node, trimmed.length - 1);
+                endRange.setEnd(node, trimmed.length);
+                const endRect = endRange.getBoundingClientRect();
+                const cell = node.parentElement?.closest('th, td');
+                const wrap = node.parentElement?.closest('.faq-table-scroll');
+                if (cell && endRect.width > 0) {
+                    within(endRect.right, cell.getBoundingClientRect().right, `table ${ti} text end in cell`);
+                    within(endRect.right, vw, `table ${ti} text end viewport`);
+                }
+                if (wrap && endRect.width > 0) {
+                    const wrapBox = wrap.getBoundingClientRect();
+                    within(endRect.right, wrapBox.left + wrap.scrollWidth, `table ${ti} text end in wrapper`);
                 }
             }
         }
@@ -157,7 +180,7 @@ test('all FAQ open: viewport fit, cell edges, and no mid-word breaks in tables',
             await page.setViewport({ width: w, height: 900, deviceScaleFactor: 1 });
             await page.goto(base, { waitUntil: 'networkidle0', timeout: 60000 });
             await page.evaluate(() => {
-                document.querySelectorAll('.faq-item').forEach((item) => { item.open = true; });
+                document.querySelectorAll('details').forEach((item) => { item.open = true; });
             });
             await page.evaluate(() => document.fonts.ready);
             await new Promise((r) => setTimeout(r, 400));

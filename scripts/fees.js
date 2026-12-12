@@ -84,7 +84,7 @@
                     // Set by verificationDate.markStale when the provider's
                     // rates are past the 14-day check: "Sin verificar desde el …".
                     unverified: entity.unverified || '',
-                    name: entity.name,
+                    name: displayName(entity.name),
                     logoUrl: entity.logoUrl || '',
                     logo: entity.logo || '',
                     color: entity.color,
@@ -175,12 +175,23 @@
         return sortOrder() === 'rapido' ? fastRanking(entities, type) : cheapRanking(entities, type);
     }
 
-    function nameHtml(name) {
+    /** Canonical data.json `name` → visible copy (do not edit data.json). */
+    const DISPLAY_NAME = {
+        'Ualá (Bis)': 'Ualá Bis',
+        'Payway (vía BNA)': 'Payway',
+    };
+
+    function displayName(canonical) {
+        return DISPLAY_NAME[canonical] ?? canonical;
+    }
+
+    function nameHtml(canonical) {
+        const name = displayName(canonical);
         return escapeHtml(name).replace(/ /g, '\u00a0');
     }
 
-    function namePlain(name) {
-        return String(name).replace(/ /g, '\u00a0');
+    function namePlain(canonical) {
+        return String(displayName(canonical)).replace(/ /g, '\u00a0');
     }
 
     function calculate(option, amount, includeIVA) {
@@ -564,6 +575,7 @@
         payoutDays,
         termLabel,
         termCell,
+        displayName,
         nameHtml,
         namePlain
     };

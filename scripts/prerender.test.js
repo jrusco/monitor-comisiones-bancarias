@@ -24,8 +24,12 @@ test('home title and meta description match SEO sign-off', () => {
 test('every FAQ table is wrapped for optional horizontal scroll', () => {
     const html = readHtml();
     const tables = (html.match(/<table class="faq-table">/g) || []).length;
-    const wraps = (html.match(/<div class="faq-table-scroll">/g) || []).length;
+    const wraps = (html.match(/<div class="faq-table-scroll"[^>]*role="region"/g) || []).length;
     assert.equal(wraps, tables);
+    assert.equal(
+        (html.match(/<div class="faq-table-scroll"[^>]*tabindex="0"/g) || []).length,
+        tables
+    );
 });
 
 test('index.html has no banned brand variants in visible copy', () => {
@@ -109,9 +113,10 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const faqLd = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
     const credit = faqLd.find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
-    assert.match(credit, /Payway \(vía BNA\)[^.]*: arancel máximo 2\s%/);
+    assert.match(credit, /Payway[^.:]*arancel máximo 2\s%/);
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
-    assert.match(faqHtml, /Payway[\s\u00a0]+\(vía[\s\u00a0]+BNA\)[\s\S]*?<td>arancel máximo 2\s%/);
+    assert.match(faqHtml, /Payway <span class="faq-sub">[\s\S]*?<td>arancel máximo 2\s%/);
+    assert.doesNotMatch(faqHtml, /Payway \(vía BNA\)/);
 
     // Clave DNI: the FAQ and its JSON-LD say it is not a QR payment (issue 68).
     const qr = faqLd.find((q) => /QR o con Point/.test(q.name)).acceptedAnswer.text;
@@ -119,17 +124,47 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
     assert.match(faqHtml, /La Clave DNI no es un pago con QR/);
 });
 
-test('every FAQ answer opens with a lead and its JSON-LD text keeps the table numbers', () => {
+function faqBodyPlain(htmlBody) {
+    return htmlBody
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<\/(p|li|tr|td|th|div|ul|table|h[1-6])>/gi, '$& ')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&quot;/g, '"')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
+        .replace(/\u00a0/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+test('every FAQ answer opens with a lead and JSON-LD text matches the visible body', () => {
     const { html } = build(readData(), readHtml());
-    const bodies = [...html.matchAll(/<div class="faq-body">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+    const faqSection = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    const bodies = [...faqSection.matchAll(/<div class="faq-body">([\s\S]*?)<\/div>\s*<\/details>/g)].map((m) => m[1]);
     assert.ok(bodies.length > 0);
     for (const body of bodies) assert.match(body, /^<p class="faq-lead">/);
 
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
-    const mpUala = faq.mainEntity.find((q) => /Mercado Pago o Ualá/.test(q.name)).acceptedAnswer.text;
-    assert.match(mpUala, /Débito: Ualá [\d,]+ % \+ IVA; Mercado Pago [\d,]+ % \+ IVA\./);
-    for (const q of faq.mainEntity) assert.doesNotMatch(q.acceptedAnswer.text, /<|—/);
+    assert.equal(faq.mainEntity.length, bodies.length);
+    for (let i = 0; i < bodies.length; i++) {
+        assert.equal(faq.mainEntity[i].acceptedAnswer.text, faqBodyPlain(bodies[i]));
+    }
+    for (const q of faq.mainEntity) assert.doesNotMatch(q.acceptedAnswer.text, /</);
+});
+
+test('built HTML and JSON-LD use display names, not canonical Payway or Ualá (Bis) labels', () => {
+    const { html } = build(readData(), readHtml());
+    const withoutData = html.replace(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/, '');
+    const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
+    assert.doesNotMatch(withoutData, /Ualá \(Bis\)/);
+    assert.doesNotMatch(withoutData, /Payway \(vía BNA\)/);
+    assert.doesNotMatch(jsonLd, /Ualá \(Bis\)/);
+    assert.doesNotMatch(jsonLd, /Payway \(vía BNA\)/);
+    assert.match(withoutData, /Ualá[\s\u00a0]Bis/);
+    const datos = html.match(/<script type="application\/json" id="datos">([\s\S]*?)<\/script>/)[1];
+    assert.match(datos, /"name":"Payway \(vía BNA\)"/);
 });
 
 test('og:image and twitter:image point at the same 1200x630 PNG in the repo', () => {
@@ -173,7 +208,7 @@ test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', ()
     };
     // Getnet publishes ceilings: the answer must say "hasta", never the bare rate.
     assert.match(answer(/cobra Getnet/), /^Getnet cobra hasta [\d,]+ % \+ IVA en débito a 1 día hábil y hasta [\d,]+ % \+ IVA en crédito a 8 días hábiles/);
-    assert.match(answer(/Getnet o Mercado Pago/), /Getnet hasta [\d,]+ % \+ IVA/);
+    assert.match(answer(/Getnet o Mercado Pago/), /hasta [\d,]+ % \+ IVA a 8 días hábiles/);
     // Getnet's instant credit is a ceiling: it cannot be called more expensive.
     assert.match(answer(/Getnet o Mercado Pago/), /Mercado Pago cobra menos que el máximo publicado de Getnet/);
     assert.doesNotMatch(answer(/cobra Getnet/), /: \d/, 'Getnet table rows say hasta');
@@ -183,7 +218,8 @@ test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', ()
     assert.match(galCard, /<td role="cell" class="num"><span class="fee-num">hasta 0,8\s%<\/span><\/td>/);
     assert.doesNotMatch(galCard, /\(máximo publicado\)/);
     assert.match(galCard, /«Hasta» es el arancel máximo/);
-    assert.match(answer(/Galicia o Mercado Pago/), /Galicia \(Nave\) [\d,]+ % \+ IVA/);
+    assert.match(answer(/Galicia o Mercado Pago/), /Banco Galicia \(Nave\)/);
+    assert.match(answer(/Galicia o Mercado Pago/), /[\d,]+ % \+ IVA/);
 
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
     for (const url of ['https://www.getnet.net/ar/aranceles', 'https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave']) {
@@ -209,8 +245,8 @@ test('a published ceiling keeps its label in the credit ranking (issue 62)', () 
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const credit = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity
         .find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
-    assert.match(credit, /Banco Galicia \(Nave\), hasta 18 días hábiles: arancel máximo [\d,]+ % \+ IVA/);
-    assert.match(credit, /Getnet, a 8 días hábiles: arancel máximo/);
+    assert.match(credit, /Banco Galicia \(Nave\) hasta 18 días hábiles arancel máximo [\d,]+ % \+ IVA/);
+    assert.match(credit, /Getnet a 8 días hábiles arancel máximo/);
     assert.doesNotMatch(credit, /, a Inmediata|, a Hasta/);
 });
 
