@@ -60,8 +60,10 @@ test('the home lead counts providers and uses the verification month (issue 104)
     const summary = verificationSummary(data);
     const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
     const lead = html.match(/<p class="lead"><!-- build:lead -->([\s\S]*?)<!-- \/build:lead -->/)?.[1] ?? '';
-    assert.match(lead, new RegExp(`^Compará ${data.length} formas de cobro con sus tasas oficiales de ${monthLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$`));
-    assert.doesNotMatch(lead, /Payway|Mercado/);
+    assert.match(lead, new RegExp(
+        `^Compará las comisiones oficiales de ${data.length} formas de cobro, actualizadas a ${monthLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$`
+    ));
+    assert.doesNotMatch(lead, /Payway|Mercado|tasas oficiales/);
 });
 
 test('the results list is not a live region; the status and error elements exist', () => {

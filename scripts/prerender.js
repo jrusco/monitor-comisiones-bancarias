@@ -588,7 +588,7 @@ function build(entities, html) {
         datetime: summary.datetime,
         siteStale: staleCount > 0,
     }));
-    fill('lead', `Compará ${entities.length} formas de cobro con sus tasas oficiales de ${esc(monthLabel)}.`);
+    fill('lead', `Compará las comisiones oficiales de ${entities.length} formas de cobro, actualizadas a ${esc(monthLabel)}.`);
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);
