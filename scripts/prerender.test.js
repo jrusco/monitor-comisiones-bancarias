@@ -104,7 +104,7 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
     const credit = faqLd.find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
     assert.match(credit, /Payway \(vía BNA\)[^.]*: arancel máximo 2\s%/);
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
-    assert.match(faqHtml, /Payway \(vía BNA\)[\s\S]*?<td>arancel máximo 2\s%/);
+    assert.match(faqHtml, /Payway[\s\u00a0]+\(vía[\s\u00a0]+BNA\)[\s\S]*?<td>arancel máximo 2\s%/);
 
     // Clave DNI: the FAQ and its JSON-LD say it is not a QR payment (issue 68).
     const qr = faqLd.find((q) => /QR o con Point/.test(q.name)).acceptedAnswer.text;

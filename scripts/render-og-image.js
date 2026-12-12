@@ -20,6 +20,22 @@ const root = path.resolve(__dirname, '..');
 const source = path.join(__dirname, 'og-image.html');
 const output = path.join(root, 'og-image-v3.png');
 
+function ogNamesLine(entities) {
+    const parts = entities.map((e) => e.name.replace(/ /g, '\u00a0'));
+    if (parts.length < 2) return parts[0] || '';
+    return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
+}
+
+function htmlForRender() {
+    const entities = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+    const namesLine = ogNamesLine(entities);
+    const html = fs.readFileSync(source, 'utf8');
+    return html.replace(
+        /<p class="names">[\s\S]*?<\/p>/,
+        `<p class="names">${namesLine}</p>`,
+    );
+}
+
 const defaults = [
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
@@ -38,6 +54,9 @@ if (!chrome) {
     process.exit(1);
 }
 
+const tmpHtml = path.join(__dirname, '.og-image-render.html');
+fs.writeFileSync(tmpHtml, htmlForRender(), 'utf8');
+
 fs.rmSync(output, { force: true });
 execFileSync(chrome, [
     '--headless',
@@ -48,8 +67,10 @@ execFileSync(chrome, [
     '--virtual-time-budget=3000',
     `--window-size=${WIDTH},${HEIGHT}`,
     `--screenshot=${output}`,
-    pathToFileURL(source).href,
+    pathToFileURL(tmpHtml).href,
 ], { stdio: 'inherit' });
+
+fs.rmSync(tmpHtml, { force: true });
 
 // PNG IHDR: width and height are big-endian at bytes 16 and 20.
 if (!fs.existsSync(output)) {

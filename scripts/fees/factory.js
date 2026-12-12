@@ -171,6 +171,10 @@ module.exports = (function () {
         return escapeHtml(name).replace(/ /g, '\u00a0');
     }
 
+    function namePlain(name) {
+        return String(name).replace(/ /g, '\u00a0');
+    }
+
     function calculate(option, amount, includeIVA) {
         const factor = includeIVA ? 1 + IVA : 1;
         const feeMin = amount * (option.min / 100) * factor;
@@ -440,7 +444,7 @@ module.exports = (function () {
             const isBestRow = best.has(option);
             const keep = r.isRange ? rangeHtml(money(r.keepMin, cents), money(r.keepMax, cents)) : money(r.keepMax, cents);
             const fee = r.isRange ? rangeHtml(money(r.feeMin, cents), money(r.feeMax, cents), '−') : `−${money(r.feeMin, cents)}`;
-            const productText = option.product ? escapeHtml(option.product).replace(/ (\S{1,3})$/, '\u00a0$1') : '';
+            const productText = option.product ? nameHtml(option.product) : '';
             const product = productText ? ` <span class="result-product">${productText}</span>` : '';
             const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
             const note = option.note ? ` (${nbsp(escapeHtml(option.note))})` : '';
@@ -471,7 +475,8 @@ module.exports = (function () {
 
     // ["A", "B", "C"] -> "A, B y C".
     function joinNames(names) {
-        return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+        const fixed = names.map(namePlain);
+        return fixed.length < 2 ? fixed.join('') : `${fixed.slice(0, -1).join(', ')} y ${fixed[fixed.length - 1]}`;
     }
 
     // One sentence for the screen-reader status: the cheapest exact rate and
@@ -512,7 +517,7 @@ module.exports = (function () {
             if (!fee || !parseRates(fee.rate).length) continue;
             const iva = lacksIVA(fee) ? `, ${NO_IVA_PHRASE}` : '';
             const term = /inmediat/i.test(fee.term) ? 'acreditación inmediata' : `acreditación en ${String(fee.term).toLowerCase()}`;
-            parts.push(`${entity.name} también cobra con Clave DNI: ${rateLabel(fee)}${iva}, ${term}. No está en el ranking porque ${CLAVE_DNI_NOT_QR}`);
+            parts.push(`${namePlain(entity.name)} también cobra con Clave DNI: ${rateLabel(fee)}${iva}, ${term}. No está en el ranking porque ${CLAVE_DNI_NOT_QR}`);
         }
         return parts.join(' ');
     }
@@ -551,7 +556,8 @@ module.exports = (function () {
         payoutDays,
         termLabel,
         termCell,
-        nameHtml
+        nameHtml,
+        namePlain
     };
 
 })();

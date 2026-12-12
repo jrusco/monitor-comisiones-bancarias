@@ -8,7 +8,7 @@
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
         winnerText, resultsTitle, ranking, DEFAULT_AMOUNT, AMOUNT_ERRORS
     } = window.fees;
-    const { isStale, staleWarning, markStale } = window.verificationDate;
+    const { isStale, staleWarning, markStale, verificationSummary, formatDate } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
     const amountInput = document.getElementById('monto');
@@ -170,12 +170,33 @@
     // data.json. A visit days later can find more of them past the check:
     // add the card warning and, if a result row disagrees, redraw the list
     // (draw only, so a page view is not counted as a calculator use).
+    // Header date: oldest lastUpdated, plus stale count (spec §2). Matches prerender.
+    function syncHeaderStale() {
+        const timeEl = document.getElementById('globalLastUpdated');
+        if (!timeEl || !entities) return;
+        const summary = verificationSummary(entities);
+        const staleCount = entities.filter((e) => isStale(e.lastUpdated)).length;
+        const when = summary.datetime ? formatDate(summary.datetime) : null;
+        const dateText = when ? `<span class="updated-date">${when}</span>` : 'Sin fecha de verificación';
+        const staleSuffix = staleCount
+            ? `<span class="site-stale"><span class="site-stale-sep"> · </span>${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
+            : '';
+        if (summary.datetime) {
+            timeEl.setAttribute('datetime', summary.datetime);
+            timeEl.innerHTML = `<span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}${staleSuffix}`;
+        } else {
+            timeEl.removeAttribute('datetime');
+            timeEl.textContent = 'Sin fecha de verificación';
+        }
+    }
+
     function flagStaleProviders() {
         const rowsDisagree = [...list.querySelectorAll('.result-row[data-entity]')].some((row) => {
             const entity = entities.find((e) => e.id === row.dataset.entity);
             return entity && Boolean(entity.unverified) !== row.classList.contains('is-unverified');
         });
         if (rowsDisagree) draw(state());
+        syncHeaderStale();
         for (const entity of entities) {
             if (!isStale(entity.lastUpdated)) continue;
             const card = document.getElementById(`entidad-${entity.id}`);
@@ -242,7 +263,6 @@
     }
 
     flagStaleProviders();
-    syncHeaderStale();
     trackEntityViews();
     // The prerendered list already matches the defaults; redraw only if the
     // browser restored other values (back button, autofill).

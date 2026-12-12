@@ -64,6 +64,26 @@ function providerNotes(entity) {
 function build(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
 
+    function displayConcept(concept) {
+        return concept === 'Link de Pago' ? 'Link de pago' : concept;
+    }
+
+    // Visible FAQ copy: provider names from data.json keep non-breaking spaces (spec §7b).
+    function embedProviderNames(fragment) {
+        let out = fragment;
+        for (const e of [...entities].sort((a, b) => b.name.length - a.name.length)) {
+            if (!e.name.includes(' ')) continue;
+            out = out.split(esc(e.name)).join(fees.nameHtml(e.name));
+        }
+        return out;
+    }
+
+    function faqHeadCell(h) {
+        if (h === '') return '<td></td>';
+        if (String(h).includes('<')) return `<th scope="col">${h}</th>`;
+        return `<th scope="col">${esc(h).replace(/ /g, '\u00a0')}</th>`;
+    }
+
     // Every FAQ answer depends on these fees. A selector that stops matching
     // fails the build instead of dropping or garbling an answer.
     function need(entityId, label, test) {
@@ -99,7 +119,7 @@ function build(entities, html) {
             : `<span class="provider-logo logo-fallback ${esc(entity.color)}" aria-hidden="true">${esc(entity.logo || '')}</span>`;
         const rows = entity.fees.map((fee) => `
                     <tr role="row">
-                        <th scope="row" role="rowheader">${esc(fee.concept)}</th>
+                        <th scope="row" role="rowheader">${esc(displayConcept(fee.concept))}</th>
                         <td role="cell" class="term">${esc(fees.termCell(fee.term))}</td>
                         <td role="cell" class="num">${rateCell(fee)}</td>
                     </tr>`).join('');
@@ -157,11 +177,13 @@ function build(entities, html) {
     function cheaper(a, b, nameA, nameB, capA = false, capB = false) {
         const ra = fees.parseRates(a.rate)[0];
         const rb = fees.parseRates(b.rate)[0];
+        const aName = fees.namePlain(nameA);
+        const bName = fees.namePlain(nameB);
         if (ra === rb) {
-            if (capA === capB) return capA ? `${nameA} y ${nameB} publican el mismo máximo` : `${nameA} y ${nameB} cobran lo mismo`;
-            return capA ? `${nameA} cobra como mucho lo mismo que ${nameB}` : `${nameB} cobra como mucho lo mismo que ${nameA}`;
+            if (capA === capB) return capA ? `${aName} y ${bName} publican el mismo máximo` : `${aName} y ${bName} cobran lo mismo`;
+            return capA ? `${aName} cobra como mucho lo mismo que ${bName}` : `${bName} cobra como mucho lo mismo que ${aName}`;
         }
-        const [low, high, highCap] = ra < rb ? [nameA, nameB, capB] : [nameB, nameA, capA];
+        const [low, high, highCap] = ra < rb ? [aName, bName, capB] : [bName, aName, capA];
         return highCap ? `${low} cobra menos que el máximo publicado de ${high}` : `${low} es más barato`;
     }
     const isCap = (entityId, fee) => Boolean(byId[entityId] && byId[entityId].ratesAreMaximum) || /máximo/i.test(fee.rate);
@@ -230,7 +252,7 @@ function build(entities, html) {
             lead: `Por una venta de ${fees.money(fees.DEFAULT_AMOUNT)} con crédito te descuentan <strong>entre ${creditRank[0].fee} y ${creditRank[creditRank.length - 1].fee}</strong>, IVA incluido.`,
             table: {
                 head: ['Opción', 'Comisión', 'Te descuentan'],
-                rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
+                rows: creditRank.map((r) => [`${fees.nameHtml(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
             },
             note: 'No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.'
         },
@@ -398,16 +420,18 @@ function build(entities, html) {
     ].filter(Boolean);
 
     function answerHtml(item) {
-        const parts = [`<p class="faq-lead">${item.lead}</p>`];
+        const parts = [`<p class="faq-lead">${embedProviderNames(item.lead)}</p>`];
         if (item.table) {
-            const head = item.table.head.map((h) => `<th scope="col">${h}</th>`).join('');
-            const rows = item.table.rows.map(([th, ...cells]) =>
-                `<tr><th scope="row">${th}</th>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
+            const head = item.table.head.map((h) => faqHeadCell(h)).join('');
+            const rows = item.table.rows.map(([th, ...cells]) => {
+                const rowHead = String(th).includes('<') ? th : esc(th).replace(/ /g, '\u00a0');
+                return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${embedProviderNames(c)}</td>`).join('')}</tr>`;
+            }).join('');
             parts.push(`<table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`);
         }
-        if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${p}</li>`).join('')}</ul>`);
+        if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${embedProviderNames(p)}</li>`).join('')}</ul>`);
         const fine = [item.note, item.source].filter(Boolean).join(' ');
-        if (fine) parts.push(`<p class="faq-note">${fine}</p>`);
+        if (fine) parts.push(`<p class="faq-note">${embedProviderNames(fine)}</p>`);
         return parts.join('');
     }
 
@@ -435,7 +459,7 @@ function build(entities, html) {
 
     const faqHtml = faq.map((item, i) => `
             <details class="faq-item"${i === 0 ? ' open' : ''}>
-                <summary><h3>${esc(item.q)}</h3></summary>
+                <summary><h3>${embedProviderNames(esc(item.q))}</h3></summary>
                 <div class="faq-body">${answerHtml(item)}</div>
             </details>`).join('');
 

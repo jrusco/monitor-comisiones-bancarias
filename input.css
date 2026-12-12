@@ -4,8 +4,6 @@
 @source "./scripts/fees.js";
 @source "./data.json";
 
-/* #90 polish mock (Design Director). Same identity: palette, wordmark, Figtree.
-   Changes are scale, spacing, radius and consistency only. */
 @font-face {
     font-family: 'Figtree';
     font-style: normal;
@@ -124,6 +122,7 @@ a:hover { color: var(--color-ink); }
     .site-stale { display: block; }
     .site-stale-sep { display: none; }
 }
+.updated-date { white-space: nowrap; }
 .updated-short { display: none; }
 @media (max-width: 439px) { .wordmark-tld { display: none; } }
 @media (max-width: 359px) { .site-updated, .site-updated time { white-space: normal; } }
@@ -216,7 +215,7 @@ a:hover { color: var(--color-ink); }
 .result-who { flex: 1; min-width: 0; }
 .result-tag { display: block; font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 700; color: var(--color-keep-deep); }
 .result-name { font-weight: 600; font-size: var(--text-body); line-height: var(--text-body--line-height); }
-.result-product { font-weight: 400; color: var(--color-ink-soft); }
+.result-product { font-weight: 400; color: var(--color-ink-soft); white-space: nowrap; }
 .result-meta, .result-payout { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
 .result-payout { color: var(--color-ink-soft); }
 /* The line the list is sorted by gets ink weight: rate in Menor costo, payout in Cobro más rápido. */
