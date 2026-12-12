@@ -1,9 +1,12 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const factory = fs.readFileSync(path.join(__dirname, 'factory.js'), 'utf8');
-const body = factory.replace(/^'use strict';\s*module\.exports = \(function \(\) \{/, '').replace(/\}\)\(\);\s*$/, '');
-const umd = `// Shared fee logic for the calculator. Runs in the browser (window.fees)
+
+function buildUmdFromFactory(factorySource) {
+    const body = factorySource
+        .replace(/^'use strict';\s*module\.exports = \(function \(\) \{/, '')
+        .replace(/\}\)\(\);\s*$/, '');
+    return `// Shared fee logic for the calculator. Runs in the browser (window.fees)
 // and in Node (require), so the prerendered HTML and the live calculator
 // always rank and format the same way.
 (function (root, factory) {
@@ -16,4 +19,15 @@ const umd = `// Shared fee logic for the calculator. Runs in the browser (window
 ${body}
 });
 `;
-fs.writeFileSync(path.join(__dirname, '..', 'fees.js'), umd);
+}
+
+function buildUmd() {
+    const factoryPath = path.join(__dirname, 'factory.js');
+    return buildUmdFromFactory(fs.readFileSync(factoryPath, 'utf8'));
+}
+
+if (require.main === module) {
+    fs.writeFileSync(path.join(__dirname, '..', 'fees.js'), buildUmd());
+}
+
+module.exports = { buildUmd, buildUmdFromFactory };

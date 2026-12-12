@@ -1,6 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { buildUmd } = require('./fees/make-umd');
 const fees = require('./fees/index.js');
+
+test('scripts/fees.js matches scripts/fees/factory.js (run node scripts/fees/make-umd.js after edits)', () => {
+    const umdPath = path.join(__dirname, 'fees.js');
+    assert.equal(fs.readFileSync(umdPath, 'utf8'), buildUmd());
+});
 
 const entities = [
     { id: 'a', name: 'A', color: 'bg-a', fees: [
