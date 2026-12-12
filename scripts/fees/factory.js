@@ -1,6 +1,6 @@
 'use strict';
 
-const { formatNumericDate } = require('../verification-date');
+const { formatDate } = require('../verification-date');
 
 module.exports = (function () {
 
@@ -589,7 +589,7 @@ module.exports = (function () {
         const debit = answerWinners(entities, 'debito', 'costo');
         if (!debit.length) return '';
         const credit = answerWinners(entities, 'credito', 'costo');
-        const dateStr = datetime ? formatNumericDate(datetime) : null;
+        const dateStr = datetime ? formatDate(datetime) : null;
         const prefix = dateStr
             ? (siteStale ? `Según la última lectura (${dateStr}), ` : `Al ${dateStr}, `)
             : '';

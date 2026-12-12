@@ -435,7 +435,7 @@ test('home answer copy template (issue 104)', () => {
         mk('slow', 'Lento', '0,5% + IVA', '24 hs hábiles', { credit: '2% + IVA' }),
     ];
     const nonTie = fees.homeCheapestAnswer(instantTie, meta());
-    assert.match(nonTie, /^Al 15\/1\/2026, con débito la comisión publicada más baja es/);
+    assert.match(nonTie, /^Al 15 de ene de 2026, con débito la comisión publicada más baja es/);
     assert.match(nonTie, /Lento, en[\s\u00a0]+24[\s\u00a0]+horas[\s\u00a0]+hábiles\)/);
     assert.match(nonTie, /y con crédito,/);
     assert.match(nonTie, /Si querés cobrar en.el.momento, la más barata es Beta:/);
@@ -457,7 +457,12 @@ test('home answer copy template (issue 104)', () => {
     assert.doesNotMatch(fees.homeCheapestAnswer(cheapInstant, meta()), /Si querés cobrar/);
 
     const stalePrefix = fees.homeCheapestAnswer(instantTie, meta(true));
-    assert.match(stalePrefix, /^Según la última lectura \(15\/1\/2026\), con débito la comisión publicada más baja es/);
+    assert.match(stalePrefix, /^Según la última lectura \(15 de ene de 2026\), con débito la comisión publicada más baja es/);
+
+    const aliases = [mk('bna', 'Payway (vía BNA)', '1% + IVA', 'Inmediato')];
+    const aliasAnswer = fees.homeCheapestAnswer(aliases, meta());
+    assert.match(aliasAnswer, /\(Payway,/);
+    assert.doesNotMatch(aliasAnswer, /vía BNA|\(Bis\)/);
 
     const staleCheap = [
         mk('old', 'Viejo', '0,5% + IVA', 'Inmediato', { unverified: 'Sin verificar', lastUpdated: '2020-01-01T00:00:00Z' }),

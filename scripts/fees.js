@@ -9,9 +9,9 @@
     root.fees = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
 'use strict';
-const formatNumericDate = (typeof require === 'function'
-        ? require('./verification-date').formatNumericDate
-        : (typeof globalThis !== 'undefined' ? globalThis : this).verificationDate.formatNumericDate);
+const formatDate = (typeof require === 'function'
+        ? require('./verification-date').formatDate
+        : (typeof globalThis !== 'undefined' ? globalThis : this).verificationDate.formatDate);
 
 const IVA = 0.21;
     const DEFAULT_AMOUNT = 10000;
@@ -598,7 +598,7 @@ const IVA = 0.21;
         const debit = answerWinners(entities, 'debito', 'costo');
         if (!debit.length) return '';
         const credit = answerWinners(entities, 'credito', 'costo');
-        const dateStr = datetime ? formatNumericDate(datetime) : null;
+        const dateStr = datetime ? formatDate(datetime) : null;
         const prefix = dateStr
             ? (siteStale ? `Según la última lectura (${dateStr}), ` : `Al ${dateStr}, `)
             : '';
