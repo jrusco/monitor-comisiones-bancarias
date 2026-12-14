@@ -103,7 +103,7 @@ function providerNotes(entity, entities) {
 
 // Mercado Pago charges by province. Everything prerendered uses the default
 // province. The FAQ notes say so and point to the calculator's select.
-const MP_PROVINCE_LINK = '<a href="#provincia">elegí la tuya en la calculadora</a>';
+const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya en la calculadora</a>';
 const MP_PROVINCE_NOTE = `Provincia de Mercado Pago: por defecto, la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK}`;
 
 function build(entities, html) {

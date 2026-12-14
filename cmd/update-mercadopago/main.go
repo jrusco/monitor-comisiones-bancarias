@@ -77,7 +77,7 @@ var feeMappings = []feeMapping{
 }
 
 // unescapeJS decodes the JS string escapes Mercado Pago embeds in a
-// hydration script (<, \n, \"). The fee tables are not in the DOM.
+// hydration script (\u003c, \n, \"). The fee tables are not in the DOM.
 func unescapeJS(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -137,11 +137,52 @@ func decodeFeeHTML(pageHTML string) string {
 	return decoded
 }
 
+// feeRegion returns the body of the inline script that carries the fee
+// tables. An HTML parser reads script content as raw text, so the tables
+// must be cut out of the script before they are parsed. Search the raw page:
+// there, "<script" and "</script>" can only be real tags, because the
+// embedded HTML is escaped. A page whose tables are not in a script is
+// returned unchanged.
+func feeRegion(page string) string {
+	table := firstIndex(page, `\u003Ctable`, `\u003ctable`, "<table")
+	if table < 0 {
+		return page
+	}
+	open := strings.LastIndex(page[:table], "<script")
+	if open < 0 {
+		return page
+	}
+	tagEnd := strings.Index(page[open:table], ">")
+	if tagEnd < 0 {
+		return page
+	}
+	start := open + tagEnd + 1
+	if strings.Contains(page[start:table], "</script>") {
+		return page
+	}
+	end := strings.Index(page[start:], "</script>")
+	if end < 0 {
+		return page[start:]
+	}
+	return page[start : start+end]
+}
+
+// firstIndex returns the lowest index of any of subs in s, or -1.
+func firstIndex(s string, subs ...string) int {
+	first := -1
+	for _, sub := range subs {
+		if i := strings.Index(s, sub); i >= 0 && (first < 0 || i < first) {
+			first = i
+		}
+	}
+	return first
+}
+
 // parseGroups returns every fee table on the page with the provinces named
 // in the heading right before it ("Catamarca | Formosa | Mendoza:"). The
 // HTML ids are not used: they do not match the visible lists.
 func parseGroups(pageHTML string) ([]feeGroup, error) {
-	decoded := decodeFeeHTML(pageHTML)
+	decoded := decodeFeeHTML(feeRegion(pageHTML))
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(decoded))
 	if err != nil {
 		return nil, fmt.Errorf("parsing HTML: %w", err)

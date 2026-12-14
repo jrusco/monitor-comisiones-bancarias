@@ -63,6 +63,32 @@ func TestEveryJurisdictionHasRows(t *testing.T) {
 	}
 }
 
+// The live pages carry the fee sections inside an inline script, which an
+// HTML parser reads as raw text. The fixtures are only the fee sections, so
+// wrap them the way the live page does and check nothing changes.
+func livePageShell(section string) string {
+	return `<!DOCTYPE html><html><head>` +
+		`<script nonce="a">window.x = 1 < 2;</script>` +
+		`</head><body><div id="root"><p>Costos</p></div>` +
+		`<script nonce="b">_n.ctx.s["nr"].q("{\"pageProps\":{\"body\":\"` + section + `\"}}")</script>` +
+		`<script nonce="c">var y = "\u003Cscript\u003E";</script>` +
+		`</body></html>`
+}
+
+func TestTablesInsideHydrationScriptAreRead(t *testing.T) {
+	want := fixtureRates(t)
+	got, err := scrapePages(
+		livePageShell(readFixture(t, "point-2779.html")),
+		livePageShell(readFixture(t, "qr-3605.html")),
+	)
+	if err != nil {
+		t.Fatalf("scrapePages on a full page: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("full page rates differ from the fee-section rates")
+	}
+}
+
 // Buenos Aires must stay exactly what the scraper wrote before issue #92.
 func TestBuenosAiresUnchanged(t *testing.T) {
 	rates := fixtureRates(t)
