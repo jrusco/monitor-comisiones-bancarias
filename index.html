@@ -45,8 +45,10 @@
     <link rel="stylesheet" href="/tailwind.min.css">
     <!-- AdSense supports ad unit sizes set on the page, not in external stylesheets. -->
     <style>
-        .ad-slot ins.adsbygoogle { width: 100%; height: 100px; }
-        @media (min-width: 800px) { .ad-slot ins.adsbygoogle { height: 90px; } }
+        /* Per-unit sizes (AdSense responsive units with a set size). Without a
+           class per unit, the footer unit falls back to 728px wide on phones. */
+        .adslot_hero, .adslot_footer { display: block; width: 100%; height: 100px; }
+        @media (min-width: 800px) { .adslot_hero, .adslot_footer { width: 728px; height: 90px; } }
     </style>
 
     <!-- Google AdSense -->
@@ -825,7 +827,7 @@
         <aside class="wrap ad-block" aria-label="Publicidad">
             <p class="ad-label">Publicidad</p>
             <div class="ad-slot ad-slot-bottom">
-                <ins class="adsbygoogle"
+                <ins class="adsbygoogle adslot_footer"
                      style="display:block"
                      data-ad-client="ca-pub-9911542239640489"
                      data-ad-slot="7743250186"></ins>
