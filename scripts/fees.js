@@ -71,6 +71,41 @@ const IVA = 0.21;
         return parseRates(fee.rate).length > 0 && !/IVA/i.test(fee.rate);
     }
 
+    // Mercado Pago charges by the province of the seller's address. data.json
+    // keeps Buenos Aires in fees and every jurisdiction in ratesByProvince.
+    const DEFAULT_PROVINCE = 'Buenos Aires';
+
+    // Option text for a jurisdiction key. The key stays as Mercado Pago
+    // spells it; only the visible label adds the common short name.
+    const PROVINCE_LABEL = { 'Ciudad de Buenos Aires': 'Ciudad de Buenos Aires (CABA)' };
+    function provinceLabel(name) {
+        return PROVINCE_LABEL[name] ?? name;
+    }
+
+    // Every jurisdiction any entity has rates for, alphabetical (es).
+    function provinces(entities) {
+        const names = new Set();
+        for (const entity of entities) {
+            for (const name of Object.keys(entity.ratesByProvince || {})) names.add(name);
+        }
+        return [...names].sort((a, b) => a.localeCompare(b, 'es'));
+    }
+
+    // entities with regional providers switched to one province: each fee
+    // that province lists replaces the fee with the same concept and term.
+    // An unknown province falls back to the default (fees as stored). Other
+    // fields, such as unverified from markStale, are kept.
+    function withProvince(entities, province) {
+        return entities.map((entity) => {
+            if (!entity.ratesByProvince) return entity;
+            const rows = entity.ratesByProvince[province];
+            if (!rows) return { ...entity, province: DEFAULT_PROVINCE };
+            const fees = entity.fees.map((fee) =>
+                rows.find((r) => r.concept === fee.concept && r.term === fee.term) || fee);
+            return { ...entity, fees, province };
+        });
+    }
+
     function options(entities, type) {
         const rows = [];
         for (const entity of entities) {
@@ -94,6 +129,9 @@ const IVA = 0.21;
                     isMaximum: Boolean(entity.ratesAreMaximum) || rowIsMaximum,
                     product: productLabel(fee.concept),
                     term: fee.term,
+                    // The province these rates are for, on providers that
+                    // charge by province (Mercado Pago); '' elsewhere.
+                    province: entity.ratesByProvince ? (entity.province || DEFAULT_PROVINCE) : '',
                     note: rowIsMaximum ? '' : rowNote,
                     min: Math.min(...rates),
                     max: Math.max(...rates)
@@ -478,6 +516,9 @@ const IVA = 0.21;
             const unverified = option.unverified
                 ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
                 : '';
+            const province = option.province
+                ? `<p class="result-province">Tasas de ${nbsp(escapeHtml(option.province))}</p>`
+                : '';
             const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
             return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
                 ${logo}
@@ -485,7 +526,7 @@ const IVA = 0.21;
                     ${isBestRow ? `<span class="result-tag">${tagLabel()}</span>` : ''}
                     <p class="result-name">${nameHtml(option.name)}${product}</p>
                     <p class="result-meta">${rateNbsp}${note}</p>
-                    <p class="result-payout">${payout}</p>${unverified}
+                    <p class="result-payout">${payout}</p>${province}${unverified}
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">${keepSr} </span>${keep}</p>
@@ -638,6 +679,10 @@ const IVA = 0.21;
         IVA,
         DEFAULT_AMOUNT,
         PAYMENT_TYPES,
+        DEFAULT_PROVINCE,
+        provinces,
+        provinceLabel,
+        withProvince,
         parseRates,
         paymentType,
         productLabel,

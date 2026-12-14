@@ -91,10 +91,20 @@ function providerNotes(entity, entities) {
         ...(entity.ratesAreMaximum ? ['Son los aranceles máximos que publica la fuente. Tu contrato puede tener una tasa menor.'] : []),
         ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es el arancel máximo que publica la fuente: tu contrato puede tener una tasa menor.'] : []),
         ...(entity.notes || [])
-    ];
+    ].map((n) => embedProviderNamesInPlain(n, entities));
+    // Rates by province (Mercado Pago): the card shows the default province
+    // and links to the calculator's select. Already HTML.
+    if (entity.ratesByProvince) {
+        notes.unshift(`Tasas de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
+    }
     return notes.length ? `
-                <ul class="provider-notes">${notes.map((n) => `<li>${embedProviderNamesInPlain(n, entities)}</li>`).join('')}</ul>` : '';
+                <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
 }
+
+// Mercado Pago charges by province. Everything prerendered uses the default
+// province. The FAQ notes say so and point to the calculator's select.
+const MP_PROVINCE_LINK = '<a href="#provincia">elegí la tuya en la calculadora</a>';
+const MP_PROVINCE_NOTE = `Provincia de Mercado Pago: por defecto, la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK}`;
 
 function build(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
@@ -263,7 +273,7 @@ function build(entities, html) {
                     ['QR', rateHtml(mpQR), termEsc(mpQR.term)]
                 ]
             },
-            note: 'Tasas de la provincia de Buenos Aires.',
+            note: `${MP_PROVINCE_NOTE}.`,
             source: sourceLink(byId.mercadopago, 'Página oficial de costos de Mercado Pago')
         },
         {
@@ -343,7 +353,7 @@ function build(entities, html) {
                 `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago', true, false)}. Getnet acredita en el momento solo en cuentas Santander.`,
                 'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
             ],
-            note: 'Las tasas de Getnet son máximos publicados; las de Mercado Pago son de la provincia de Buenos Aires. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+            note: `Las tasas de Getnet son máximos publicados. ${MP_PROVINCE_NOTE} para ver cuánto te queda con tu monto.`
         },
         {
             // Tasa
@@ -411,7 +421,7 @@ function build(entities, html) {
                 `En crédito en el momento, ${cheaper(galCreditNow, mpCreditNow, 'Galicia', 'Mercado Pago', isCap('galicia', galCreditNow), false)}.`,
                 'Elegí Galicia si ya tenés cuenta ahí: Nave la necesita. Mercado Pago no pide cuenta bancaria.'
             ],
-            note: 'Las tasas de Mercado Pago son de la provincia de Buenos Aires. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+            note: `${MP_PROVINCE_NOTE} para ver cuánto te queda con tu monto.`
         },
         {
             // Definición
@@ -578,6 +588,9 @@ function build(entities, html) {
     fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
+    const provinceOptions = fees.provinces(entities).map((name) =>
+        `<option value="${esc(name)}"${name === fees.DEFAULT_PROVINCE ? ' selected' : ''}>${esc(fees.provinceLabel(name))}</option>`).join('');
+    fill('provinces', provinceOptions || `<option selected>${esc(fees.DEFAULT_PROVINCE)}</option>`);
     function entityNameList(list) {
         const names = list.map((e) => fees.displayName(e.name));
         if (names.length < 2) return names.join('');

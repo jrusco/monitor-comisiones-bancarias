@@ -56,7 +56,7 @@ function createElement(tag, attrs = {}) {
     return el;
 }
 
-function bootApp({ amount = '10.000', medio = 'debito', datos } = {}) {
+function bootApp({ amount = '10.000', medio = 'debito', datos, province = 'Buenos Aires' } = {}) {
     const data = datos || JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const form = createElement('form', { id: 'calculadora' });
     const monto = createElement('input', { id: 'monto', value: amount });
@@ -65,6 +65,9 @@ function bootApp({ amount = '10.000', medio = 'debito', datos } = {}) {
     const medioCredito = createElement('input', { name: 'medio', value: 'credito', checked: medio === 'credito' });
     const ordenCosto = createElement('input', { name: 'orden', value: 'costo', checked: true });
     const ordenRapido = createElement('input', { name: 'orden', value: 'rapido' });
+    // Disabled in the HTML; app.js enables it once the data is read.
+    const provincia = createElement('select', { id: 'provincia', value: province });
+    provincia.disabled = true;
     [monto, iva, medioDebito, medioCredito, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
 
     const list = createElement('ul', { id: 'resultados' });
@@ -84,6 +87,7 @@ function bootApp({ amount = '10.000', medio = 'debito', datos } = {}) {
         calculadora: form,
         monto,
         iva,
+        provincia,
         resultados: list,
         'resultados-titulo': title,
         'calc-peek': peek,
@@ -125,7 +129,7 @@ function bootApp({ amount = '10.000', medio = 'debito', datos } = {}) {
     window.fees = ctx.fees;
     window.verificationDate = ctx.verificationDate;
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), ctx);
-    return { window, document, title, globalLastUpdated, list };
+    return { window, document, title, globalLastUpdated, list, provincia };
 }
 
 test('app.js init runs without throwing', () => {
@@ -147,4 +151,15 @@ test('syncHeaderStale adds stale suffix when sources are past the check', () => 
     const { globalLastUpdated } = bootApp({ datos: stale });
     const text = globalLastUpdated.textContent || globalLastUpdated.innerHTML;
     assert.match(text, /fuente(s)? sin verificar/);
+});
+test('the province select is enabled once the data loads (issue 92)', () => {
+    const { provincia } = bootApp();
+    assert.equal(provincia.disabled, false);
+});
+
+test('a restored province redraws the Mercado Pago row with its rates (issue 92)', () => {
+    const { list } = bootApp({ province: 'Santa Fe' });
+    const row = list.innerHTML.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
+    assert.match(row, /Tasas de Santa\u00a0Fe/);
+    assert.match(row, /3,05\u00a0%/);
 });

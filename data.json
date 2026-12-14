@@ -104,7 +104,537 @@
                 "term": "En el momento",
                 "rate": "0.80% - 6.29% + IVA (según medio)"
             }
-        ]
+        ],
+        "ratesByProvince": {
+            "Buenos Aires": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.14% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.29% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.40% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.29% + IVA (según medio)"
+                }
+            ],
+            "Catamarca": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.07% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.15% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.30% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.15% + IVA (según medio)"
+                }
+            ],
+            "Chaco": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.94% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.90% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.13% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.90% + IVA (según medio)"
+                }
+            ],
+            "Chubut": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.14% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.29% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.40% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.29% + IVA (según medio)"
+                }
+            ],
+            "Ciudad de Buenos Aires": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "Corrientes": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "Córdoba": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.14% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.29% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.40% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.29% + IVA (según medio)"
+                }
+            ],
+            "Entre Ríos": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.14% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.29% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.40% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.29% + IVA (según medio)"
+                }
+            ],
+            "Formosa": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.07% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.15% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.30% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.15% + IVA (según medio)"
+                }
+            ],
+            "Jujuy": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "La Pampa": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "La Rioja": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.09% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.18% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.33% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.18% + IVA (según medio)"
+                }
+            ],
+            "Mendoza": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.07% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.15% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.30% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.15% + IVA (según medio)"
+                }
+            ],
+            "Misiones": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "Neuquén": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "Río Negro": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.04% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.09% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.26% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.09% + IVA (según medio)"
+                }
+            ],
+            "Salta": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "San Juan": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.94% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.90% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.13% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.90% + IVA (según medio)"
+                }
+            ],
+            "San Luis": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "Santa Cruz": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.94% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.90% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.13% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.90% + IVA (según medio)"
+                }
+            ],
+            "Santa Fe": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.05% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "6.12% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.28% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 6.12% + IVA (según medio)"
+                }
+            ],
+            "Santiago del Estero": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.94% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.90% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.13% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.90% + IVA (según medio)"
+                }
+            ],
+            "Tierra del Fuego": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ],
+            "Tucumán": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "2.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "En el momento",
+                    "rate": "5.99% + IVA"
+                },
+                {
+                    "concept": "Point - Crédito",
+                    "term": "10 días",
+                    "rate": "4.19% + IVA"
+                },
+                {
+                    "concept": "QR",
+                    "term": "En el momento",
+                    "rate": "0.80% - 5.99% + IVA (según medio)"
+                }
+            ]
+        }
     },
     {
         "id": "uala",

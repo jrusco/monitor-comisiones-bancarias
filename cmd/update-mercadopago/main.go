@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -20,10 +21,33 @@ const (
 	qrFeeURL    = "https://www.mercadopago.com.ar/ayuda/3605"
 )
 
+// defaultProvince is the jurisdiction whose rates stay in the top-level
+// fees. The guide, the FAQ, the JSON-LD and the no-JavaScript page read
+// those, so they keep showing Buenos Aires.
+const defaultProvince = "Buenos Aires"
+
+// jurisdictions are the 24 names exactly as Mercado Pago's group headings
+// spell them. Each page must name every one exactly once, or the scraper
+// fails: a missing province would otherwise keep a stale rate.
+var jurisdictions = []string{
+	"Buenos Aires", "Catamarca", "Chaco", "Chubut", "Ciudad de Buenos Aires",
+	"Corrientes", "Córdoba", "Entre Ríos", "Formosa", "Jujuy", "La Pampa",
+	"La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta",
+	"San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero",
+	"Tierra del Fuego", "Tucumán",
+}
+
 type scrapedFee struct {
 	paymentType string
 	fee         string
 	term        string
+}
+
+// feeGroup is one table on a Mercado Pago page and the provinces its
+// heading names.
+type feeGroup struct {
+	provinces []string
+	fees      []scrapedFee
 }
 
 type feeMapping struct {
@@ -33,17 +57,27 @@ type feeMapping struct {
 	pagePaymentType string
 	pageTerm        string
 	parseAsRange    bool
+	// Expected band for the scraped rate. For a range, the band applies to
+	// both ends. A value outside it means the scraper read the wrong cell.
+	min, max float64
 }
 
+// feeMappings are the rows stored for every province. The pages also
+// publish débito at 2 días and crédito at 5 días; they are not stored
+// (decided Dec 11, issue #92). La Rioja's Point débito at 2 días is 3,84 %,
+// higher than its instant 3,09 % while every other group is lower at 2 días.
+// It is published by Mercado Pago that way and is likely a typo on their
+// page. Do not correct it: if that row is ever mapped, store it as
+// published (TestLaRiojaDebitTwoDaysKeptAsPublished pins the parse).
 var feeMappings = []feeMapping{
-	{source: "point", jsonConcept: "Point - Débito", jsonTerm: "En el momento", pagePaymentType: "Tarjeta de débito", pageTerm: "Al instante"},
-	{source: "point", jsonConcept: "Point - Crédito", jsonTerm: "En el momento", pagePaymentType: "Tarjeta de crédito", pageTerm: "Al instante"},
-	{source: "point", jsonConcept: "Point - Crédito", jsonTerm: "10 días", pagePaymentType: "Tarjeta de crédito", pageTerm: "10 días"},
-	{source: "qr", jsonConcept: "QR", jsonTerm: "En el momento", parseAsRange: true},
+	{source: "point", jsonConcept: "Point - Débito", jsonTerm: "En el momento", pagePaymentType: "Tarjeta de débito", pageTerm: "Al instante", min: 1, max: 6},
+	{source: "point", jsonConcept: "Point - Crédito", jsonTerm: "En el momento", pagePaymentType: "Tarjeta de crédito", pageTerm: "Al instante", min: 3, max: 10},
+	{source: "point", jsonConcept: "Point - Crédito", jsonTerm: "10 días", pagePaymentType: "Tarjeta de crédito", pageTerm: "10 días", min: 2, max: 8},
+	{source: "qr", jsonConcept: "QR", jsonTerm: "En el momento", parseAsRange: true, min: 0.3, max: 10},
 }
 
 // unescapeJS decodes the JS string escapes Mercado Pago embeds in a
-// hydration script (\u003C, \n, \"). The fee tables are not in the DOM.
+// hydration script (<, \n, \"). The fee tables are not in the DOM.
 func unescapeJS(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -81,16 +115,14 @@ func unescapeJS(s string) string {
 	return b.String()
 }
 
-// buenosAiresTable returns the fee table under the Buenos Aires heading.
-// Point uses id grupo-ba-ch-er-tu; QR uses id ba-ch-er-tu. Other provinces
-// on the same page have different rates and must not be mixed in.
-func buenosAiresTable(pageHTML string) (string, error) {
-	// The fee table is a JSON string inside a JS string, so tags and quotes
-	// are escaped more than once. Unescape until the Buenos Aires id is real
-	// HTML, and stop there so a later pass cannot rewrite the table.
+// decodeFeeHTML unescapes the page until its fee tables are real HTML.
+// The tables are a JSON string inside a JS string, so tags and quotes are
+// escaped more than once. It stops as soon as a table tag appears so a
+// later pass cannot rewrite the table text.
+func decodeFeeHTML(pageHTML string) string {
 	decoded := pageHTML
 	for pass := 0; pass < 4; pass++ {
-		if strings.Contains(decoded, `id="grupo-ba-ch-er-tu"`) || strings.Contains(decoded, `id="ba-ch-er-tu"`) {
+		if strings.Contains(decoded, "<table") {
 			break
 		}
 		if !strings.Contains(decoded, `\u003`) && !strings.Contains(decoded, `\"`) {
@@ -102,84 +134,118 @@ func buenosAiresTable(pageHTML string) (string, error) {
 		}
 		decoded = next
 	}
-	anchors := []string{
-		`id="grupo-ba-ch-er-tu"`,
-		`id="ba-ch-er-tu"`,
-	}
-	idx := -1
-	for _, anchor := range anchors {
-		if i := strings.Index(decoded, anchor); i >= 0 {
-			idx = i
-			break
-		}
-	}
-	if idx < 0 {
-		return "", fmt.Errorf("Buenos Aires fee section not found")
-	}
-	rel := strings.Index(decoded[idx:], "<table")
-	if rel < 0 {
-		return "", fmt.Errorf("no table after the Buenos Aires heading")
-	}
-	start := idx + rel
-	relEnd := strings.Index(decoded[start:], "</table>")
-	if relEnd < 0 {
-		return "", fmt.Errorf("unterminated Buenos Aires fee table")
-	}
-	return decoded[start : start+relEnd+len("</table>")], nil
+	return decoded
 }
 
-func scrapeFeesFromPage(htmlContent string) []scrapedFee {
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(htmlContent))
+// parseGroups returns every fee table on the page with the provinces named
+// in the heading right before it ("Catamarca | Formosa | Mendoza:"). The
+// HTML ids are not used: they do not match the visible lists.
+func parseGroups(pageHTML string) ([]feeGroup, error) {
+	decoded := decodeFeeHTML(pageHTML)
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(decoded))
 	if err != nil {
-		fmt.Println("WARN: Could not parse HTML")
-		return nil
+		return nil, fmt.Errorf("parsing HTML: %w", err)
 	}
-
-	var table *goquery.Selection
-	tableDiv := doc.Find("div#tabla1")
-	if tableDiv.Length() > 0 {
-		table = tableDiv.Find("table")
-		if table.Length() == 0 {
-			fmt.Println("WARN: Found the table div but no table inside")
-			return nil
+	var groups []feeGroup
+	var parseErr error
+	doc.Find("table").EachWithBreak(func(i int, table *goquery.Selection) bool {
+		heading := table.Prev()
+		if !heading.Is("p") {
+			parseErr = fmt.Errorf("table %d has no province heading right before it", i+1)
+			return false
 		}
-	} else {
-		table = doc.Find("table").First()
-		if table.Length() == 0 {
-			fmt.Println("WARN: Could not find a fees table")
-			return nil
+		provinces := splitProvinces(heading.Text())
+		if len(provinces) == 0 {
+			parseErr = fmt.Errorf("table %d heading %q names no province", i+1, common.CleanText(heading.Text()))
+			return false
+		}
+		fees := scrapeTable(table)
+		if len(fees) == 0 {
+			parseErr = fmt.Errorf("table %d (%s) has no rates", i+1, strings.Join(provinces, ", "))
+			return false
+		}
+		groups = append(groups, feeGroup{provinces: provinces, fees: fees})
+		return true
+	})
+	if parseErr != nil {
+		return nil, parseErr
+	}
+	if len(groups) == 0 {
+		return nil, fmt.Errorf("no fee tables found")
+	}
+	return groups, nil
+}
+
+func splitProvinces(heading string) []string {
+	text := strings.TrimSuffix(common.CleanText(heading), ":")
+	var out []string
+	for _, part := range strings.Split(text, "|") {
+		name := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(part), ":"))
+		if name != "" {
+			out = append(out, name)
 		}
 	}
+	return out
+}
 
+// scrapeTable reads rows of "payment type | rate | term". A payment type
+// cell spans several rows, so 2-cell rows reuse the last type.
+func scrapeTable(table *goquery.Selection) []scrapedFee {
 	var fees []scrapedFee
 	var currentPaymentType string
-
 	table.Find("tbody tr").Each(func(_ int, row *goquery.Selection) {
 		cells := row.Find("td")
 		var fee, term string
-
 		switch cells.Length() {
 		case 3:
-			currentPaymentType = strings.TrimSpace(cells.Eq(0).Text())
-			fee = strings.TrimSpace(cells.Eq(1).Text())
-			term = strings.TrimSpace(cells.Eq(2).Text())
+			currentPaymentType = common.CleanText(cells.Eq(0).Text())
+			fee = common.CleanText(cells.Eq(1).Text())
+			term = common.CleanText(cells.Eq(2).Text())
 		case 2:
-			fee = strings.TrimSpace(cells.Eq(0).Text())
-			term = strings.TrimSpace(cells.Eq(1).Text())
+			fee = common.CleanText(cells.Eq(0).Text())
+			term = common.CleanText(cells.Eq(1).Text())
 		default:
 			return
 		}
-
 		if currentPaymentType != "" && strings.Contains(fee, "%") {
-			fees = append(fees, scrapedFee{
-				paymentType: currentPaymentType,
-				fee:         fee,
-				term:        term,
-			})
+			fees = append(fees, scrapedFee{paymentType: currentPaymentType, fee: fee, term: term})
 		}
 	})
-
 	return fees
+}
+
+// byProvince checks that every jurisdiction appears exactly once on the
+// page and returns each one's table.
+func byProvince(page string, groups []feeGroup) (map[string][]scrapedFee, error) {
+	known := map[string]bool{}
+	for _, j := range jurisdictions {
+		known[j] = true
+	}
+	out := map[string][]scrapedFee{}
+	var problems []string
+	for _, g := range groups {
+		for _, p := range g.provinces {
+			if !known[p] {
+				problems = append(problems, fmt.Sprintf("unknown jurisdiction %q", p))
+				continue
+			}
+			if _, dup := out[p]; dup {
+				problems = append(problems, fmt.Sprintf("%q appears more than once", p))
+				continue
+			}
+			out[p] = g.fees
+		}
+	}
+	for _, j := range jurisdictions {
+		if _, ok := out[j]; !ok {
+			problems = append(problems, fmt.Sprintf("%q is missing", j))
+		}
+	}
+	if len(problems) > 0 {
+		sort.Strings(problems)
+		return nil, fmt.Errorf("%s page: %s", page, strings.Join(problems, "; "))
+	}
+	return out, nil
 }
 
 func findScrapedFee(fees []scrapedFee, paymentType, term string) string {
@@ -192,34 +258,31 @@ func findScrapedFee(fees []scrapedFee, paymentType, term string) string {
 	return ""
 }
 
-func constructQRFeeRange(fees []scrapedFee) string {
-	if len(fees) == 0 {
-		return ""
-	}
+var pctRE = regexp.MustCompile(`(\d+[,.]?\d*)\s*%`)
 
-	re := regexp.MustCompile(`(\d+[,.]?\d*)\s*%`)
+// constructQRFeeRange is the lowest to the highest rate in a QR table,
+// "según medio" (the customer's payment method sets the rate).
+func constructQRFeeRange(fees []scrapedFee) string {
 	type feeVal struct {
 		value float64
 		text  string
 	}
 	var values []feeVal
-
 	for _, f := range fees {
-		m := re.FindStringSubmatch(f.fee)
-		if m != nil {
-			numStr := common.NormalizeDecimalSeparator(m[1])
-			var v float64
-			fmt.Sscanf(numStr, "%f", &v)
-			values = append(values, feeVal{v, f.fee})
+		m := pctRE.FindStringSubmatch(f.fee)
+		if m == nil {
+			continue
 		}
+		v, err := strconv.ParseFloat(common.NormalizeDecimalSeparator(m[1]), 64)
+		if err != nil {
+			continue
+		}
+		values = append(values, feeVal{v, f.fee})
 	}
-
 	if len(values) == 0 {
 		return ""
 	}
-
-	minFee := values[0]
-	maxFee := values[0]
+	minFee, maxFee := values[0], values[0]
 	for _, v := range values[1:] {
 		if v.value < minFee.value {
 			minFee = v
@@ -228,85 +291,157 @@ func constructQRFeeRange(fees []scrapedFee) string {
 			maxFee = v
 		}
 	}
-
 	var result string
 	if math.Abs(minFee.value-maxFee.value) < 0.001 {
 		result = minFee.text + " + IVA"
 	} else {
 		result = minFee.text + " - " + maxFee.text + " + IVA (según medio)"
 	}
-
 	return common.NormalizeDecimalSeparator(result)
 }
 
-func fetchAndScrapeFees(name, url string) ([]scrapedFee, error) {
-	html, err := common.FetchPage(url)
-	if err != nil {
-		return nil, fmt.Errorf("failed to fetch %s URL: %w", name, err)
-	}
-
-	tableHTML, tableErr := buenosAiresTable(html)
-	var fees []scrapedFee
-	if tableErr == nil {
-		fees = scrapeFeesFromPage(tableHTML)
-	} else {
-		fmt.Printf("WARNING: %s: %v. Trying the legacy #tabla1 markup.\n", name, tableErr)
-		fees = scrapeFeesFromPage(html)
-	}
-	if len(fees) == 0 {
-		if tableErr != nil {
-			return nil, fmt.Errorf("could not extract any %s fees: %w", name, tableErr)
-		}
-		return nil, fmt.Errorf("could not extract any %s fees from the Buenos Aires table", name)
-	}
-	fmt.Printf("Successfully scraped %d %s fee entries\n", len(fees), name)
-	for _, f := range fees {
-		fmt.Printf("   - %s | %s | %s\n", f.paymentType, f.fee, f.term)
-	}
-	return fees, nil
-}
-
-func getRateForMapping(m feeMapping, pointFees, qrFees []scrapedFee) string {
-	var scraped []scrapedFee
+func rateForMapping(m feeMapping, point, qr []scrapedFee) string {
 	if m.source == "qr" {
-		scraped = qrFees
-	} else {
-		scraped = pointFees
+		if m.parseAsRange {
+			return constructQRFeeRange(qr)
+		}
+		return findScrapedFee(qr, m.pagePaymentType, m.pageTerm)
 	}
-
 	if m.parseAsRange {
-		return constructQRFeeRange(scraped)
+		return constructQRFeeRange(point)
 	}
-	return findScrapedFee(scraped, m.pagePaymentType, m.pageTerm)
+	return findScrapedFee(point, m.pagePaymentType, m.pageTerm)
 }
 
-// applyMappedFees writes every mapped rate. A missing row is an error and
-// leaves the entity unchanged, including lastUpdated.
-func applyMappedFees(entity *common.Entity, pointFees, qrFees []scrapedFee) (bool, error) {
-	type pending struct {
-		fee  *common.Fee
-		rate string
+// checkRateRange rejects a rate (or both ends of a range) outside the
+// mapping's band.
+func checkRateRange(name string, m feeMapping, rate string) error {
+	ends := pctRE.FindAllStringSubmatch(rate, -1)
+	if len(ends) == 0 {
+		return fmt.Errorf("%s: no percentage in %q", name, rate)
 	}
-	var pendingWrites []pending
-	for _, m := range feeMappings {
-		newRate := getRateForMapping(m, pointFees, qrFees)
-		if newRate == "" {
-			return false, fmt.Errorf("no scraped rate for %q (%s). Mercado Pago was not marked verified. Fix the mapping or the page; do not keep the old rate and refresh lastUpdated", m.jsonConcept, m.jsonTerm)
+	for _, end := range ends {
+		v, err := strconv.ParseFloat(end[1], 64)
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
 		}
-		fee := common.FindFee(entity.Fees, m.jsonConcept, m.jsonTerm)
+		if err := common.CheckRange(name, v, m.min, m.max); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// provinceRates builds the stored rows for every jurisdiction from both
+// pages. Any missing or out-of-band rate is an error.
+func provinceRates(point, qr map[string][]scrapedFee) (map[string][]common.Fee, error) {
+	out := map[string][]common.Fee{}
+	for _, province := range jurisdictions {
+		var rows []common.Fee
+		for _, m := range feeMappings {
+			rate := rateForMapping(m, point[province], qr[province])
+			label := fmt.Sprintf("%s %q (%s)", province, m.jsonConcept, m.jsonTerm)
+			if rate == "" {
+				return nil, fmt.Errorf("no scraped rate for %s. Mercado Pago was not marked verified. Fix the mapping or the page; do not keep the old rate and refresh lastUpdated", label)
+			}
+			if err := checkRateRange(label, m, rate); err != nil {
+				return nil, fmt.Errorf("%w. Mercado Pago was not marked verified", err)
+			}
+			rows = append(rows, common.Fee{Concept: m.jsonConcept, Term: m.jsonTerm, Rate: rate})
+		}
+		out[province] = rows
+	}
+	return out, nil
+}
+
+// applyProvinceRates writes the default province's rows into the top-level
+// fees and replaces ratesByProvince. A missing row is an error and leaves
+// the entity unchanged, including lastUpdated.
+func applyProvinceRates(entity *common.Entity, rates map[string][]common.Fee) (bool, error) {
+	base, ok := rates[defaultProvince]
+	if !ok {
+		return false, fmt.Errorf("no %s rates. Mercado Pago was not marked verified", defaultProvince)
+	}
+	for _, j := range jurisdictions {
+		if len(rates[j]) != len(feeMappings) {
+			return false, fmt.Errorf("%s has %d rows, want %d. Mercado Pago was not marked verified", j, len(rates[j]), len(feeMappings))
+		}
+	}
+	targets := make([]*common.Fee, len(base))
+	for i, row := range base {
+		fee := common.FindFee(entity.Fees, row.Concept, row.Term)
 		if fee == nil {
-			return false, fmt.Errorf("data.json has no fee %q (%s). Mercado Pago was not marked verified", m.jsonConcept, m.jsonTerm)
+			return false, fmt.Errorf("data.json has no fee %q (%s). Mercado Pago was not marked verified", row.Concept, row.Term)
 		}
-		pendingWrites = append(pendingWrites, pending{fee: fee, rate: newRate})
+		targets[i] = fee
 	}
 
 	updated := false
-	for _, write := range pendingWrites {
-		if common.UpdateFee(write.fee, write.rate) {
+	for i, row := range base {
+		if common.UpdateFee(targets[i], row.Rate) {
 			updated = true
 		}
 	}
+	if !sameProvinceRates(entity.RatesByProvince, rates) {
+		updated = true
+		for _, j := range jurisdictions {
+			before := entity.RatesByProvince[j]
+			for i, row := range rates[j] {
+				if i >= len(before) || before[i] != row {
+					fmt.Printf("  %s: '%s' (%s) -> '%s'\n", j, row.Concept, row.Term, row.Rate)
+				}
+			}
+		}
+	}
+	entity.RatesByProvince = rates
 	return updated, nil
+}
+
+func sameProvinceRates(a, b map[string][]common.Fee) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, rows := range a {
+		other, ok := b[k]
+		if !ok || len(other) != len(rows) {
+			return false
+		}
+		for i := range rows {
+			if rows[i] != other[i] {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// scrapePages parses both pages into stored rows per jurisdiction.
+func scrapePages(pointHTML, qrHTML string) (map[string][]common.Fee, error) {
+	pointGroups, err := parseGroups(pointHTML)
+	if err != nil {
+		return nil, fmt.Errorf("Point page: %w", err)
+	}
+	qrGroups, err := parseGroups(qrHTML)
+	if err != nil {
+		return nil, fmt.Errorf("QR page: %w", err)
+	}
+	point, err := byProvince("Point", pointGroups)
+	if err != nil {
+		return nil, err
+	}
+	qr, err := byProvince("QR", qrGroups)
+	if err != nil {
+		return nil, err
+	}
+	for _, list := range [][]feeGroup{pointGroups, qrGroups} {
+		for _, g := range list {
+			fmt.Printf("   %s\n", strings.Join(g.provinces, " | "))
+			for _, f := range g.fees {
+				fmt.Printf("     - %s | %s | %s\n", f.paymentType, f.fee, f.term)
+			}
+		}
+	}
+	return provinceRates(point, qr)
 }
 
 func main() {
@@ -314,25 +449,27 @@ func main() {
 	fmt.Println(strings.Repeat("=", 70))
 
 	fmt.Printf("\n1. Fetching Point fees from: %s\n", pointFeeURL)
-	pointFees, err := fetchAndScrapeFees("Point", pointFeeURL)
+	pointHTML, err := common.FetchPage(pointFeeURL)
 	if err != nil {
-		fmt.Printf("\nERROR: %v\n", err)
+		fmt.Printf("\nERROR: Point: %v\n", err)
 		os.Exit(1)
 	}
 
 	fmt.Printf("\n2. Fetching QR fees from: %s\n", qrFeeURL)
-	qrFees, err := fetchAndScrapeFees("QR", qrFeeURL)
+	qrHTML, err := common.FetchPage(qrFeeURL)
+	if err != nil {
+		fmt.Printf("\nERROR: QR: %v\n", err)
+		os.Exit(1)
+	}
+
+	fmt.Println("\n3. Reading every province group")
+	rates, err := scrapePages(pointHTML, qrHTML)
 	if err != nil {
 		fmt.Printf("\nERROR: %v\n", err)
 		os.Exit(1)
 	}
 
-	if len(pointFees) == 0 && len(qrFees) == 0 {
-		fmt.Println("\nERROR: Could not extract any fees from either page. No changes were made.")
-		os.Exit(1)
-	}
-
-	fmt.Printf("\n3. Updating %s...\n", common.DataFile)
+	fmt.Printf("\n4. Updating %s...\n", common.DataFile)
 	fmt.Println(strings.Repeat("-", 70))
 
 	data, err := common.LoadData()
@@ -347,7 +484,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	updated, err := applyMappedFees(mp, pointFees, qrFees)
+	updated, err := applyProvinceRates(mp, rates)
 	if err != nil {
 		fmt.Printf("\nERROR: %v\n", err)
 		os.Exit(1)

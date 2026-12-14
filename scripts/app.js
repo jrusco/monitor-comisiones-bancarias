@@ -6,13 +6,17 @@
 (function () {
     const {
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
-        winnerText, resultsTitle, ranking, DEFAULT_AMOUNT, AMOUNT_ERRORS
+        winnerText, resultsTitle, ranking, withProvince, DEFAULT_AMOUNT, DEFAULT_PROVINCE, AMOUNT_ERRORS
     } = window.fees;
     const { isStale, staleWarning, markStale, verificationSummary, formatDate } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
     const amountInput = document.getElementById('monto');
     const ivaInput = document.getElementById('iva');
+    // Mercado Pago's rates depend on the seller's province. The select is
+    // disabled in the HTML (it does nothing without JavaScript) and enabled
+    // once the data is read.
+    const provinceInput = document.getElementById('provincia');
     const list = document.getElementById('resultados');
     const aside = document.getElementById('resultados-aparte');
     const amountError = document.getElementById('monto-error');
@@ -40,8 +44,14 @@
             amount,
             error,
             type: form.querySelector('input[name="medio"]:checked').value,
-            iva: ivaInput.checked
+            iva: ivaInput.checked,
+            province: provinceInput && !provinceInput.disabled ? provinceInput.value : DEFAULT_PROVINCE
         };
+    }
+
+    // entities as ranked for the chosen province.
+    function view(s) {
+        return withProvince(entities, s.province);
     }
 
     // cue: true for a Débito/Crédito/QR or IVA change, which happens a few
@@ -55,7 +65,7 @@
         trackTimer = setTimeout(() => {
             // entity = the cheapest provider for these inputs, as the old
             // simulator's entity field was the provider picked.
-            const top = ranking(entities, s.type)[0];
+            const top = ranking(view(s), s.type)[0];
             // amount_error tells an invalid or too large amount apart from an empty field.
             const orden = form.querySelector('input[name="orden"]:checked');
             track('simulator_use', {
@@ -63,19 +73,21 @@
                 amount: s.amount,
                 amount_error: s.error || '',
                 entity: top ? top.entityId : '',
-                order: orden ? orden.value : 'costo'
+                order: orden ? orden.value : 'costo',
+                province: s.province
             });
         }, 800);
     }
 
     // The visible part of render: field error, results, title, peek, aside.
     function draw(s, cue) {
+        const shown = view(s);
         showAmountError(s.error);
         // An empty or invalid amount dims the last results instead of
         // collapsing the list, so one Backspace does not move the page.
         const waiting = Boolean(s.error || !s.amount);
         if (waiting && list.querySelector('.result-row')) {
-            list.innerHTML = resultsHtml(entities, s.type, settledAmount, s.iva, null);
+            list.innerHTML = resultsHtml(shown, s.type, settledAmount, s.iva, null);
             list.dataset.stale = '';
             list.setAttribute('aria-hidden', 'true');
             title.textContent = s.error
@@ -84,7 +96,7 @@
         } else {
             delete list.dataset.stale;
             list.removeAttribute('aria-hidden');
-            list.innerHTML = resultsHtml(entities, s.type, s.amount, s.iva, s.error);
+            list.innerHTML = resultsHtml(shown, s.type, s.amount, s.iva, s.error);
             title.textContent = resultsTitle(s.type, s.amount, s.iva);
             if (resultsPanel) {
                 const orden = form.querySelector('input[name="orden"]:checked');
@@ -92,9 +104,9 @@
             }
             if (cue === true) cueChange();
         }
-        if (peek) peek.textContent = waiting ? '' : winnerText(entities, s.type, s.amount, s.iva);
+        if (peek) peek.textContent = waiting ? '' : winnerText(shown, s.type, s.amount, s.iva);
         // aria-live: write only on change, or each keystroke re-announces it.
-        const asideNow = asideText(entities, s.type);
+        const asideNow = asideText(shown, s.type);
         if (aside && aside.textContent !== asideNow) {
             aside.textContent = asideNow;
             aside.hidden = !asideNow;
@@ -135,7 +147,7 @@
             if (!s.error && s.amount) settledAmount = s.amount;
             status.textContent = s.error
                 ? AMOUNT_ERRORS[s.error]
-                : winnerText(entities, s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
+                : winnerText(view(s), s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
         }, 500);
     }
 
@@ -261,12 +273,13 @@
         form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         return;
     }
+    if (provinceInput) provinceInput.disabled = false;
 
     flagStaleProviders();
     trackEntityViews();
     // The prerendered list already matches the defaults; redraw only if the
     // browser restored other values (back button, autofill).
     const s = state();
-    if (s.error || s.amount !== DEFAULT_AMOUNT || s.type !== 'debito' || !s.iva) render();
+    if (s.error || s.amount !== DEFAULT_AMOUNT || s.type !== 'debito' || !s.iva || s.province !== DEFAULT_PROVINCE) render();
     else if (resultsPanel) resultsPanel.dataset.order = 'costo';
 })();
