@@ -115,14 +115,20 @@ func unescapeJS(s string) string {
 	return b.String()
 }
 
+// feeHeader matches the first header cell of a fee table once its tags and
+// quotes are real HTML: a backslash inside the tag means the quotes are
+// still escaped and another pass is needed.
+var feeHeader = regexp.MustCompile(`<th(?:\s[^>\\]*)?>\s*Si te pagan con\s*</th>`)
+
 // decodeFeeHTML unescapes the page until its fee tables are real HTML.
 // The tables are a JSON string inside a JS string, so tags and quotes are
-// escaped more than once. It stops as soon as a table tag appears so a
-// later pass cannot rewrite the table text.
+// escaped more than once. It stops as soon as a fee table header appears,
+// so a later pass cannot rewrite the table text. Another real <table> on
+// the page does not stop it.
 func decodeFeeHTML(pageHTML string) string {
 	decoded := pageHTML
 	for pass := 0; pass < 4; pass++ {
-		if strings.Contains(decoded, "<table") {
+		if feeHeader.MatchString(decoded) {
 			break
 		}
 		if !strings.Contains(decoded, `\u003`) && !strings.Contains(decoded, `\"`) {
@@ -144,7 +150,9 @@ func decodeFeeHTML(pageHTML string) string {
 // embedded HTML is escaped. A page whose tables are not in a script is
 // returned unchanged.
 func feeRegion(page string) string {
-	table := firstIndex(page, `\u003Ctable`, `\u003ctable`, "<table")
+	// Look for an escaped table first: a real <table> elsewhere on the page
+	// (navigation, cookie banner) is not the fee section.
+	table := firstIndex(page, `\u003Ctable`, `\u003ctable`)
 	if table < 0 {
 		return page
 	}
@@ -310,6 +318,11 @@ func constructQRFeeRange(fees []scrapedFee) string {
 	}
 	var values []feeVal
 	for _, f := range fees {
+		// Stored as "En el momento": rows paid out later (débito at 2 días,
+		// crédito at 10 días) are not part of the instant range.
+		if f.term != "Al instante" {
+			continue
+		}
 		m := pctRE.FindStringSubmatch(f.fee)
 		if m == nil {
 			continue

@@ -83,16 +83,18 @@ module.exports = (function () {
     }
 
     // entities with regional providers switched to one province: each fee
-    // that province lists replaces the fee with the same concept and term.
-    // An unknown province falls back to the default (fees as stored). Other
-    // fields, such as unverified from markStale, are kept.
+    // is replaced by the province's row with the same concept and term.
+    // When the province is unknown, or lacks a row for any fee, the entity
+    // keeps its stored fees and says they are the default province's, so a
+    // row labelled "Tasas de Santa Fe" never shows a Buenos Aires rate.
+    // Other fields, such as unverified from markStale, are kept.
     function withProvince(entities, province) {
         return entities.map((entity) => {
             if (!entity.ratesByProvince) return entity;
-            const rows = entity.ratesByProvince[province];
-            if (!rows) return { ...entity, province: DEFAULT_PROVINCE };
+            const rows = entity.ratesByProvince[province] || [];
             const fees = entity.fees.map((fee) =>
-                rows.find((r) => r.concept === fee.concept && r.term === fee.term) || fee);
+                rows.find((r) => r.concept === fee.concept && r.term === fee.term));
+            if (fees.some((fee) => !fee)) return { ...entity, province: DEFAULT_PROVINCE };
             return { ...entity, fees, province };
         });
     }
@@ -507,8 +509,10 @@ module.exports = (function () {
             const unverified = option.unverified
                 ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
                 : '';
+            // "Buenos Aires" alone could read as the city (CABA), which has
+            // its own rates; the default says it is the province.
             const province = option.province
-                ? `<p class="result-province">Tasas de ${nbsp(escapeHtml(option.province))}</p>`
+                ? `<p class="result-province">Tasas de ${option.province === DEFAULT_PROVINCE ? 'la provincia de ' : ''}${nbsp(escapeHtml(option.province))}</p>`
                 : '';
             const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
             return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">

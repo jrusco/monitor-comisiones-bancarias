@@ -57,3 +57,13 @@ test('unchanged province rates record nothing (issue 92)', () => {
     const data = mpWith({ 'Buenos Aires': [{ concept: 'QR', term: 'En el momento', rate: '0.80% - 6.29% + IVA (según medio)' }] });
     assert.deepEqual(detectChanges(data, structuredClone(data)), []);
 });
+
+test('a Buenos Aires change is recorded once, from the top-level fees (issue 92)', () => {
+    const row = { concept: 'Point - Débito', term: 'En el momento', rate: '3.14% + IVA' };
+    const before = mpWith({ 'Buenos Aires': [row] });
+    const after = structuredClone(before);
+    after[0].fees[0].rate = '3.20% + IVA';
+    after[0].ratesByProvince['Buenos Aires'][0].rate = '3.20% + IVA';
+    const [entry] = detectChanges(before, after);
+    assert.deepEqual(entry.changes, [{ concept: 'Point - Débito', field: 'rate', from: '3.14% + IVA', to: '3.20% + IVA' }]);
+});

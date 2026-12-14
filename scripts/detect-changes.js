@@ -14,6 +14,7 @@ const path = require('path');
 
 const CHANGELOG_PATH = path.join(__dirname, '..', 'changelog.json');
 const DATA_PATH = path.join(__dirname, '..', 'data.json');
+const { DEFAULT_PROVINCE } = require('./fees/index.js');
 
 function getOldData() {
     try {
@@ -100,6 +101,9 @@ function provinceChanges(oldRates, newRates) {
     }
     const names = [...new Set([...Object.keys(oldRates), ...Object.keys(newRates)])].sort((a, b) => a.localeCompare(b, 'es'));
     for (const province of names) {
+        // The default province's rows are the top-level fees, already
+        // compared above. Recording them here would log each change twice.
+        if (province === DEFAULT_PROVINCE) continue;
         const before = oldRates[province];
         const after = newRates[province];
         if (!before || !after) {

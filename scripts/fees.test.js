@@ -533,7 +533,7 @@ test('the Mercado Pago row names its province; other rows do not (issue 92)', ()
     const row = (html, id) => html.split('<li ').find((li) => li.includes(`data-entity="${id}"`));
     assert.match(row(santaFe, 'mercadopago'), /Tasas de Santa Fe/);
     assert.doesNotMatch(row(santaFe, 'uala'), /Tasas de/);
-    assert.match(row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago'), /Tasas de Buenos Aires/);
+    assert.match(row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago'), /Tasas de la provincia de Buenos Aires/);
 });
 
 test('an unknown province falls back to the stored fees and keeps markStale flags (issue 92)', () => {
@@ -543,4 +543,14 @@ test('an unknown province falls back to the stored fees and keeps markStale flag
     assert.deepEqual(mp.fees, siteData.find((e) => e.id === 'mercadopago').fees);
     assert.equal(mp.province, fees.DEFAULT_PROVINCE);
     assert.ok(mp.unverified);
+});
+
+test('a province missing a row keeps the stored fees and says Buenos Aires (issue 92)', () => {
+    const partial = siteData.map((e) => {
+        if (e.id !== 'mercadopago') return e;
+        return { ...e, ratesByProvince: { ...e.ratesByProvince, 'Santa Fe': e.ratesByProvince['Santa Fe'].slice(1) } };
+    });
+    const mp = fees.withProvince(partial, 'Santa Fe').find((e) => e.id === 'mercadopago');
+    assert.equal(mp.province, fees.DEFAULT_PROVINCE);
+    assert.deepEqual(mp.fees, siteData.find((e) => e.id === 'mercadopago').fees);
 });

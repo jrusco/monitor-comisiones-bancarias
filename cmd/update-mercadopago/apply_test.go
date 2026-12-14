@@ -70,6 +70,7 @@ func livePageShell(section string) string {
 	return `<!DOCTYPE html><html><head>` +
 		`<script nonce="a">window.x = 1 < 2;</script>` +
 		`</head><body><div id="root"><p>Costos</p></div>` +
+		`<table class="layout"><tr><td>menú</td></tr></table>` +
 		`<script nonce="b">_n.ctx.s["nr"].q("{\"pageProps\":{\"body\":\"` + section + `\"}}")</script>` +
 		`<script nonce="c">var y = "\u003Cscript\u003E";</script>` +
 		`</body></html>`
@@ -199,5 +200,26 @@ func TestMissingMappedRateDoesNotMarkVerified(t *testing.T) {
 	}
 	if !reflect.DeepEqual(entity.Fees, mercadoPagoFixture().Fees) || entity.RatesByProvince != nil {
 		t.Fatal("entity changed even though a province was missing")
+	}
+}
+
+// Another real table, or the text "<table" in another script, must not
+// stop decoding before the fee tables are HTML.
+func TestOtherTablesDoNotStopDecoding(t *testing.T) {
+	decoded := decodeFeeHTML(`<table class="layout"></table>` + readFixture(t, "point-2779.html"))
+	if !feeHeader.MatchString(decoded) {
+		t.Fatal("fee tables were not decoded")
+	}
+}
+
+func TestQRRangeUsesInstantRowsOnly(t *testing.T) {
+	fees := []scrapedFee{
+		{paymentType: "Dinero en cuenta", fee: "0,80%", term: "Al instante"},
+		{paymentType: "Tarjeta de débito", fee: "0,50%", term: "2 días"},
+		{paymentType: "Tarjeta de crédito *", fee: "6,29%", term: "Al instante"},
+		{paymentType: "Tarjeta de crédito *", fee: "9,00%", term: "10 días"},
+	}
+	if got := constructQRFeeRange(fees); got != "0.80% - 6.29% + IVA (según medio)" {
+		t.Fatalf("got %q", got)
 	}
 }
