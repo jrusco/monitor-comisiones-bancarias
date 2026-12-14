@@ -1,0 +1,150 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+
+function createElement(tag, attrs = {}) {
+    const el = {
+        tagName: tag.toUpperCase(),
+        attributes: { ...attrs },
+        children: [],
+        parent: null,
+        classList: {
+            _set: new Set((attrs.class || '').split(/\s+/).filter(Boolean)),
+            add(...c) { c.forEach((x) => this._set.add(x)); },
+            contains(c) { return this._set.has(c); },
+        },
+        style: {},
+        dataset: attrs.dataset || {},
+        hidden: false,
+        disabled: false,
+        checked: Boolean(attrs.checked),
+        value: attrs.value ?? '',
+        textContent: '',
+        innerHTML: '',
+        animate: null,
+        get id() { return this.attributes.id; },
+        set id(v) { this.attributes.id = v; },
+        getAttribute(n) { return this.attributes[n] ?? null; },
+        setAttribute(n, v) { this.attributes[n] = v; },
+        removeAttribute(n) { delete this.attributes[n]; },
+        appendChild(child) { child.parent = this; this.children.push(child); return child; },
+        querySelector(sel) {
+            if (sel === 'input[name="medio"]:checked' || sel === 'input[name="orden"]:checked') {
+                const name = sel.includes('medio') ? 'medio' : 'orden';
+                const walk = (n) => {
+                    if (n.tagName === 'INPUT' && n.attributes.name === name && n.checked) return n;
+                    for (const c of n.children || []) { const f = walk(c); if (f) return f; }
+                    return null;
+                };
+                return walk(this);
+            }
+            return null;
+        },
+        querySelectorAll() { return []; },
+        closest() { return { dataset: {} }; },
+        addEventListener() {},
+        removeAttribute() {},
+        setSelectionRange() {},
+        select() {},
+        blur() {},
+        focus() {},
+    };
+    return el;
+}
+
+function bootApp({ amount = '10.000', medio = 'debito', datos } = {}) {
+    const data = datos || JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+    const form = createElement('form', { id: 'calculadora' });
+    const monto = createElement('input', { id: 'monto', value: amount });
+    const iva = createElement('input', { id: 'iva', type: 'checkbox', checked: true });
+    const medioDebito = createElement('input', { name: 'medio', value: 'debito', checked: medio === 'debito' });
+    const medioCredito = createElement('input', { name: 'medio', value: 'credito', checked: medio === 'credito' });
+    const ordenCosto = createElement('input', { name: 'orden', value: 'costo', checked: true });
+    const ordenRapido = createElement('input', { name: 'orden', value: 'rapido' });
+    [monto, iva, medioDebito, medioCredito, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
+
+    const list = createElement('ul', { id: 'resultados' });
+    list.classList.add('results');
+    const title = createElement('h2', { id: 'resultados-titulo' });
+    title.textContent = 'Te quedan';
+    const peek = createElement('p', { id: 'calc-peek' });
+    const status = createElement('p', { id: 'resultados-estado' });
+    const aside = createElement('p', { id: 'resultados-aparte' });
+    const amountError = createElement('p', { id: 'monto-error' });
+    const globalLastUpdated = createElement('time', { id: 'globalLastUpdated' });
+    const datosEl = createElement('script', { id: 'datos', type: 'application/json' });
+    datosEl.textContent = JSON.stringify(data);
+    const provider = createElement('article', { id: 'entidad-bna', 'data-entity': 'bna' });
+
+    const byId = {
+        calculadora: form,
+        monto,
+        iva,
+        resultados: list,
+        'resultados-titulo': title,
+        'calc-peek': peek,
+        'resultados-estado': status,
+        'resultados-aparte': aside,
+        'monto-error': amountError,
+        globalLastUpdated,
+        datos: datosEl,
+        'entidad-bna': provider,
+    };
+
+    const document = {
+        getElementById(id) { return byId[id] || null; },
+        querySelector(sel) {
+            if (sel === '[name="orden"]:checked') return ordenCosto.checked ? ordenCosto : ordenRapido;
+            if (sel === 'input[name="orden"]:checked') return ordenCosto.checked ? ordenCosto : ordenRapido;
+            return null;
+        },
+        querySelectorAll() { return []; },
+    };
+
+    const window = {
+        document,
+        fees: null,
+        verificationDate: null,
+        gtag() {},
+        matchMedia() { return { matches: false }; },
+        Intl,
+        setTimeout,
+        clearTimeout,
+        console,
+    };
+    list.closest = () => list;
+
+    const ctx = { window, document, console, Intl, setTimeout, clearTimeout };
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, 'verification-date.js'), 'utf8'), ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, 'fees.js'), 'utf8'), ctx);
+    window.fees = ctx.fees;
+    window.verificationDate = ctx.verificationDate;
+    vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), ctx);
+    return { window, document, title, globalLastUpdated, list };
+}
+
+test('app.js init runs without throwing', () => {
+    assert.doesNotThrow(() => bootApp());
+});
+
+test('restored calculator values trigger a redraw after init', () => {
+    const { title, list } = bootApp({ amount: '25.000', medio: 'credito' });
+    assert.match(title.textContent, /crédito/i);
+    assert.doesNotMatch(title.textContent, /débito/i);
+    assert.ok(list.innerHTML.includes('result-row'), 'results list should be rendered');
+});
+
+test('syncHeaderStale adds stale suffix when sources are past the check', () => {
+    const stale = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8')).map((e, i) => ({
+        ...e,
+        lastUpdated: i === 0 ? '2020-01-01T00:00:00.000Z' : e.lastUpdated,
+    }));
+    const { globalLastUpdated } = bootApp({ datos: stale });
+    const text = globalLastUpdated.textContent || globalLastUpdated.innerHTML;
+    assert.match(text, /fuente(s)? sin verificar/);
+});

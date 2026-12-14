@@ -62,8 +62,8 @@ test('entity text colors meet WCAG AA on white and slate-50', () => {
 
 test('page palette text pairs meet WCAG AA (4.5:1)', () => {
     const colors = themeColors(fs.readFileSync(process.env.INPUT_CSS || 'input.css', 'utf8'));
-    const text = ['ink', 'ink-soft', 'ink-muted', 'keep', 'fee', 'link'];
-    const backgrounds = ['paper', 'surface', 'sunken', 'keep-tint'];
+    const text = ['ink', 'ink-soft', 'ink-muted', 'keep', 'keep-deep', 'fee', 'link', 'stale'];
+    const backgrounds = ['paper', 'surface', 'sunken', 'keep-tint', 'stale-tint'];
     for (const fg of text) {
         for (const bg of backgrounds) {
             assert.ok(colors[fg] && colors[bg], `input.css is missing --color-${fg} or --color-${bg}`);
@@ -72,6 +72,8 @@ test('page palette text pairs meet WCAG AA (4.5:1)', () => {
         }
     }
     assert.ok(contrast(colors.paper, colors.ink) >= 4.5, 'The selected payment chip (paper on ink) is under 4.5:1.');
+    assert.ok(contrast(colors['keep-deep'], colors['keep-tint']) >= 7, 'Best amount on keep-tint is under 7:1.');
+    assert.ok(contrast(colors.stale, colors['stale-tint']) >= 4.5, 'Stale chip is under 4.5:1.');
 });
 
 test('home page has no low-contrast leftovers from the old design', () => {
