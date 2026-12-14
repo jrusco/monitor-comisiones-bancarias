@@ -1,5 +1,7 @@
 'use strict';
 
+const { formatDate } = require('../verification-date');
+
 module.exports = (function () {
 
     const IVA = 0.21;
@@ -519,6 +521,96 @@ module.exports = (function () {
     // the results instead of ranking it. The FAQ reuses the same sentence.
     const CLAVE_DNI_NOT_QR = 'no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.';
 
+    // Winners for the home answer: same eligibility as taggedRows / isBest, with a
+    // fixed sort mode so prerender never depends on the DOM.
+    function answerWinners(entities, type, mode) {
+        const rows = mode === 'rapido' ? fastRanking(entities, type) : cheapRanking(entities, type);
+        if (!rows.length) return [];
+        let pool = rows;
+        if (mode === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
+        const top = pool.find(eligible);
+        if (!top) return [];
+        return pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max);
+    }
+
+    // "Cobro más rápido" on débito without reading the DOM — same pool as taggedRows.
+    function rapidoDebitTagged(rows) {
+        if (!rows.length) return [];
+        const pool = rows.filter((o) => o.days === rows[0].days);
+        const top = pool.find(eligible);
+        if (!top) return [];
+        return pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max);
+    }
+
+    function rapidoDebitCobroMasRapidoWinners(entities) {
+        try {
+            return rapidoDebitTagged(fastRanking(entities, 'debito'));
+        } catch {
+            return [];
+        }
+    }
+
+    function sameEntityIds(a, b) {
+        const idsA = [...new Set(a.map((o) => o.entityId))].sort();
+        const idsB = [...new Set(b.map((o) => o.entityId))].sort();
+        return idsA.length === idsB.length && idsA.every((id, i) => id === idsB[i]);
+    }
+
+    function fastestDebitPayoutLabel(entities) {
+        let rows;
+        try {
+            rows = fastRanking(entities, 'debito');
+        } catch {
+            return '';
+        }
+        const atMin = rows.filter((o) => o.days === rows[0].days && eligible(o));
+        return atMin.length ? answerPayoutHtml(atMin[0].term) : '';
+    }
+
+    function joinNamesHtml(options) {
+        const names = [...new Set(options.map((o) => nameHtml(o.name)))];
+        if (names.length < 2) return names.join('');
+        return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+    }
+
+    function answerRateHtml(option) {
+        const text = optionRateText(option, true).replace(/^arancel máximo /, '');
+        return text.replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
+    }
+
+    function answerPayoutHtml(term) {
+        return termLabel(term).replace(/ /g, '\u00a0').replace(/\u00a0\(/, ' (');
+    }
+
+    // Plain sentences for under the H1 (prerender only). meta.datetime is
+    // summary.datetime; meta.siteStale when the header shows fuentes sin verificar.
+    function homeCheapestAnswer(entities, meta = {}) {
+        const { datetime = null, siteStale = false } = meta;
+        const debit = answerWinners(entities, 'debito', 'costo');
+        if (!debit.length) return '';
+        const credit = answerWinners(entities, 'credito', 'costo');
+        const dateStr = datetime ? formatDate(datetime) : null;
+        const prefix = dateStr
+            ? (siteStale ? `Según la última lectura (${dateStr}), ` : `Al ${dateStr}, `)
+            : '';
+        let text = `${prefix}con débito la comisión publicada más baja es ${answerRateHtml(debit[0])} (${joinNamesHtml(debit)}, ${answerPayoutHtml(debit[0].term)})`;
+        if (credit.length) {
+            text += ` y con crédito, ${answerRateHtml(credit[0])} (${joinNamesHtml(credit)}, ${answerPayoutHtml(credit[0].term)})`;
+        }
+        text += '.';
+        const fastWinners = rapidoDebitCobroMasRapidoWinners(entities);
+        if (fastWinners.length && !sameEntityIds(fastWinners, debit)) {
+            const payout = fastestDebitPayoutLabel(entities);
+            const rate = answerRateHtml(fastWinners[0]);
+            if (fastWinners.length > 1) {
+                text += ` Si querés cobrar ${payout}, las más baratas son ${joinNamesHtml(fastWinners)}: ${rate}.`;
+            } else {
+                text += ` Si querés cobrar ${payout}, la más barata es ${nameHtml(fastWinners[0].name)}: ${rate}.`;
+            }
+        }
+        return text;
+    }
+
     // Plain text for the note under one tab's results, or ''.
     function asideText(entities, type) {
         if (type !== 'qr') return '';
@@ -564,6 +656,9 @@ module.exports = (function () {
         escapeHtml,
         resultsHtml,
         asideText,
+        homeCheapestAnswer,
+        rapidoDebitTagged,
+        rapidoDebitCobroMasRapidoWinners,
         payoutDays,
         termLabel,
         termCell,
