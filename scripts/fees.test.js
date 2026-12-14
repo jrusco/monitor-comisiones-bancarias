@@ -411,3 +411,70 @@ test('results rows include a payout line separate from the rate', () => {
     assert.match(html, /class="result-payout">Acreditación/);
     assert.doesNotMatch(html, /result-meta">[^<]*·[^<]*hs/);
 });
+
+test('home answer copy template (issue 104)', () => {
+    const iso = '2026-01-15T12:00:00.000Z';
+    const meta = (siteStale = false) => ({ datetime: iso, siteStale });
+    const mk = (id, name, debitRate, debitTerm, opts = {}) => ({
+        id,
+        name,
+        color: 'bg-x',
+        lastUpdated: opts.lastUpdated ?? '2026-12-12T12:00:00Z',
+        unverified: opts.unverified ?? '',
+        ratesAreMaximum: opts.max ?? false,
+        fees: opts.fees ?? [
+            { concept: 'Débito', term: debitTerm, rate: debitRate },
+            ...(opts.credit ? [{ concept: 'Crédito', term: debitTerm, rate: opts.credit }] : []),
+        ],
+    });
+
+    const instantTie = [
+        mk('a', 'Alfa', '2% + IVA', 'Inmediato', { credit: '4% + IVA' }),
+        mk('b', 'Beta', '1% + IVA', 'Inmediato', { credit: '5% + IVA' }),
+        mk('c', 'Gama', '3% + IVA', 'Inmediato', { credit: '6% + IVA' }),
+        mk('slow', 'Lento', '0,5% + IVA', '24 hs hábiles', { credit: '2% + IVA' }),
+    ];
+    const nonTie = fees.homeCheapestAnswer(instantTie, meta());
+    assert.match(nonTie, /^Al 15 de ene de 2026, con débito la comisión publicada más baja es/);
+    assert.match(nonTie, /Lento, en[\s\u00a0]+24[\s\u00a0]+horas[\s\u00a0]+hábiles\)/);
+    assert.match(nonTie, /y con crédito,/);
+    assert.match(nonTie, /Si querés cobrar en.el.momento, la más barata es Beta:/);
+
+    const sameRate = [
+        mk('slow', 'Lento', '0,5% + IVA', '24 hs hábiles'),
+        mk('a', 'Alfa', '1% + IVA', 'Inmediato'),
+        mk('b', 'Beta', '1% + IVA', 'Inmediato'),
+        mk('c', 'Gama', '2% + IVA', 'Inmediato'),
+    ];
+    assert.match(fees.homeCheapestAnswer(sameRate, meta()), /las más baratas son Alfa y Beta:/);
+
+    const debitOnly = [mk('p', 'Solo', '1% + IVA', 'Inmediato')];
+    const noCredit = fees.homeCheapestAnswer(debitOnly, meta());
+    assert.match(noCredit, /con débito la comisión publicada más baja es/);
+    assert.doesNotMatch(noCredit, / y con crédito,/);
+
+    const cheapInstant = [mk('x', 'Rápida', '1% + IVA', 'Inmediato')];
+    assert.doesNotMatch(fees.homeCheapestAnswer(cheapInstant, meta()), /Si querés cobrar/);
+
+    const stalePrefix = fees.homeCheapestAnswer(instantTie, meta(true));
+    assert.match(stalePrefix, /^Según la última lectura \(15 de ene de 2026\), con débito la comisión publicada más baja es/);
+
+    const aliases = [mk('bna', 'Payway (vía BNA)', '1% + IVA', 'Inmediato')];
+    const aliasAnswer = fees.homeCheapestAnswer(aliases, meta());
+    assert.match(aliasAnswer, /\(Payway,/);
+    assert.doesNotMatch(aliasAnswer, /vía BNA|\(Bis\)/);
+
+    const staleCheap = [
+        mk('old', 'Viejo', '0,5% + IVA', 'Inmediato', { unverified: 'Sin verificar', lastUpdated: '2020-01-01T00:00:00Z' }),
+        mk('new', 'Nuevo', '0,8% + IVA', 'Inmediato'),
+    ];
+    assert.match(fees.homeCheapestAnswer(staleCheap, meta()), /Nuevo, en[\s\u00a0]+el[\s\u00a0]+momento/);
+    assert.doesNotMatch(fees.homeCheapestAnswer(staleCheap, meta()), /Viejo/);
+
+    const checked = markStale(realData(), buildTime(realData()));
+    const cobro = fees.rapidoDebitCobroMasRapidoWinners(checked);
+    assert.ok(cobro.length);
+    const html = fees.homeCheapestAnswer(checked, meta());
+    assert.match(html, /Si querés cobrar/);
+    assert.ok(/la más barata es|las más baratas son/.test(html));
+});

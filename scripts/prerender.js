@@ -583,13 +583,12 @@ function build(entities, html) {
         if (names.length < 2) return names.join('');
         return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
     }
-    function entityListJoinHtml(list) {
-        const parts = list.map((e) => fees.nameHtml(e.name));
-        if (parts.length < 2) return parts.join('');
-        return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
-    }
     const entityList = entityNameList(entities);
-    fill('lead', `Compará ${entityListJoinHtml(entities)} con sus tasas oficiales de ${esc(monthLabel)}.`);
+    fill('home-answer', fees.homeCheapestAnswer(checked, {
+        datetime: summary.datetime,
+        siteStale: staleCount > 0,
+    }));
+    fill('lead', `Compará las comisiones oficiales de ${entities.length} formas de cobro, actualizadas a ${esc(monthLabel)}.`);
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);

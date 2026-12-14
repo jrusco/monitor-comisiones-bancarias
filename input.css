@@ -134,10 +134,12 @@ a:hover { color: var(--color-ink); }
 /* ---------- Calculator ---------- */
 .calc-section { padding-top: var(--space-4); padding-bottom: var(--space-6); }
 .calc-intro h1 { font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; letter-spacing: -0.025em; max-width: 22ch; }
+.home-answer { color: var(--color-ink); margin-top: var(--space-2); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 60ch; }
 .lead { color: var(--color-ink-soft); margin-top: var(--space-2); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 52ch; }
 @media (min-width: 768px) {
     .calc-section { padding-top: var(--space-8); }
     .calc-intro h1 { font-size: var(--text-hero); line-height: var(--text-hero--line-height); }
+    .home-answer { font-size: var(--text-title); line-height: var(--text-title--line-height); }
     .lead { font-size: var(--text-title); line-height: var(--text-title--line-height); }
 }
 .calc-grid { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
