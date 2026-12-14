@@ -337,9 +337,11 @@ a:hover { color: var(--color-ink); }
 .faq-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: var(--text-body); font-variant-numeric: tabular-nums; }
 .faq-table thead th { font-size: var(--text-meta); font-weight: 600; color: var(--color-ink-muted); text-align: left; padding: var(--space-1) var(--space-2) var(--space-1) 0; border-bottom: 1px solid var(--color-line); white-space: normal; }
 .faq-table tbody th { font-weight: 600; text-align: left; color: var(--color-ink); white-space: normal; }
-.faq-table th, .faq-table td { min-width: 0; padding: var(--space-2) var(--space-2) var(--space-2) 0; border-bottom: 1px solid var(--color-line); vertical-align: top; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+.faq-table th, .faq-table td { min-width: 0; padding: var(--space-2) var(--space-2) var(--space-2) 0; border-bottom: 1px solid var(--color-line); vertical-align: top; white-space: normal; overflow-wrap: break-word; word-break: normal; }
 .faq-table td { color: var(--color-ink); }
-.faq-table .term { overflow-wrap: anywhere; word-break: normal; }
+/* 320px: tighter column gaps so a three-column table fits without scrolling inside its region. */
+@media (max-width: 359px) { .faq-table th, .faq-table td { padding-right: var(--space-1); } }
+.faq-table .term { overflow-wrap: break-word; word-break: normal; }
 .faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
 .faq-points { list-style: disc; padding-left: var(--space-6); }
 .faq-points li + li { margin-top: var(--space-1); }
