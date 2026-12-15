@@ -147,9 +147,12 @@ function faqBodyPlain(htmlBody) {
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
         .replace(/&amp;/g, '&')
+        // The nbsp between "vence el" and the date is the one kept in the JSON-LD.
+        .replace(/(vence el)\u00a0/g, '$1\u0001')
         .replace(/\u00a0/g, ' ')
         .replace(/\s+/g, ' ')
-        .trim();
+        .trim()
+        .replace(/\u0001/g, '\u00a0');
 }
 
 test('every FAQ answer opens with a lead and JSON-LD text matches the visible body', () => {
@@ -447,7 +450,8 @@ test('the cuotas FAQ: headline, question, "—" note and Nave end date, visible 
     assert.ok(!ld.some((e) => /Cuánto me cuesta ofrecer crédito/.test(e.name)), 'the old question is gone');
     assert.ok(html.includes(`<summary><h3>${q}</h3></summary>`));
     assert.doesNotMatch(html, /Cuánto me cuesta ofrecer crédito en cuotas/);
-    const text = entry.acceptedAnswer.text.replace(/\u00a0/g, ' ');
+    const jsonRaw = entry.acceptedAnswer.text;
+    const text = jsonRaw.replace(/\u00a0/g, ' ');
     assert.ok(text.startsWith('Por una venta con crédito en 3 cuotas, el costo publicado va de 7,56 % a 16,47 % + IVA, según el proveedor.'), text.slice(0, 140));
     // The visible lead says the same.
     const visible = html.match(/<p class="faq-lead">Por una venta con crédito en 3 cuotas[\s\S]*?<\/p>/)[0].replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ');
@@ -455,18 +459,43 @@ test('the cuotas FAQ: headline, question, "—" note and Nave end date, visible 
     // "—" is explained inside the answer.
     assert.ok(text.includes('«—» significa que ese proveedor no ofrece ese plan.'));
     // Nave's rate carries its end date, from data.json (cuotas.validUntil), in 3 and 6 cuotas.
-    assert.match(text, /hasta 7,56 % \(oferta hasta el 31\/12\/2026\) hasta 11,7 % \(oferta hasta el 31\/12\/2026\) —/);
-    assert.doesNotMatch(text.replace('(oferta hasta el 31/12/2026)', ''), /oferta hasta el 31\/12\/2026\).*oferta hasta el 31\/12\/2026\).*oferta hasta/);
+    // "el" and the date share a non-breaking space (U+00A0), in the JSON-LD too; every other space is plain.
+    assert.match(jsonRaw, /hasta 7,56 % \(vence el\u00a031\/12\/2026\) hasta 11,7 % \(vence el\u00a031\/12\/2026\) —/);
+    assert.doesNotMatch(jsonRaw.replace('(vence el\u00a031/12/2026)', ''), /vence el\u00a031\/12\/2026\).*vence el\u00a031\/12\/2026\).*vence/);
+    assert.match(html, /<span class="faq-sub faq-until">\(vence el\u00a031\/12\/2026\)<\/span>/);
+    assert.doesNotMatch(html, /oferta hasta el/);
     const data = readData();
     data.find((e) => e.id === 'galicia').cuotas.validUntil = '2027-02-05';
     const moved = JSON.parse(build(data, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
         .find((n) => n['@type'] === 'FAQPage').mainEntity.find((e) => e.name === q).acceptedAnswer.text;
-    assert.match(moved, /\(oferta hasta el 05\/02\/2027\)/);
+    assert.match(moved, /\(vence el\u00a005\/02\/2027\)/);
     // Past its end date at the data date, Nave is gone: no rate, no note.
     const ended = readData();
     ended.find((e) => e.id === 'galicia').cuotas.validUntil = '2026-12-01';
     const gone = JSON.parse(build(ended, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
         .find((n) => n['@type'] === 'FAQPage').mainEntity.find((e) => e.name === q).acceptedAnswer.text;
-    assert.doesNotMatch(gone, /oferta hasta el|7,56/);
+    assert.doesNotMatch(gone, /vence el|7,56/);
     assert.doesNotMatch(gone, /«—»/);
+});
+
+test('the crédito FAQ says "Hasta" is a published maximum, once, visible and in JSON-LD (PR #117)', () => {
+    const { html } = build(readData(), readHtml());
+    const q = '¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?';
+    const sentence = '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.';
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity.find((e) => e.name === q);
+    const text = ld.acceptedAnswer.text.replace(/ /g, ' ');
+    assert.ok(text.includes('hasta 2 %'), 'the table has a "hasta" row');
+    assert.equal(text.split(sentence).length - 1, 1, 'once in the JSON-LD');
+    const body = html.match(new RegExp('<h3>' + q.replace(/[?¿]/g, '\\$&') + '[\\s\\S]*?</details>'))[0]
+        .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.equal(body.split(sentence).length - 1, 1, 'once in the visible FAQ');
+    // It comes after the table, in the note.
+    assert.match(html, /<\/table><\/div><p class="faq-note">«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor\. No hay tope legal/);
+    // With no "hasta" row there is nothing to explain.
+    const data = readData();
+    for (const e of data) for (const f of e.fees || []) f.rate = String(f.rate).replace(/^hasta\s+/i, '').replace(/\s*\([^)]*máximo[^)]*\)\s*$/i, '');
+    for (const e of data) if (e.ratesAreMaximum) e.ratesAreMaximum = false;
+    const plain = build(data, readHtml()).html.match(new RegExp('<h3>' + q.replace(/[?¿]/g, '\\$&') + '[\\s\\S]*?</details>'))[0];
+    assert.doesNotMatch(plain.replace(/\s+/g, ' '), /«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor\. No hay tope legal/);
 });

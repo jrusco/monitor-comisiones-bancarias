@@ -48,11 +48,13 @@ test('the cuotas FAQ table gets tighter cells below 360 px only, in input.css an
     const css = read('input.css');
     const block = css.match(/@media \(max-width: 359px\) \{\s*\.faq-until \{([^}]*)\}\s*\.faq-table:has\(\.faq-until\) th, \.faq-table:has\(\.faq-until\) td \{ padding-right: 2px; \}\s*\}/);
     assert.ok(block, 'the 320 px rules for the end date are missing');
-    assert.match(block[1], /font-size:\s*0\.75rem/);
+    // The date keeps the 13 px of .faq-sub: no font-size or line-height here.
+    assert.doesNotMatch(block[1], /font-size|line-height/);
     assert.match(block[1], /proportional-nums/);
     assert.doesNotMatch(block[1], /word-break|overflow-wrap/, 'words are never broken');
     assert.match(css, /\.faq-sub \{ display: block; font-weight: 400; font-size: var\(--text-meta\)/, 'the 13 px sub-line stays elsewhere');
     const min = read('tailwind.min.css');
-    assert.match(min, /@media \(max-width:359px\)\{\.faq-until\{font-size:\.75rem;line-height:1rem;font-variant-numeric:proportional-nums\}\.faq-table:has\(\.faq-until\) th,\.faq-table:has\(\.faq-until\) td\{padding-right:2px\}\}/);
-    assert.match(read('index.html'), /<span class="faq-sub faq-until">\(oferta hasta el 31\/12\/2026\)<\/span>/);
+    assert.match(min, /@media \(max-width:359px\)\{\.faq-until\{font-variant-numeric:proportional-nums\}\.faq-table:has\(\.faq-until\) th,\.faq-table:has\(\.faq-until\) td\{padding-right:2px\}\}/);
+    assert.doesNotMatch(min, /\.faq-until\{font-size/);
+    assert.match(read('index.html'), /<span class="faq-sub faq-until">\(vence el\u00a031\/12\/2026\)<\/span>/);
 });

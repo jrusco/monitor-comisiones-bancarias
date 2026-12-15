@@ -302,7 +302,7 @@ function buildPage(entities, html) {
         if (!row) return '—';
         const until = byId[entityId].cuotas.validUntil;
         const rate = esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`);
-        return until ? `${rate} <span class="faq-sub faq-until">(oferta hasta el ${esc(dmy(until))})</span>` : rate;
+        return until ? `${rate} <span class="faq-sub faq-until">(vence el\u00a0${esc(dmy(until))})</span>` : rate;
     };
     const cuotasTable = cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))]);
     const cuotasHasDash = cuotasTable.some((row) => row.includes('—'));
@@ -357,7 +357,7 @@ function buildPage(entities, html) {
                 head: ['Opción', 'Comisión', 'Te descuentan'],
                 rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
             },
-            note: 'No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.'
+            note: `${creditRank.some((r) => /^hasta /i.test(r.rate)) ? '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor. ' : ''}No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.`
         },
         {
             // Ranking
@@ -608,7 +608,9 @@ function buildPage(entities, html) {
 
     // Plain-text answer for JSON-LD: same words as the visible FAQ body.
     function answerText(item) {
-        return stripTags(answerHtml(item)).replace(/\s+/g, ' ').trim();
+        // \s also matches U+00A0, so the one nbsp kept on purpose ("vence el 31/12/2026",
+        // which keeps "el" off its own line) is set aside while the rest collapses.
+        return stripTags(answerHtml(item)).replace(/(vence el)\u00a0/g, '$1\u0001').replace(/\s+/g, ' ').trim().replace(/\u0001/g, '\u00a0');
     }
 
     const faqHtml = faq.map((item, i) => `

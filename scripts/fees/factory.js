@@ -636,10 +636,10 @@ module.exports = (function () {
             const province = option.province
                 ? `<p class="result-province">${escapeHtml(resultProvinceLine(option.province))}</p>`
                 : '';
-            const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
-            // The visible "como mínimo" is hidden from screen readers: the
-            // sr-only text before it already says "Te quedan como mínimo".
-            const keepMin = option.isMaximum ? '<span class="result-min" aria-hidden="true">como mínimo</span>' : '';
+            // A cap row reads "Te quedan" (sr-only) + "como mínimo" (visible, 13px block
+            // above the amount) + the amount, once each. The space after the block span
+            // collapses in layout and keeps the words apart in textContent.
+            const keepMin = option.isMaximum ? '<span class="result-min">como mínimo</span> ' : '';
             return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
                 ${logo}
                 <div class="result-who">
@@ -649,7 +649,7 @@ module.exports = (function () {
                     <p class="result-payout">${payout}</p>${province}${unverified}
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">${keepSr} </span>${keepMin}${keep}</p>
+                    <p class="result-keep"><span class="sr-only">Te quedan </span>${keepMin}${keep}</p>
                     <p class="result-fee"><span class="sr-only">${option.financing ? 'Costo' : 'Comisión'}: </span>${fee}</p>
                 </div>
             </li>`;

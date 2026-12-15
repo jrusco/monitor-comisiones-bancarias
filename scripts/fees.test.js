@@ -89,6 +89,8 @@ test('results title names the amount, the payment type and IVA off', () => {
     assert.equal(fees.resultsTitle('debito', 1500.5, true), 'Te quedan de $1.500,50 con débito');
 });
 
+// textContent of a result row's .result-keep.
+const keepText = (rowHtml) => rowHtml.match(/<p class="result-keep">([\s\S]*?)<\/p>/)[1].replace(/<[^>]+>/g, '');
 const amountOf = (text) => fees.validateAmount(text).amount;
 
 test('parses Argentine amounts', () => {
@@ -116,7 +118,7 @@ test('labels published maximum tariffs in the results (issue 66)', () => {
     const html = fees.resultsHtml(capped, 'debito', 10000, true);
     const [rowA, rowB] = html.split('</li>');
     assert.match(rowA, /<p class="result-meta">Arancel máximo 1,4\sa\s1,6\s%\s\+\sIVA/);
-    assert.match(rowA, /Te quedan como mínimo /);
+    assert.equal(keepText(rowA), 'Te quedan como mínimo $9.806 a $9.831');
     assert.doesNotMatch(rowB, /Arancel máximo|como mínimo/);
 });
 
@@ -786,12 +788,18 @@ test('cuotas are a way to pay with crédito, not a payment type (issue 91)', () 
 test('every cap row shows "como mínimo" above its amount, and a screen reader hears it once (PR #117)', () => {
     const html = fees.resultsHtml(cuotasEntities, 'credito-3', 10000, true, null);
     const tope = cuotasRow(html, 'tope');
-    assert.match(tope, /<span class="sr-only">Te quedan como mínimo <\/span><span class="result-min" aria-hidden="true">como mínimo<\/span>\$9\.153/);
-    // Exact rows have neither.
+    assert.match(tope, /<span class="sr-only">Te quedan <\/span><span class="result-min">como mínimo<\/span> \$9\.153/);
+    assert.doesNotMatch(tope, /aria-hidden="true">como mínimo/);
+    // textContent reads once, in order, with single spaces.
+    assert.equal(keepText(tope), 'Te quedan como mínimo $9.153');
+    // Exact rows keep "Te quedan " + the amount and have no "como mínimo".
     assert.doesNotMatch(cuotasRow(html, 'exacto'), /result-min|como mínimo/);
+    assert.match(keepText(cuotasRow(html, 'exacto')), /^Te quedan \$\d/);
+    // The fee line keeps its "Costo: " / "Comisión: " pattern.
+    assert.match(tope, /<span class="sr-only">Costo: <\/span>/);
     // Plain tabs too: a ceiling row in the QR tab.
     const capped = [{ id: 'c', name: 'C', color: 'x', ratesAreMaximum: true, fees: [{ concept: 'QR', term: 'Inmediata', rate: '0.8% + IVA' }] }];
-    assert.match(fees.resultsHtml(capped, 'qr', 10000, true), /aria-hidden="true">como mínimo<\/span>/);
+    assert.match(fees.resultsHtml(capped, 'qr', 10000, true), /<span class="result-min">como mínimo<\/span> /);
     // The stylesheet gives it 13 px.
     assert.match(fs.readFileSync(path.join(root, 'input.css'), 'utf8'), /\.result-min \{ display: block; font-size: var\(--text-meta\)/);
 });
