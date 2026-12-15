@@ -478,3 +478,89 @@ test('home answer copy template (issue 104)', () => {
     assert.match(html, /Si querés cobrar/);
     assert.ok(/la más barata es|las más baratas son/.test(html));
 });
+
+// Mercado Pago by province (issue 92). data.json is the source: the rows
+// below are the published rates, read from both official pages.
+const siteData = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+const mpRow = (list, type) => fees.ranking(list, type).find((o) => o.entityId === 'mercadopago');
+
+test('data.json has Mercado Pago rates for all 24 jurisdictions, and Buenos Aires equals the top-level fees (issue 92)', () => {
+    const mp = siteData.find((e) => e.id === 'mercadopago');
+    assert.equal(Object.keys(mp.ratesByProvince).length, 24);
+    assert.deepEqual(mp.ratesByProvince[fees.DEFAULT_PROVINCE], mp.fees);
+    assert.equal(fees.provinces(siteData).length, 24);
+});
+
+test('the default province ranks exactly like the stored fees (issue 92)', () => {
+    for (const type of ['debito', 'credito', 'qr']) {
+        const plain = fees.resultsHtml(siteData, type, 10000, true);
+        const buenosAires = fees.resultsHtml(fees.withProvince(siteData, fees.DEFAULT_PROVINCE), type, 10000, true);
+        assert.equal(buenosAires, plain, type);
+    }
+});
+
+test('Córdoba shares Buenos Aires Point rates; Catamarca uses its own group (issue 92)', () => {
+    const cordoba = fees.withProvince(siteData, 'Córdoba');
+    assert.equal(mpRow(cordoba, 'debito').min, 3.14);
+    assert.equal(mpRow(cordoba, 'credito').min, 4.4);
+    assert.deepEqual([mpRow(cordoba, 'qr').min, mpRow(cordoba, 'qr').max], [0.8, 6.29]);
+
+    const catamarca = fees.withProvince(siteData, 'Catamarca');
+    assert.equal(mpRow(catamarca, 'debito').min, 3.07);
+    assert.equal(mpRow(catamarca, 'credito').min, 4.3);
+    assert.deepEqual([mpRow(catamarca, 'qr').min, mpRow(catamarca, 'qr').max], [0.8, 6.15]);
+});
+
+test('each Point group shows its published rate at $10.000 (issue 92)', () => {
+    const published = {
+        'Buenos Aires': [3.14, 6.29, 4.40], Catamarca: [3.07, 6.15, 4.30], Chaco: [2.94, 5.90, 4.13],
+        'Ciudad de Buenos Aires': [2.99, 5.99, 4.19], 'La Rioja': [3.09, 6.18, 4.33],
+        'Río Negro': [3.04, 6.09, 4.26], 'Santa Fe': [3.05, 6.12, 4.28]
+    };
+    for (const [province, [debit, creditNow, credit10]] of Object.entries(published)) {
+        const list = fees.withProvince(siteData, province);
+        const rows = fees.options(list, 'credito').filter((o) => o.entityId === 'mercadopago');
+        assert.equal(mpRow(list, 'debito').min, debit, `${province} débito`);
+        assert.deepEqual(rows.map((o) => o.min).sort((a, b) => a - b), [credit10, creditNow].sort((a, b) => a - b), `${province} crédito`);
+        const html = fees.resultsHtml(list, 'debito', 10000, true);
+        const keep = fees.money(10000 - 10000 * (debit / 100) * 1.21);
+        assert.match(html, new RegExp(`data-entity="mercadopago"[\\s\\S]*?${keep.replace(/\$/g, '\\$').replace(/\./g, '\\.')}`), `${province} keeps ${keep}`);
+    }
+});
+
+test('the Mercado Pago row names its province; other rows do not (issue 92)', () => {
+    const santaFe = fees.resultsHtml(fees.withProvince(siteData, 'Santa Fe'), 'credito', 10000, true);
+    const row = (html, id) => html.split('<li ').find((li) => li.includes(`data-entity="${id}"`));
+    assert.match(row(santaFe, 'mercadopago'), /Tasas de\u00a0Santa Fe/);
+    assert.doesNotMatch(row(santaFe, 'uala'), /Tasas de/);
+    assert.match(row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago'), /Tasas de la provincia de\u00a0Buenos Aires/);
+    assert.match(
+        row(fees.resultsHtml(fees.withProvince(siteData, 'Ciudad de Buenos Aires'), 'debito', 10000, true), 'mercadopago'),
+        /Tasas de la Ciudad de Buenos Aires/
+    );
+});
+
+test('mercadoPagoProvinceAnnounce reads the Mercado Pago row (issue 92)', () => {
+    const list = fees.withProvince(siteData, 'Santa Fe');
+    const msg = fees.mercadoPagoProvinceAnnounce(list, 'debito', 10000, true, 'Santa Fe');
+    assert.match(msg, /Mercado Pago, tasas de Santa Fe: 3,05 %\s*\+\s*IVA, te quedan \$9\.631\./);
+});
+
+test('an unknown province falls back to the stored fees and keeps markStale flags (issue 92)', () => {
+    const flagged = siteData.map((e) => (e.id === 'mercadopago' ? { ...e, unverified: 'Sin verificar desde el 1 de enero de 2026' } : e));
+    const list = fees.withProvince(flagged, 'Atlántida');
+    const mp = list.find((e) => e.id === 'mercadopago');
+    assert.deepEqual(mp.fees, siteData.find((e) => e.id === 'mercadopago').fees);
+    assert.equal(mp.province, fees.DEFAULT_PROVINCE);
+    assert.ok(mp.unverified);
+});
+
+test('a province missing a row keeps the stored fees and says Buenos Aires (issue 92)', () => {
+    const partial = siteData.map((e) => {
+        if (e.id !== 'mercadopago') return e;
+        return { ...e, ratesByProvince: { ...e.ratesByProvince, 'Santa Fe': e.ratesByProvince['Santa Fe'].slice(1) } };
+    });
+    const mp = fees.withProvince(partial, 'Santa Fe').find((e) => e.id === 'mercadopago');
+    assert.equal(mp.province, fees.DEFAULT_PROVINCE);
+    assert.deepEqual(mp.fees, siteData.find((e) => e.id === 'mercadopago').fees);
+});

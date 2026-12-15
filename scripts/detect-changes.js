@@ -14,6 +14,7 @@ const path = require('path');
 
 const CHANGELOG_PATH = path.join(__dirname, '..', 'changelog.json');
 const DATA_PATH = path.join(__dirname, '..', 'data.json');
+const { DEFAULT_PROVINCE } = require('./fees/index.js');
 
 function getOldData() {
     try {
@@ -63,6 +64,8 @@ function detectChanges(oldEntities, newEntities) {
             }
         }
 
+        feeChanges.push(...provinceChanges(oldEntity.ratesByProvince, newEntity.ratesByProvince));
+
         if (feeChanges.length > 0) {
             changes.push({
                 date: now,
@@ -73,6 +76,55 @@ function detectChanges(oldEntities, newEntities) {
         }
     }
 
+    return changes;
+}
+
+// Changes in ratesByProvince (Mercado Pago, issue 92). Each entry has the
+// same fields as a top-level fee change plus `province`, so older readers
+// of changelog.json still read it. A rate change is field "rate"; a row
+// whose term changed shows as the old row removed and the new row added.
+function provinceChanges(oldRates, newRates) {
+    const changes = [];
+    if (!newRates && !oldRates) return changes;
+    if (!oldRates) {
+        changes.push({
+            concept: 'Tasas por provincia',
+            field: 'ratesByProvince',
+            from: null,
+            to: `${Object.keys(newRates).length} jurisdicciones`,
+        });
+        return changes;
+    }
+    if (!newRates) {
+        changes.push({ concept: 'Tasas por provincia', field: 'ratesByProvince', from: `${Object.keys(oldRates).length} jurisdicciones`, to: null });
+        return changes;
+    }
+    const names = [...new Set([...Object.keys(oldRates), ...Object.keys(newRates)])].sort((a, b) => a.localeCompare(b, 'es'));
+    for (const province of names) {
+        // The default province's rows are the top-level fees, already
+        // compared above. Recording them here would log each change twice.
+        if (province === DEFAULT_PROVINCE) continue;
+        const before = oldRates[province];
+        const after = newRates[province];
+        if (!before || !after) {
+            changes.push({ province, concept: 'Provincia', field: 'province', from: before ? province : null, to: after ? province : null });
+            continue;
+        }
+        const same = (a) => (b) => a.concept === b.concept && a.term === b.term;
+        for (const fee of after) {
+            const old = before.find(same(fee));
+            if (!old) {
+                changes.push({ province, concept: fee.concept, field: 'fee', from: null, to: `${fee.rate} (${fee.term})` });
+            } else if (old.rate !== fee.rate) {
+                changes.push({ province, concept: fee.concept, field: 'rate', from: old.rate, to: fee.rate });
+            }
+        }
+        for (const fee of before) {
+            if (!after.find(same(fee))) {
+                changes.push({ province, concept: fee.concept, field: 'fee', from: `${fee.rate} (${fee.term})`, to: null });
+            }
+        }
+    }
     return changes;
 }
 
@@ -104,7 +156,8 @@ function main() {
     console.log(`Detected ${changes.length} entity change(s):`);
     for (const change of changes) {
         for (const c of change.changes) {
-            console.log(`  ${change.entityName}: ${c.concept} ${c.field} ${c.from} → ${c.to}`);
+            const where = c.province ? ` (${c.province})` : '';
+            console.log(`  ${change.entityName}${where}: ${c.concept} ${c.field} ${c.from} → ${c.to}`);
         }
     }
 
