@@ -292,6 +292,13 @@ const IVA = 0.21;
         return String(text).replace(/ /g, '\u00a0');
     }
 
+    // A settlement term: "8 días hábiles" stays on one line, but a trailing
+    // "(persona física o pequeña empresa)" wraps, or it overflows a 320 px row.
+    function termHtml(text) {
+        const m = String(text).match(/^(.*?)(\s*\([^)]*\))?$/);
+        return nbsp(m[1]) + (m[2] ? ' ' + m[2].trim() : '');
+    }
+
     function pct(value) {
         return pctFmt.format(value) + ' %';
     }
@@ -529,7 +536,7 @@ const IVA = 0.21;
             const product = productText ? ` <span class="result-product">${productText}</span>` : '';
             const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
             const note = option.note ? ` (${nbsp(escapeHtml(option.note))})` : '';
-            const payout = `Acreditación ${nbsp(escapeHtml(termLabel(option.term))).replace(/\u00a0\(/, ' (')}`;
+            const payout = `Acreditación ${termHtml(escapeHtml(termLabel(option.term)))}`;
             // alt="" on purpose: the provider name is the next text in the row.
             const logo = option.logoUrl
                 ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="40" height="40" class="result-logo ${escapeHtml(option.color)}">`
@@ -665,7 +672,7 @@ const IVA = 0.21;
     }
 
     function answerPayoutHtml(term) {
-        return termLabel(term).replace(/ /g, '\u00a0').replace(/\u00a0\(/, ' (');
+        return termHtml(termLabel(term));
     }
 
     // Plain sentences for under the H1 (prerender only). meta.datetime is
