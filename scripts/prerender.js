@@ -102,14 +102,14 @@ function providerNotes(entity, entities) {
                 <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
 }
 
-// "Cuotas sin interés, comisión + costo financiero: 3 cuotas, 2,7 % + 6,1 %;
+// "Crédito en cuotas sin interés, comisión + costo financiero: 3 cuotas, 2,7 % + 6,1 %;
 // …": the two rates the calculator adds up, with the page they come from.
 function cuotasNote(entity) {
     const plans = fees.CUOTAS.map((count) => {
-        const row = fees.options([entity], `cuotas-${count}`)[0];
+        const row = fees.options([entity], `credito-${count}`)[0];
         return row && `${count} cuotas, ${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row.arancel)} + ${fees.pct(row.financing)}`.replace(/ (%|cuotas)/g, '\u00a0$1');
     }).filter(Boolean);
-    return `Cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
+    return `Crédito en cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
 }
 
 // MODO sets no fee of its own, so it has a FAQ entry and no data.json row (issue 93).
@@ -271,10 +271,10 @@ function build(entities, html) {
 
     // Cuotas sin interés: one row per provider that publishes the cost, in
     // the order of the 3-cuotas ranking.
-    const cuotasRank = fees.ranking(entities, 'cuotas-3');
+    const cuotasRank = fees.ranking(entities, 'credito-3');
     if (cuotasRank.length < 2) throw new Error('prerender: fewer than 2 providers with a 3-cuotas cost in data.json. Update the cuotas FAQ in scripts/prerender.js.');
     const cuotasCell = (entityId, count) => {
-        const row = fees.ranking([byId[entityId]], `cuotas-${count}`)[0];
+        const row = fees.ranking([byId[entityId]], `credito-${count}`)[0];
         return row ? esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`) : '—';
     };
     const cuotasSilent = entities.filter((e) => !e.cuotas).map((e) => esc(e.name));
@@ -332,8 +332,8 @@ function build(entities, html) {
         },
         {
             // Ranking
-            q: '¿Cuánto me cuesta ofrecer cuotas sin interés?',
-            lead: `Por una venta en 3 cuotas pagás <strong>entre ${esc(fees.rateText(cuotasRank[0]))} y ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA</strong>, según el proveedor.`,
+            q: '¿Cuánto me cuesta ofrecer crédito en cuotas sin interés?',
+            lead: `Por una venta con crédito en 3 cuotas pagás <strong>entre ${esc(fees.rateText(cuotasRank[0]))} y ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA</strong>, según el proveedor.`,
             table: {
                 head: ['Opción', ...fees.CUOTAS.map((n) => `${n} cuotas`)],
                 rows: cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))])

@@ -10,7 +10,6 @@ module.exports = (function () {
     const PAYMENT_TYPES = [
         { id: 'debito', label: 'Débito' },
         { id: 'credito', label: 'Crédito' },
-        { id: 'cuotas', label: 'Cuotas' },
         { id: 'qr', label: 'QR' }
     ];
 
@@ -18,10 +17,11 @@ module.exports = (function () {
     // and 9 where they are published.
     const CUOTAS = [3, 6, 12];
 
-    // "cuotas-6" -> 6; 0 for the other payment types. The count travels in
-    // the type, so every function that takes a type works for cuotas too.
+    // Cuotas are a way to pay with crédito, so the count follows that type:
+    // "credito-6" -> 6; 0 for a payment type alone ("credito" is 1 pago).
+    // Every function that takes a type takes these too.
     function cuotasCount(type) {
-        const m = String(type).match(/^cuotas-(\d+)$/);
+        const m = String(type).match(/^credito-(\d+)$/);
         return m ? Number(m[1]) : 0;
     }
 
@@ -539,7 +539,7 @@ module.exports = (function () {
     function resultsTitle(type, amount, includeIVA) {
         if (!amount) return 'Te quedan, de mayor a menor';
         const count = cuotasCount(type);
-        const how = count ? `en ${count} cuotas sin interés` : `con ${{ debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type}`;
+        const how = count ? `con crédito en ${count} cuotas sin interés` : `con ${{ debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type}`;
         const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} ${how}${includeIVA ? '' : ', sin sumar IVA'}`;
         return sortOrder() === 'rapido' ? `${base}, por cobro más rápido` : base;
     }
@@ -624,7 +624,14 @@ module.exports = (function () {
     // what the seller keeps. Ties share the rate, so they share the amount.
     // With only ceilings in a tab, it names the lowest one, "como mínimo".
     // With only unverified rows it says nothing.
+    // With cuotas the sentence names them: "Crédito en 3 cuotas, menor costo: …".
     function winnerText(entities, type, amount, includeIVA) {
+        const text = cheapestText(entities, type, amount, includeIVA);
+        const count = cuotasCount(type);
+        return count && text ? `Crédito en ${count} cuotas, ${text[0].toLowerCase()}${text.slice(1)}` : text;
+    }
+
+    function cheapestText(entities, type, amount, includeIVA) {
         const rows = ranking(entities, type);
         if (!amount || !rows.length) return '';
         const tied = [...taggedRows(rows)];

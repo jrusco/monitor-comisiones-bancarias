@@ -600,7 +600,7 @@ const cuotasRow = (html, id) => html.split('<li ').find((li) => li.includes(`dat
 const spaces = (s) => s.replace(/\u00a0/g, ' ');
 
 test('cuotas cost is the commission plus the financing, one row per provider (issue 91)', () => {
-    const rows = fees.ranking(cuotasEntities, 'cuotas-3');
+    const rows = fees.ranking(cuotasEntities, 'credito-3');
     assert.deepEqual(rows.map((o) => [o.entityId, o.min, o.term]), [
         ['tope', 7, '2 días hábiles'],
         ['exacto', 8.8, '1 día hábil'],
@@ -611,19 +611,19 @@ test('cuotas cost is the commission plus the financing, one row per provider (is
 });
 
 test('a provider without that number of cuotas is not ranked and is named under the list (issue 91)', () => {
-    assert.deepEqual(fees.ranking(cuotasEntities, 'cuotas-12').map((o) => o.entityId), ['exacto', 'mp']);
-    assert.match(spaces(fees.asideText(cuotasEntities, 'cuotas-3')), /No publican? el costo de cuotas: Callado\./);
-    assert.match(spaces(fees.asideText(cuotasEntities, 'cuotas-12')), /No publican? el costo de cuotas: Callado\. Sin costo publicado en 12 cuotas: Tope\./);
+    assert.deepEqual(fees.ranking(cuotasEntities, 'credito-12').map((o) => o.entityId), ['exacto', 'mp']);
+    assert.match(spaces(fees.asideText(cuotasEntities, 'credito-3')), /No publican? el costo de cuotas: Callado\./);
+    assert.match(spaces(fees.asideText(cuotasEntities, 'credito-12')), /No publican? el costo de cuotas: Callado\. Sin costo publicado en 12 cuotas: Tope\./);
 });
 
 test('the cuotas note says who pays the interest and what is left out (issue 91)', () => {
-    const text = fees.asideText(cuotasEntities, 'cuotas-3');
+    const text = fees.asideText(cuotasEntities, 'credito-3');
     assert.match(text, /Tu cliente no paga interés/);
     assert.match(text, /retenciones/);
 });
 
 test('a cuotas maximum ranks but never gets "Menor costo" (issue 91)', () => {
-    const html = fees.resultsHtml(cuotasEntities, 'cuotas-3', 10000, true, null);
+    const html = fees.resultsHtml(cuotasEntities, 'credito-3', 10000, true, null);
     assert.doesNotMatch(cuotasRow(html, 'tope'), /Menor costo/);
     assert.match(cuotasRow(html, 'exacto'), /Menor costo/);
     assert.match(spaces(cuotasRow(html, 'tope')), /Hasta 7 % \+ IVA/);
@@ -631,17 +631,17 @@ test('a cuotas maximum ranks but never gets "Menor costo" (issue 91)', () => {
 });
 
 test('a cuotas row shows the total and its two parts, with and without IVA (issue 91)', () => {
-    const on = spaces(cuotasRow(fees.resultsHtml(cuotasEntities, 'cuotas-3', 10000, true, null), 'exacto'));
+    const on = spaces(cuotasRow(fees.resultsHtml(cuotasEntities, 'credito-3', 10000, true, null), 'exacto'));
     assert.match(on, /8,8 % \+ IVA/);
     assert.match(on, /Comisión 2,7 % \+ costo financiero 6,1 %/);
     assert.match(on, /\$8\.935/);
-    const off = spaces(cuotasRow(fees.resultsHtml(cuotasEntities, 'cuotas-3', 10000, false, null), 'exacto'));
+    const off = spaces(cuotasRow(fees.resultsHtml(cuotasEntities, 'credito-3', 10000, false, null), 'exacto'));
     assert.match(off, /8,8 % sin IVA/);
     assert.match(off, /\$9\.120/);
 });
 
 test('the cuotas commission follows the province (issue 91)', () => {
-    const mp = fees.ranking(fees.withProvince(cuotasEntities, 'Santa Fe'), 'cuotas-3').find((o) => o.entityId === 'mp');
+    const mp = fees.ranking(fees.withProvince(cuotasEntities, 'Santa Fe'), 'credito-3').find((o) => o.entityId === 'mp');
     assert.equal(mp.min, 14.49);
     assert.equal(mp.province, 'Santa Fe');
 });
@@ -653,20 +653,27 @@ test('"Cobro más rápido" uses the cuotas payout term (issue 91)', (t) => {
         getElementById: () => null
     };
     t.after(() => { global.document = before; });
-    assert.deepEqual(fees.ranking(cuotasEntities, 'cuotas-3').map((o) => [o.entityId, o.days, o.min]), [
+    assert.deepEqual(fees.ranking(cuotasEntities, 'credito-3').map((o) => [o.entityId, o.days, o.min]), [
         ['mp', 0, 16.78], ['exacto', 1, 8.8], ['tope', 2, 7]
     ]);
 });
 
 test('the results title names the number of cuotas (issue 91)', () => {
-    assert.equal(fees.resultsTitle('cuotas-6', 10000, true), 'Te quedan de $10.000 en 6 cuotas sin interés');
+    assert.equal(fees.resultsTitle('credito-6', 10000, true), 'Te quedan de $10.000 con crédito en 6 cuotas sin interés');
 });
 
 test('every cuotas payout term in data.json parses, and each count ranks (issue 91)', () => {
     const data = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     for (const n of fees.CUOTAS) {
-        const rows = fees.options(data, `cuotas-${n}`);
+        const rows = fees.options(data, `credito-${n}`);
         assert.ok(rows.length >= 3, `${n} cuotas: ${rows.length} rows`);
         for (const row of rows) assert.doesNotThrow(() => fees.payoutDays(row.term));
     }
+});
+
+test('cuotas are a way to pay with crédito, not a payment type (issue 91)', () => {
+    assert.deepEqual(fees.PAYMENT_TYPES.map((t) => t.id), ['debito', 'credito', 'qr']);
+    const spoken = spaces(fees.winnerText(cuotasEntities, 'credito-3', 10000, true));
+    assert.match(spoken, /^Crédito en 3 cuotas, menor costo: Exacto, te quedan \$8\.935\.$/);
+    assert.match(fees.winnerText(cuotasEntities, 'credito', 10000, true), /^Menor costo: /);
 });

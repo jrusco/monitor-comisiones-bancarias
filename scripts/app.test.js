@@ -57,22 +57,21 @@ function createElement(tag, attrs = {}) {
     return el;
 }
 
-function bootApp({ amount = '10.000', medio = 'debito', cuotas = '3', datos, province = 'Buenos Aires' } = {}) {
+function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, province = 'Buenos Aires' } = {}) {
     const data = datos || JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const form = createElement('form', { id: 'calculadora' });
     const monto = createElement('input', { id: 'monto', value: amount });
     const iva = createElement('input', { id: 'iva', type: 'checkbox', checked: true });
     const medioDebito = createElement('input', { name: 'medio', value: 'debito', checked: medio === 'debito' });
     const medioCredito = createElement('input', { name: 'medio', value: 'credito', checked: medio === 'credito' });
-    const medioCuotas = createElement('input', { name: 'medio', value: 'cuotas', checked: medio === 'cuotas' });
-    const cuotasInputs = ['3', '6', '12'].map((n) => createElement('input', { name: 'cuotas', value: n, checked: n === cuotas }));
+    const cuotasInputs = ['1', '3', '6', '12'].map((n) => createElement('input', { name: 'cuotas', value: n, checked: n === cuotas }));
     const ordenCosto = createElement('input', { name: 'orden', value: 'costo', checked: true });
     const ordenRapido = createElement('input', { name: 'orden', value: 'rapido' });
     // Disabled in the HTML; app.js enables it once the data is read.
     const provincia = createElement('select', { id: 'tu-provincia', value: province });
     provincia.disabled = true;
     form.appendChild(provincia);
-    [monto, iva, medioDebito, medioCredito, medioCuotas, ...cuotasInputs, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
+    [monto, iva, medioDebito, medioCredito, ...cuotasInputs, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
 
     const list = createElement('ul', { id: 'resultados' });
     list.classList.add('results');
@@ -171,11 +170,25 @@ test('a restored province redraws the Mercado Pago row with its rates (issue 92)
     assert.match(row, /3,05\u00a0%/);
 });
 
-test('a restored Cuotas choice ranks that number of cuotas and shows the note (issue 91)', () => {
-    const { title, list, aside } = bootApp({ medio: 'cuotas', cuotas: '12' });
-    assert.match(title.textContent, /12 cuotas sin interés/);
+test('a restored crédito en cuotas choice ranks that number of cuotas and shows the note (issue 91)', () => {
+    const { title, list, aside } = bootApp({ medio: 'credito', cuotas: '12' });
+    assert.match(title.textContent, /con crédito en 12 cuotas sin interés/);
     assert.match(list.innerHTML, /costo financiero/);
     assert.doesNotMatch(list.innerHTML, /data-entity="galicia"/);
     assert.equal(aside.hidden, false);
     assert.match(aside.textContent, /No publican el costo de cuotas/);
+});
+
+test('crédito in 1 pago is the plain crédito ranking, and débito ignores the cuotas picker (issue 91)', () => {
+    const fees = require('./fees.js');
+    const data = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+    const { title, list } = bootApp({ medio: 'credito', cuotas: '1' });
+    assert.match(title.textContent, /^Te quedan de \$10\.000 con crédito$/);
+    assert.doesNotMatch(list.innerHTML, /costo financiero/);
+    for (const entity of new Set(fees.ranking(data, 'credito').map((o) => o.entityId))) {
+        assert.ok(list.innerHTML.includes(`data-entity="${entity}"`), entity);
+    }
+    const debito = bootApp({ amount: '20.000', medio: 'debito', cuotas: '12' });
+    assert.match(debito.title.textContent, /con débito$/);
+    assert.doesNotMatch(debito.list.innerHTML, /costo financiero/);
 });

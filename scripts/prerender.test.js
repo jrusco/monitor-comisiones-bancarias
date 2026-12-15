@@ -369,18 +369,18 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
 });
 
-test('the calculator offers Cuotas with 3, 6 and 12, after Crédito (issue 91)', () => {
+test('the calculator offers 1 pago, 3, 6 and 12 cuotas, with no Cuotas payment type (issue 91)', () => {
     const html = readHtml();
     const medios = [...html.matchAll(/name="medio" value="(\w+)"/g)].map((m) => m[1]);
-    assert.deepEqual(medios, ['debito', 'credito', 'cuotas', 'qr']);
+    assert.deepEqual(medios, ['debito', 'credito', 'qr']);
     const counts = [...html.matchAll(/name="cuotas" value="(\d+)"( checked)?/g)].map((m) => m[1] + (m[2] || ''));
-    assert.deepEqual(counts, ['3 checked', '6', '12']);
+    assert.deepEqual(counts, ['1 checked', '3', '6', '12']);
 });
 
 test('the cuotas FAQ answer is built from data.json (issue 91)', () => {
     const answer = (data) => JSON.parse(build(data, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
         .find((n) => n['@type'] === 'FAQPage').mainEntity
-        .find((q) => q.name === '¿Cuánto me cuesta ofrecer cuotas sin interés?').acceptedAnswer.text.replace(/\u00a0/g, ' ');
+        .find((q) => q.name === '¿Cuánto me cuesta ofrecer crédito en cuotas sin interés?').acceptedAnswer.text.replace(/\u00a0/g, ' ');
     const text = answer(readData());
     assert.match(text, /3 cuotas/);
     assert.match(text, /retenciones/);
@@ -397,5 +397,6 @@ test('each provider card shows its cuotas costs with their source (issue 91)', (
     assert.match(card('clover'), /3 cuotas, 2,7 % \+ 6,1 %; 6 cuotas, 2,8 % \+ 10,42 %; 12 cuotas, 3,2 % \+ 18,25 %/);
     assert.match(card('uala'), /href="https:\/\/www\.ualabis\.com\.ar\/cft"/);
     assert.match(card('bna'), /3 cuotas, hasta 2 % \+ 14,47 %/);
-    assert.doesNotMatch(card('bapro'), /Cuotas sin interés/);
+    assert.match(card('uala'), /Crédito en cuotas sin interés/);
+    assert.doesNotMatch(card('bapro'), /cuotas sin interés/i);
 });

@@ -42,10 +42,11 @@
     function state() {
         const { amount, error } = validateAmount(amountInput.value);
         const medio = form.querySelector('input[name="medio"]:checked').value;
+        const cuotas = form.querySelector('input[name="cuotas"]:checked').value;
         return {
             amount,
             error,
-            type: medio === 'cuotas' ? `cuotas-${form.querySelector('input[name="cuotas"]:checked').value}` : medio,
+            type: medio === 'credito' && cuotas !== '1' ? `credito-${cuotas}` : medio,
             iva: ivaInput.checked,
             province: provinceInput && !provinceInput.disabled ? provinceInput.value : DEFAULT_PROVINCE
         };

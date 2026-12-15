@@ -16,7 +16,7 @@ try {
 const root = path.join(__dirname, '..');
 const WIDTHS = [320, 360, 375];
 // A method with a number picks that many cuotas.
-const METHODS = ['debito', 'credito', 'qr', 'cuotas-3', 'cuotas-6', 'cuotas-12'];
+const METHODS = ['debito', 'credito', 'qr', 'credito-3', 'credito-6', 'credito-12'];
 const SORTS = ['costo', 'rapido'];
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 

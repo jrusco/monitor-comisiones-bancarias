@@ -136,7 +136,7 @@ function cuotasChanges(oldCuotas, newCuotas) {
     const counts = (c) => (c ? `${c.plans.map((p) => p.cuotas).join(', ')} cuotas` : null);
     const changes = [];
     if (counts(oldCuotas) !== counts(newCuotas)) {
-        changes.push({ concept: 'Cuotas sin interés', field: 'cuotas', from: counts(oldCuotas), to: counts(newCuotas) });
+        changes.push({ concept: 'Crédito en cuotas sin interés', field: 'cuotas', from: counts(oldCuotas), to: counts(newCuotas) });
     }
     if (!oldCuotas || !newCuotas) return changes;
     const label = (rate) => (rate ? `${rate}% + IVA` : null);
@@ -145,7 +145,7 @@ function cuotasChanges(oldCuotas, newCuotas) {
         if (!old) continue;
         for (const [field, name] of [['financing', 'costo financiero'], ['arancel', 'comisión']]) {
             if (old[field] === plan[field]) continue;
-            changes.push({ concept: `${plan.cuotas} cuotas sin interés, ${name}`, field, from: label(old[field]), to: label(plan[field]) });
+            changes.push({ concept: `Crédito en ${plan.cuotas} cuotas sin interés, ${name}`, field, from: label(old[field]), to: label(plan[field]) });
         }
     }
     return changes;
