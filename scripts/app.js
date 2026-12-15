@@ -41,10 +41,12 @@
 
     function state() {
         const { amount, error } = validateAmount(amountInput.value);
+        const medio = form.querySelector('input[name="medio"]:checked').value;
+        const cuotas = form.querySelector('input[name="cuotas"]:checked').value;
         return {
             amount,
             error,
-            type: form.querySelector('input[name="medio"]:checked').value,
+            type: medio === 'credito' && cuotas !== '1' ? `credito-${cuotas}` : medio,
             iva: ivaInput.checked,
             province: provinceInput && !provinceInput.disabled ? provinceInput.value : DEFAULT_PROVINCE
         };
@@ -55,7 +57,7 @@
         return withProvince(entities, s.province);
     }
 
-    // cue: true for a Débito/Crédito/QR or IVA change, which happens a few
+    // cue: true for a payment type, cuotas or IVA change, which happens a few
     // times per visit. Typing re-renders on every keystroke, so it never animates.
     function render(cue) {
         if (!entities) return;

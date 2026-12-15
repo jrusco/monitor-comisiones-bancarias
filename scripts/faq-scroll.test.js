@@ -125,9 +125,13 @@ function sweepFaqLayout() {
     return {
         scrollWidth: doc.scrollWidth,
         clientWidth: doc.clientWidth,
+        // A table wider than its wrapper scrolls sideways and clips its last column.
         overflowingTables: [...document.querySelectorAll('.faq-table-scroll')].filter(
-            (el) => el.scrollWidth > el.clientWidth + 1
+            (el) => el.scrollWidth > el.clientWidth
         ).length,
+        overflowingTableDetails: [...document.querySelectorAll('.faq-table-scroll')]
+            .filter((el) => el.scrollWidth > el.clientWidth)
+            .map((el) => ({ table: el.getAttribute('aria-label'), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth })),
         edgeViolations: edgeViolations.slice(0, 20),
         edgeViolationCount: edgeViolations.length,
         wordViolations: wordViolations.slice(0, 20),
@@ -136,11 +140,15 @@ function sweepFaqLayout() {
 }
 
 test('all FAQ open: viewport fit, cell edges, and no mid-word breaks in tables', async (t) => {
+    // CI sets REQUIRE_BROWSER_TESTS: a missing browser is a failure there, not a skip.
+    const required = process.env.REQUIRE_BROWSER_TESTS === '1';
     if (!puppeteer) {
+        assert.ok(!required, 'puppeteer-core is not installed; the CI step "Install puppeteer-core" must run first');
         t.skip('puppeteer-core not installed');
         return;
     }
     if (!fs.existsSync(CHROME)) {
+        assert.ok(!required, `Chrome not found at ${CHROME}; set CHROME`);
         t.skip(`Chrome not found at ${CHROME}; set CHROME to run the layout sweep`);
         return;
     }
@@ -187,6 +195,7 @@ test('all FAQ open: viewport fit, cell edges, and no mid-word breaks in tables',
             const metrics = await page.evaluate(sweepFaqLayout);
             results.push({ width: w, ...metrics });
             assert.equal(metrics.scrollWidth, metrics.clientWidth, `horizontal page scroll at ${w}px`);
+            assert.equal(metrics.overflowingTables, 0, `FAQ table wider than its wrapper at ${w}px: ${JSON.stringify(metrics.overflowingTableDetails)}`);
             assert.equal(metrics.edgeViolationCount, 0, `cell past viewport/wrapper at ${w}px: ${JSON.stringify(metrics.edgeViolations)}`);
             assert.equal(metrics.wordViolationCount, 0, `mid-word breaks at ${w}px: ${JSON.stringify(metrics.wordViolations)}`);
             await page.close();

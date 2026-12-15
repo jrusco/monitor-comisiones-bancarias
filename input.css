@@ -181,7 +181,7 @@ a:hover { color: var(--color-ink); }
 .segmented-options label { position: relative; }
 .segmented-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .segmented-options span {
-    display: inline-flex; align-items: center; min-height: var(--size-target); padding: 0 var(--space-4);
+    display: inline-flex; align-items: center; justify-content: center; min-height: var(--size-target); min-width: var(--size-target); padding: 0 var(--space-4);
     border-radius: var(--radius-pill); background: var(--color-sunken); font-weight: 600;
     font-size: var(--text-body); line-height: var(--text-body--line-height); cursor: pointer;
     transition: background-color var(--duration-state) var(--ease-out), color var(--duration-state) var(--ease-out);
@@ -193,6 +193,12 @@ a:hover { color: var(--color-ink); }
     .iva-toggle:hover { color: var(--color-ink); }
 }
 .segmented-options input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* Number of cuotas: only with Crédito selected. Only 8 px above (the other
+   control groups have 16), so it reads as part of Crédito. The selector beats
+   ".segmented + .segmented". */
+.cuotas-picker { display: none; }
+.calc-card .segmented.cuotas-picker { margin-top: var(--space-2); }
+.calc-card:has(input[name="medio"][value="credito"]:checked) .cuotas-picker { display: block; }
 /* Sort order: two equal halves on phones so the longer label never wraps alone. */
 .sort-options label { flex: 1 1 0; }
 .sort-options span { width: 100%; justify-content: center; padding: 0 var(--space-3); white-space: nowrap; }
@@ -227,6 +233,10 @@ a:hover { color: var(--color-ink); }
     font: inherit; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; color: var(--color-ink);
     appearance: none; -webkit-appearance: none; cursor: pointer;
 }
+/* The "elegí la tuya" link jumps to the select: leave room above it for the
+   label (line height + gap) so the whole label shows under the top edge.
+   html's scroll-padding-top adds to this. */
+.province-field select { scroll-margin-top: calc(var(--text-meta--line-height) + var(--space-2)); }
 .province-field select:disabled { cursor: default; opacity: 0.7; }
 .province-field select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .province-help { margin-top: var(--space-1); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
@@ -251,7 +261,7 @@ a:hover { color: var(--color-ink); }
 .result-tag { display: block; font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 700; color: var(--color-keep-deep); }
 .result-name { font-weight: 600; font-size: var(--text-body); line-height: var(--text-body--line-height); }
 .result-product { font-weight: 400; color: var(--color-ink-soft); white-space: nowrap; }
-.result-meta, .result-payout { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
+.result-meta, .result-parts, .result-payout { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
 .result-payout { color: var(--color-ink-soft); }
 .result-province { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
 /* The line the list is sorted by gets ink weight: rate in Menor costo, payout in Cobro más rápido. */
@@ -260,6 +270,8 @@ a:hover { color: var(--color-ink); }
 .result-money { text-align: right; flex: none; }
 .result-keep { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 700; color: var(--color-keep); white-space: nowrap; }
 .result-row.is-best .result-keep { font-size: var(--text-title); line-height: var(--text-title--line-height); color: var(--color-keep-deep); letter-spacing: -0.01em; }
+/* "como mínimo" over the amount of a cap ("hasta") row, 13px like the fee line. */
+.result-min { display: block; font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 400; letter-spacing: 0; color: var(--color-ink-soft); }
 .result-fee { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-fee); white-space: nowrap; }
 @media (max-width: 479px) {
     .range-part { display: block; }
@@ -377,6 +389,17 @@ a:hover { color: var(--color-ink); }
 @media (max-width: 359px) { .faq-table th, .faq-table td { padding-right: var(--space-1); } }
 .faq-table .term { overflow-wrap: break-word; word-break: normal; }
 .faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
+/* End date under a rate ("(vence el 31/12/2026)"). The date stays 13 px (.faq-sub sets
+   it on the span itself, so the table font size below never reaches it). Its longest
+   unbreakable piece, "el 31/12/2026)", sits in two columns of the cuotas table.
+   At every width: 2 px instead of 4 px of cell padding in the table that has one.
+   Below 360 px only: proportional digits and a 14 px table font (measured: 288 of 288
+   px at 320 px, 328 at 360 px). Words never break. .faq-until is the hook for :has(). */
+.faq-table:has(.faq-until) th, .faq-table:has(.faq-until) td { padding-right: 2px; }
+@media (max-width: 359px) {
+    .faq-until { font-variant-numeric: proportional-nums; }
+    .faq-table:has(.faq-until) { font-size: 0.875rem; }
+}
 .faq-points { list-style: disc; padding-left: var(--space-6); }
 .faq-points li + li { margin-top: var(--space-1); }
 .faq-note { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }

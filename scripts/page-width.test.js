@@ -1,6 +1,7 @@
 'use strict';
 // The page must never scroll sideways on a phone, whatever the calculator shows.
-// Runs only where puppeteer-core and Chrome exist (set CHROME), like faq-scroll.test.js.
+// Runs where puppeteer-core and Chrome exist (set CHROME), like faq-scroll.test.js.
+// With REQUIRE_BROWSER_TESTS=1 (CI) it fails instead of skipping when they are missing.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -15,7 +16,8 @@ try {
 
 const root = path.join(__dirname, '..');
 const WIDTHS = [320, 360, 375];
-const METHODS = ['debito', 'credito', 'qr'];
+// A method with a number picks that many cuotas.
+const METHODS = ['debito', 'credito', 'qr', 'credito-3', 'credito-6', 'credito-12'];
 const SORTS = ['costo', 'rapido'];
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 
@@ -36,11 +38,15 @@ function staticServer() {
 }
 
 test('no sideways scroll at 320, 360 and 375 px on any tab and sort order', async (t) => {
+    // CI sets REQUIRE_BROWSER_TESTS: a missing browser is a failure there, not a skip.
+    const required = process.env.REQUIRE_BROWSER_TESTS === '1';
     if (!puppeteer) {
+        assert.ok(!required, 'puppeteer-core is not installed; the CI step "Install puppeteer-core" must run first');
         t.skip('puppeteer-core not installed');
         return;
     }
     if (!fs.existsSync(CHROME)) {
+        assert.ok(!required, `Chrome not found at ${CHROME}; set CHROME`);
         t.skip(`Chrome not found at ${CHROME}; set CHROME to run the width sweep`);
         return;
     }
@@ -63,7 +69,9 @@ test('no sideways scroll at 320, 360 and 375 px on any tab and sort order', asyn
             await page.evaluate(() => document.fonts.ready);
             for (const method of METHODS) {
                 for (const sort of SORTS) {
-                    await page.click(`input[name="medio"][value="${method}"]`);
+                    const [medio, cuotas] = method.split('-');
+                    await page.click(`input[name="medio"][value="${medio}"]`);
+                    if (cuotas) await page.click(`input[name="cuotas"][value="${cuotas}"]`);
                     await page.click(`input[name="orden"][value="${sort}"]`);
                     await new Promise((r) => setTimeout(r, 150));
                     const m = await page.evaluate(() => ({

@@ -80,7 +80,25 @@ const fixtureJSON = `[
                 "term": "1 día hábil",
                 "rate": "1.4% + IVA"
             }
-        ]
+        ],
+        "cuotas": {
+            "url": "https://ayuda.payway.com.ar/cobros/cuotas/cuotas-payway",
+            "term": "1 día hábil",
+            "notes": [
+                "Costos de cuotas vigentes desde el 30/3/26."
+            ],
+            "plans": [
+                {
+                    "cuotas": 3,
+                    "financing": 14.47,
+                    "arancel": 2
+                },
+                {
+                    "cuotas": 6,
+                    "financing": 23.61
+                }
+            ]
+        }
     }
 ]
 `

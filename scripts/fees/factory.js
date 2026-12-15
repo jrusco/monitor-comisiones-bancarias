@@ -13,6 +13,18 @@ module.exports = (function () {
         { id: 'qr', label: 'QR' }
     ];
 
+    // The numbers of cuotas the calculator offers. data.json also stores 2
+    // and 9 where they are published.
+    const CUOTAS = [3, 6, 12];
+
+    // Cuotas are a way to pay with crédito, so the count follows that type:
+    // "credito-6" -> 6; 0 for a payment type alone ("credito" is 1 pago).
+    // Every function that takes a type takes these too.
+    function cuotasCount(type) {
+        const m = String(type).match(/^credito-(\d+)$/);
+        return m ? Number(m[1]) : 0;
+    }
+
     // "1.4% - 1.6% + IVA (según marca)" -> [1.4, 1.6]
     function parseRates(rate) {
         return [...String(rate).matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)]
@@ -68,28 +80,28 @@ module.exports = (function () {
     const CABA = 'Ciudad de Buenos Aires';
 
     // Option text for a jurisdiction key. The key stays as Mercado Pago
-    // spells it; only the visible label changes. The city reads
-    // "CABA", distinct from "Buenos Aires (provincia)".
-    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)', [CABA]: 'CABA' };
+    // spells it; only the visible label changes. The province reads
+    // "Buenos Aires (provincia)", distinct from "Ciudad de Buenos Aires".
+    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)' };
     function provinceLabel(name) {
         return PROVINCE_LABEL[name] ?? name;
     }
 
-    // Result-row line under Mercado Pago: "Tasas de la provincia de …" or
-    // "Tasas de CABA".
+    // Result-row line under Mercado Pago: "Comisiones de la provincia de …",
+    // "Comisiones de la Ciudad de Buenos Aires" or "Comisiones de Santa Fe".
     function resultProvinceLine(province) {
         if (province === DEFAULT_PROVINCE) {
-            return `Tasas de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
+            return `Comisiones de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
         }
         if (province === CABA) {
-            return 'Tasas de\u00a0CABA';
+            return 'Comisiones de la Ciudad de\u00a0Buenos Aires';
         }
-        return `Tasas de\u00a0${nbsp(province)}`;
+        return `Comisiones de\u00a0${nbsp(province)}`;
     }
 
     function provinceAnnounceWhere(province) {
         if (province === DEFAULT_PROVINCE) return 'la provincia de Buenos Aires';
-        if (province === CABA) return 'CABA';
+        if (province === CABA) return 'la Ciudad de Buenos Aires';
         return province;
     }
 
@@ -99,7 +111,7 @@ module.exports = (function () {
         for (const entity of entities) {
             for (const name of Object.keys(entity.ratesByProvince || {})) names.add(name);
         }
-        // Ordered by the visible label, so "CABA" follows "Buenos Aires (provincia)".
+        // Ordered by the visible label.
         return [...names].sort((a, b) => provinceLabel(a).localeCompare(provinceLabel(b), 'es'));
     }
 
@@ -107,7 +119,7 @@ module.exports = (function () {
     // is replaced by the province's row with the same concept and term.
     // When the province is unknown, or lacks a row for any fee, the entity
     // keeps its stored fees and says they are the default province's, so a
-    // row labelled "Tasas de Santa Fe" never shows a Buenos Aires rate.
+    // row labelled "Comisiones de Santa Fe" never shows a Buenos Aires rate.
     // Other fields, such as unverified from markStale, are kept.
     function withProvince(entities, province) {
         return entities.map((entity) => {
@@ -120,7 +132,69 @@ module.exports = (function () {
         });
     }
 
+    // The clock the cuotas end dates are read against. Tests set it with
+    // setNow(() => new Date(...)); setNow() puts the real clock back. It
+    // returns the clock it replaces, so a caller can restore it.
+    const realClock = () => new Date();
+    let clock = realClock;
+    function setNow(fn) {
+        const previous = clock;
+        clock = fn || realClock;
+        return previous;
+    }
+
+    // True while a provider's cuotas offer runs. cuotas.validUntil
+    // ("2026-12-31") is the last day, counted in Argentina (UTC-3, no
+    // daylight saving): the offer ends at 23:59:59 ART that day and is gone
+    // from 00:00 ART the next.
+    function cuotasOpen(cuotas, now = clock()) {
+        if (!cuotas.validUntil) return true;
+        const m = String(cuotas.validUntil).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) throw new Error(`cuotas.validUntil debe ser AAAA-MM-DD: ${cuotas.validUntil}`);
+        const lastDay = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        // Midnight ART opening the day after: 03:00 UTC.
+        const end = lastDay + 24 * 3600 * 1000 + 3 * 3600 * 1000;
+        return now.getTime() < end;
+    }
+
+    // What the seller pays to offer count cuotas sin interés: the commission
+    // plus the financing cost. A plan without its own arancel is charged the
+    // provider's credit rate. With a payout term for cuotas that is the
+    // cheapest credit row; without one (Mercado Pago) each credit row is an
+    // option, with its own rate and term.
+    function cuotasOptions(entities, count) {
+        const sum = (a, b) => Math.round((a + b) * 100) / 100;
+        const rows = [];
+        for (const entity of entities) {
+            const plan = entity.cuotas && cuotasOpen(entity.cuotas) && entity.cuotas.plans.find((p) => p.cuotas === count);
+            if (!plan) continue;
+            const credit = options([entity], 'credito');
+            for (const row of entity.cuotas.term ? credit.slice(0, 1) : credit) {
+                const arancel = plan.arancel ? { min: plan.arancel, max: plan.arancel } : { min: row.min, max: row.max };
+                rows.push({
+                    ...row,
+                    product: '',
+                    note: '',
+                    isMaximum: plan.arancel ? Boolean(entity.ratesAreMaximum) : row.isMaximum,
+                    term: entity.cuotas.term || row.term,
+                    arancel,
+                    financing: plan.financing,
+                    min: sum(arancel.min, plan.financing),
+                    max: sum(arancel.max, plan.financing)
+                });
+            }
+        }
+        return rows.sort(byCost);
+    }
+
+    // On a tie, an exact rate ranks above a published ceiling.
+    function byCost(a, b) {
+        return a.min - b.min || a.max - b.max || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es');
+    }
+
     function options(entities, type) {
+        const count = cuotasCount(type);
+        if (count) return cuotasOptions(entities, count);
         const rows = [];
         for (const entity of entities) {
             for (const fee of entity.fees) {
@@ -143,6 +217,7 @@ module.exports = (function () {
                     isMaximum: Boolean(entity.ratesAreMaximum) || rowIsMaximum,
                     product: productLabel(fee.concept),
                     term: fee.term,
+                    type,
                     // The province these rates are for, on providers that
                     // charge by province (Mercado Pago); '' elsewhere.
                     province: entity.ratesByProvince ? (entity.province || DEFAULT_PROVINCE) : '',
@@ -152,9 +227,7 @@ module.exports = (function () {
                 });
             }
         }
-        // On a tie, an exact rate ranks above a published ceiling.
-        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es'));
-        return rows;
+        return rows.sort(byCost);
     }
 
     function payoutDays(term) {
@@ -301,7 +374,16 @@ module.exports = (function () {
     // includeIVA false (the visitor turned IVA off) says "sin IVA", so a row
     // never claims IVA the amounts beside it leave out.
     function optionRateText(option, includeIVA = true) {
-        return `${option.isMaximum ? 'arancel máximo ' : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
+        // A cuotas total or a crédito rate reads "hasta"; débito and QR keep "arancel máximo".
+        const ceiling = option.financing || option.type === 'credito' ? 'hasta ' : 'arancel máximo ';
+        return `${option.isMaximum ? ceiling : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
+    }
+
+    // "Comisión 2,7 % + costo financiero 6,1 %": the two parts of a cuotas total.
+    // "costo financiero" is bound with a no-break space, so a 320 px row never
+    // splits it; the rest of the line may still wrap.
+    function cuotasParts(option) {
+        return `Comisión ${option.isMaximum ? 'hasta ' : ''}${rateText(option.arancel)} + costo\u00a0financiero ${pct(option.financing)}`;
     }
 
     function capitalize(text) {
@@ -456,7 +538,8 @@ module.exports = (function () {
     }
 
     // "Menor costo" goes to the cheapest exact rate, never to a published
-    // ceiling (it only says the fee is at most that much) and never to a
+    // ceiling (it only says the fee is at most that much; the one exception,
+    // a cuotas "hasta" row below every exact rate, is in taggedRows) and never to a
     // provider whose rates are past the verification check: the next fresh
     // row gets it, and with every row unverified nothing does. Ties share
     // the tag: two providers at exactly 0,8 % are both the cheapest.
@@ -484,8 +567,9 @@ module.exports = (function () {
     // so it still makes sense once the inputs are scrolled away.
     function resultsTitle(type, amount, includeIVA) {
         if (!amount) return 'Te quedan, de mayor a menor';
-        const label = { debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type;
-        const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
+        const count = cuotasCount(type);
+        const how = count ? `con crédito en ${count} cuotas sin interés` : `con ${{ debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type}`;
+        const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} ${how}${includeIVA ? '' : ', sin sumar IVA'}`;
         return sortOrder() === 'rapido' ? `${base}, por cobro más rápido` : base;
     }
 
@@ -495,8 +579,11 @@ module.exports = (function () {
     }
 
     const eligible = (o) => !o.isMaximum && !o.unverified;
-    function tagLabel() {
-        return sortOrder() === 'rapido' ? 'Cobro más rápido' : 'Menor costo';
+    // "Tope más bajo" when the tagged rows are published maximums ("hasta"):
+    // they are the lowest ceiling, not an exact price.
+    function tagLabel(tagged = []) {
+        if (sortOrder() === 'rapido') return 'Cobro más rápido';
+        return [...tagged].some((o) => o.isMaximum) ? 'Tope más bajo' : 'Menor costo';
     }
 
     function taggedRows(rows) {
@@ -505,6 +592,13 @@ module.exports = (function () {
         if (sortOrder() === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
         const top = pool.find(eligible);
         if (!top) return new Set();
+        // In a cuotas tab, with "Menor costo": a "hasta" row (its total reads
+        // "hasta 7,56 %") whose ceiling is below every exact rate costs less
+        // than any of them, so it takes the tag. Plain tabs keep the tag on
+        // exact rates, and so does "Cobro más rápido", which is about the term.
+        const ceiling = sortOrder() === 'rapido' ? null
+            : pool.find((o) => o.financing && o.isMaximum && !o.unverified && o.max < top.min);
+        if (ceiling) return new Set(pool.filter((o) => o.isMaximum && !o.unverified && o.min === ceiling.min && o.max === ceiling.max));
         return new Set(pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max));
     }
 
@@ -529,6 +623,8 @@ module.exports = (function () {
             const product = productText ? ` <span class="result-product">${productText}</span>` : '';
             const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
             const note = option.note ? ` (${nbsp(escapeHtml(option.note))})` : '';
+            const parts = option.financing ? `
+                    <p class="result-parts">${cuotasParts(option).replace(/ %/g, '\u00a0%')}</p>` : '';
             const payout = `Acreditación ${termHtml(escapeHtml(termLabel(option.term)))}`;
             // alt="" on purpose: the provider name is the next text in the row.
             const logo = option.logoUrl
@@ -540,18 +636,21 @@ module.exports = (function () {
             const province = option.province
                 ? `<p class="result-province">${escapeHtml(resultProvinceLine(option.province))}</p>`
                 : '';
-            const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
+            // A cap row reads "Te quedan" (sr-only) + "como mínimo" (visible, 13px block
+            // above the amount) + the amount, once each. The space after the block span
+            // collapses in layout and keeps the words apart in textContent.
+            const keepMin = option.isMaximum ? '<span class="result-min">como mínimo</span> ' : '';
             return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
                 ${logo}
                 <div class="result-who">
-                    ${isBestRow ? `<span class="result-tag">${tagLabel()}</span>` : ''}
+                    ${isBestRow ? `<span class="result-tag">${tagLabel(best)}</span>` : ''}
                     <p class="result-name">${nameHtml(option.name)}${product}</p>
-                    <p class="result-meta">${rateNbsp}${note}</p>
+                    <p class="result-meta">${rateNbsp}${note}</p>${parts}
                     <p class="result-payout">${payout}</p>${province}${unverified}
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">${keepSr} </span>${keep}</p>
-                    <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
+                    <p class="result-keep"><span class="sr-only">Te quedan </span>${keepMin}${keep}</p>
+                    <p class="result-fee"><span class="sr-only">${option.financing ? 'Costo' : 'Comisión'}: </span>${fee}</p>
                 </div>
             </li>`;
         }).join('');
@@ -567,7 +666,14 @@ module.exports = (function () {
     // what the seller keeps. Ties share the rate, so they share the amount.
     // With only ceilings in a tab, it names the lowest one, "como mínimo".
     // With only unverified rows it says nothing.
+    // With cuotas the sentence names them: "Crédito en 3 cuotas, menor costo: …".
     function winnerText(entities, type, amount, includeIVA) {
+        const text = cheapestText(entities, type, amount, includeIVA);
+        const count = cuotasCount(type);
+        return count && text ? `Crédito en ${count} cuotas, ${text[0].toLowerCase()}${text.slice(1)}` : text;
+    }
+
+    function cheapestText(entities, type, amount, includeIVA) {
         const rows = ranking(entities, type);
         if (!amount || !rows.length) return '';
         const tied = [...taggedRows(rows)];
@@ -579,12 +685,13 @@ module.exports = (function () {
             const names = fallback.map((o) => o.name).filter((name, i, all) => all.indexOf(name) === i);
             const keep = keepText(calculate(top, amount, includeIVA), usesCents(amount));
             const label = keepLabel(fallback.some((o) => o.isMaximum));
-            return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
+            // A cap on top is named like the tag on a cap: "Tope más bajo".
+            return `${top.isMaximum ? 'Tope más bajo' : 'Menor costo'}: ${joinNames(names)}, ${label} ${keep}.`;
         }
         const names = [...new Set(tied.map((o) => o.name))];
         const keep = keepText(calculate(tied[0], amount, includeIVA), usesCents(amount));
         const label = keepLabel(tied.some((o) => o.isMaximum));
-        return `${tagLabel()}: ${joinNames(names)}, ${label} ${keep}.`;
+        return `${tagLabel(tied)}: ${joinNames(names)}, ${label} ${keep}.`;
     }
 
     function formatAnnounceRate(option, includeIVA) {
@@ -599,7 +706,7 @@ module.exports = (function () {
         if (!mp || !amount) return '';
         const rate = formatAnnounceRate(mp, includeIVA);
         const keep = money(calculate(mp, amount, includeIVA).keepMax, usesCents(amount));
-        return `Mercado Pago, tasas de ${provinceAnnounceWhere(province)}: ${rate}, te quedan ${keep}.`;
+        return `Mercado Pago, comisiones de ${provinceAnnounceWhere(province)}: ${rate}, te quedan ${keep}.`;
     }
 
     // Banco Provincia publishes Clave DNI next to its QR, but it is a
@@ -702,8 +809,20 @@ module.exports = (function () {
         return text;
     }
 
+    // Who pays the interest, and which providers the cuotas list leaves out.
+    function cuotasAside(entities, count) {
+        const parts = ['Tu cliente no paga interés: el costo financiero lo pagás vos. No incluye retenciones impositivas.'];
+        const silent = entities.filter((e) => !e.cuotas);
+        const without = entities.filter((e) => e.cuotas && !(cuotasOpen(e.cuotas) && e.cuotas.plans.some((p) => p.cuotas === count)));
+        if (silent.length) parts.push(`${silent.length > 1 ? 'No publican' : 'No publica'} el costo de cuotas: ${joinNames(silent.map((e) => e.name))}.`);
+        if (without.length) parts.push(`Sin costo publicado en ${count} cuotas: ${joinNames(without.map((e) => e.name))}.`);
+        return parts.join(' ');
+    }
+
     // Plain text for the note under one tab's results, or ''.
     function asideText(entities, type) {
+        const count = cuotasCount(type);
+        if (count) return cuotasAside(entities, count);
         if (type !== 'qr') return '';
         const parts = [];
         for (const entity of entities) {
@@ -721,6 +840,8 @@ module.exports = (function () {
         IVA,
         DEFAULT_AMOUNT,
         PAYMENT_TYPES,
+        CUOTAS,
+        setNow,
         DEFAULT_PROVINCE,
         provinces,
         provinceLabel,

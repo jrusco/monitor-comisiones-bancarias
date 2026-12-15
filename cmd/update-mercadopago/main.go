@@ -19,6 +19,7 @@ const mpID = "mercadopago"
 const (
 	pointFeeURL = "https://www.mercadopago.com.ar/ayuda/2779"
 	qrFeeURL    = "https://www.mercadopago.com.ar/ayuda/3605"
+	cuotasURL   = "https://www.mercadopago.com.ar/ayuda/3299"
 )
 
 // defaultProvince is the jurisdiction whose rates stay in the top-level
@@ -126,9 +127,13 @@ var feeHeader = regexp.MustCompile(`<th(?:\s[^>\\]*)?>\s*Si te pagan con\s*</th>
 // so a later pass cannot rewrite the table text. Another real <table> on
 // the page does not stop it.
 func decodeFeeHTML(pageHTML string) string {
+	return decodeUntil(pageHTML, feeHeader)
+}
+
+func decodeUntil(pageHTML string, header *regexp.Regexp) string {
 	decoded := pageHTML
 	for pass := 0; pass < 4; pass++ {
-		if feeHeader.MatchString(decoded) {
+		if header.MatchString(decoded) {
 			break
 		}
 		if !strings.Contains(decoded, `\u003`) && !strings.Contains(decoded, `\"`) {
@@ -141,6 +146,46 @@ func decodeFeeHTML(pageHTML string) string {
 		decoded = next
 	}
 	return decoded
+}
+
+var (
+	// The cuotas table has no <th>: its header row is bold <td> cells.
+	cuotasHeader  = regexp.MustCompile(`<td(?:\s[^>\\]*)?>\s*<strong>\s*Cuotas(?:\s|&nbsp;)*</strong>`)
+	cuotasNoIVARE = regexp.MustCompile(`(?i)Estos costos no incluyen IVA`)
+	cuotasSinceRE = regexp.MustCompile(`(?i)Costos vigentes a partir del (\d{1,2} de \p{L}+ de \d{4})`)
+	planZRE       = regexp.MustCompile(`(?i)Al activar las 3 cuotas sin inter[ée]s ofrec[ée]s Plan Z de Naranja X`)
+)
+
+// scrapeCuotas reads the cost of offering cuotas sin interés. It is one
+// table for the whole country, charged on top of the "costo por cobro": the
+// credit rate of the seller's province.
+func scrapeCuotas(pageHTML string) (*common.Cuotas, error) {
+	decoded := decodeUntil(feeRegion(pageHTML), cuotasHeader)
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(decoded))
+	if err != nil {
+		return nil, fmt.Errorf("parsing HTML: %w", err)
+	}
+	financing, err := common.CuotasTable(doc, "cuotas", "costo")
+	if err != nil {
+		return nil, err
+	}
+	plans, err := common.CuotasPlans(financing, []int{2, 3, 6, 9, 12}, 0)
+	if err != nil {
+		return nil, err
+	}
+	text := common.CleanText(doc.Text())
+	if !cuotasNoIVARE.MatchString(text) {
+		return nil, fmt.Errorf("note \"Estos costos no incluyen IVA\" not found")
+	}
+	since := cuotasSinceRE.FindStringSubmatch(text)
+	if since == nil {
+		return nil, fmt.Errorf("start date of the cuotas costs not found")
+	}
+	notes := []string{"Costos de cuotas vigentes desde el " + since[1] + "."}
+	if planZRE.MatchString(text) {
+		notes = append(notes, "Al activar 3 cuotas sin interés también ofrecés Plan Z de Naranja X.")
+	}
+	return &common.Cuotas{URL: cuotasURL, Notes: notes, Plans: plans}, nil
 }
 
 // feeRegion returns the body of the inline script that carries the fee
@@ -516,6 +561,18 @@ func main() {
 		os.Exit(1)
 	}
 
+	fmt.Printf("\n   Fetching cuotas from: %s\n", cuotasURL)
+	cuotasHTML, err := common.FetchPage(cuotasURL)
+	if err != nil {
+		fmt.Printf("\nERROR: cuotas: %v\n", err)
+		os.Exit(1)
+	}
+	cuotas, err := scrapeCuotas(cuotasHTML)
+	if err != nil {
+		fmt.Printf("\nERROR: cuotas: %v. Mercado Pago was not marked verified\n", err)
+		os.Exit(1)
+	}
+
 	fmt.Println("\n3. Reading every province group")
 	rates, err := scrapePages(pointHTML, qrHTML)
 	if err != nil {
@@ -542,6 +599,10 @@ func main() {
 	if err != nil {
 		fmt.Printf("\nERROR: %v\n", err)
 		os.Exit(1)
+	}
+
+	if common.SetCuotas(mp, cuotas) {
+		updated = true
 	}
 
 	mp.LastUpdated = time.Now().UTC().Format(time.RFC3339)

@@ -20,6 +20,7 @@ const (
 	instant   = "Inmediata (cuenta Santander)"
 	debitStd  = "1 día hábil"
 	creditStd = "8 días hábiles"
+	cuotasStd = "2 días hábiles"
 )
 
 // Column order in the table header.
@@ -179,6 +180,63 @@ func scrape(html string) (rates, error) {
 	return r, nil
 }
 
+var cuotasExtraRE = regexp.MustCompile(`(?i)en cuotas no contemplan el Costo Financiero`)
+
+// scrapeCuotas reads the financing table and the arancel of the "Tarjetas de
+// crédito en cuotas" row, which the page says does not include that cost.
+func scrapeCuotas(html string) (*common.Cuotas, error) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return nil, fmt.Errorf("parsing HTML: %w", err)
+	}
+	rows, err := parseTable(doc)
+	if err != nil {
+		return nil, err
+	}
+	creditRow, err := findRow(rows, func(l string) bool { return strings.Contains(l, "crédito") && strings.Contains(l, "en cuotas") }, "tarjetas de crédito en cuotas")
+	if err != nil {
+		return nil, err
+	}
+	for _, cell := range creditRow.cells {
+		if !hastaRE.MatchString(cell) {
+			return nil, fmt.Errorf("crédito en cuotas cell %q no longer starts with \"Hasta\"; data.json labels Getnet's rates as maximums", cell)
+		}
+	}
+	arancel, err := standardRate(creditRow, cuotasStd, "crédito en cuotas")
+	if err != nil {
+		return nil, err
+	}
+	now, err := rate(creditRow, colInstant, "crédito en cuotas inmediata")
+	if err != nil {
+		return nil, err
+	}
+	for _, err := range []error{
+		common.CheckRange("crédito en cuotas", arancel, 1, 5),
+		common.CheckRange("crédito en cuotas inmediata", now, 1, 12),
+	} {
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !cuotasExtraRE.MatchString(common.CleanText(doc.Text())) {
+		return nil, fmt.Errorf("footnote that the cuotas arancel excludes the financing cost not found")
+	}
+	financing, err := common.CuotasTable(doc, "cuotas", "tasa directa")
+	if err != nil {
+		return nil, err
+	}
+	plans, err := common.CuotasPlans(financing, []int{2, 3, 6, 9, 12}, arancel)
+	if err != nil {
+		return nil, err
+	}
+	return &common.Cuotas{
+		URL:   feeURL,
+		Term:  cuotasStd,
+		Notes: []string{"Cuotas con acreditación inmediata en cuenta Santander: la comisión es de hasta " + common.PctES(now) + " + IVA."},
+		Plans: plans,
+	}, nil
+}
+
 func (r rates) validate() error {
 	for _, err := range []error{
 		common.CheckRange("QR dinero en cuenta", r.qr, 0.3, 1.5),
@@ -243,6 +301,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	cuotas, err := scrapeCuotas(html)
+	if err != nil {
+		return fmt.Errorf("cuotas: %w", err)
+	}
 	fmt.Printf("  Débito %.2f%% (estándar) / %.2f%% (inmediata); crédito %.2f%% / %.2f%%; QR %.2f%%\n",
 		scraped.debit, scraped.debitInstant, scraped.cred, scraped.creditInstant, scraped.qr)
 
@@ -257,6 +319,9 @@ func run() error {
 	updated, err := apply(entity, scraped)
 	if err != nil {
 		return err
+	}
+	if common.SetCuotas(entity, cuotas) {
+		updated = true
 	}
 	entity.LastUpdated = time.Now().UTC().Format(time.RFC3339)
 	if err := common.SaveData(data); err != nil {

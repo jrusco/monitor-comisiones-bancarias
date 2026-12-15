@@ -38,6 +38,9 @@ const (
 	colTerm  = "plazo"
 	colFee   = "arancel"
 	colFinal = "precio final"
+	// Financing cost. The "precio final" column is not used for cuotas: its
+	// 9-cuota cell does not add up (19,24 instead of 3,2 + 14,46).
+	colFinancing = "tasa directa"
 )
 
 var (
@@ -60,7 +63,7 @@ func parseTable(t *goquery.Selection) (table, error) {
 	trs.First().Find("th").Each(func(_ int, th *goquery.Selection) {
 		cols = append(cols, strings.ToLower(strings.TrimRight(common.CleanText(th.Text()), "*")))
 	})
-	for _, want := range []string{colLabel, colTerm, colFee, colFinal} {
+	for _, want := range []string{colLabel, colTerm, colFee, colFinancing, colFinal} {
 		found := false
 		for _, c := range cols {
 			if c == want {
@@ -134,6 +137,48 @@ type rates struct {
 	monoFreeDays          int
 	// Free terminal months: Posnet (monotributo tab), Clover Flex (general).
 	posnetMonths, flexMonths int
+	cuotas                   *common.Cuotas
+}
+
+var monoCuotasRE = regexp.MustCompile(`(?i)2 y 3 cuotas: acreditaci[óo]n en 1 d[íi]a h[áa]bil sin costo financiero por (\d+) d[íi]as corridos desde el alta`)
+
+// scrapeCuotas reads the general table. Each count has its own arancel, and
+// the monotributo promotion goes into a note.
+func scrapeCuotas(general table, monoText string) (*common.Cuotas, error) {
+	counts := []int{3, 6, 9, 12}
+	financing := map[int]float64{}
+	aranceles := map[int]float64{}
+	for _, n := range counts {
+		label := fmt.Sprintf("crédito %d cuotas", n)
+		arancel, err := general.fee("general", label, nextDay)
+		if err != nil {
+			return nil, err
+		}
+		if err := common.CheckRange("arancel en "+label, arancel, 1, 6); err != nil {
+			return nil, err
+		}
+		aranceles[n] = arancel
+		if financing[n], err = common.ParseRate(general[label][colFinancing]); err != nil {
+			return nil, fmt.Errorf("general %s: %w", label, err)
+		}
+	}
+	plans, err := common.CuotasPlans(financing, counts, 0)
+	if err != nil {
+		return nil, err
+	}
+	for i := range plans {
+		plans[i].Arancel = aranceles[plans[i].Cuotas]
+	}
+	m := monoCuotasRE.FindStringSubmatch(monoText)
+	if m == nil {
+		return nil, fmt.Errorf("footnote on monotributo 2 and 3 cuotas without financing cost not found")
+	}
+	return &common.Cuotas{
+		URL:   feeURL,
+		Term:  nextDay,
+		Notes: []string{"Monotributistas: 2 y 3 cuotas sin costo financiero los primeros " + m[1] + " días corridos desde el alta."},
+		Plans: plans,
+	}, nil
 }
 
 func atoi(s string) int {
@@ -255,6 +300,9 @@ func scrape(html string) (rates, error) {
 		return rates{}, fmt.Errorf("footnote on the free Clover Flex not found")
 	}
 	r.flexMonths = atoi(m[1])
+	if r.cuotas, err = scrapeCuotas(general, monoText); err != nil {
+		return rates{}, fmt.Errorf("cuotas: %w", err)
+	}
 	return r, nil
 }
 
@@ -324,6 +372,9 @@ func apply(entity *common.Entity, r rates) (bool, error) {
 	updated, err := common.ApplyFees(entity, r.values(), r.notes())
 	if err != nil {
 		return false, err
+	}
+	if common.SetCuotas(entity, r.cuotas) {
+		updated = true
 	}
 	// Exact published rates: "Menor costo" can apply.
 	if entity.RatesAreMaximum {

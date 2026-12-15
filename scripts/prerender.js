@@ -95,10 +95,23 @@ function providerNotes(entity, entities) {
     // Rates by province (Mercado Pago): the card shows the default province
     // and links to the calculator's select. Already HTML.
     if (entity.ratesByProvince) {
-        notes.unshift(`Tasas de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
+        notes.unshift(`Comisiones de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
     }
+    if (entity.cuotas) notes.push(...[cuotasNote(entity)].filter(Boolean), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
     return notes.length ? `
                 <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
+}
+
+// "Crédito en cuotas sin interés, comisión + costo financiero: 3 cuotas, 2,7 % + 6,1 %;
+// …": the two rates the calculator adds up, with the page they come from.
+function cuotasNote(entity) {
+    const plans = fees.CUOTAS.map((count) => {
+        const row = fees.options([entity], `credito-${count}`)[0];
+        return row && `${count} cuotas, ${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row.arancel)} + ${fees.pct(row.financing)}`.replace(/ (%|cuotas)/g, '\u00a0$1');
+    }).filter(Boolean);
+    // An offer past its validUntil has no plans left to list.
+    if (!plans.length) return '';
+    return `Crédito en cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
 }
 
 // MODO sets no fee of its own, so it has a FAQ entry and no data.json row (issue 93).
@@ -107,9 +120,24 @@ const MODO_FEES_URL = 'https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%
 // Mercado Pago charges by province. Everything prerendered uses the default
 // province. The FAQ notes say so and point to the calculator's select.
 const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya</a>';
-const MP_PROVINCE_NOTE = `Las tasas de Mercado Pago son las de la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK} en la calculadora`;
+const MP_PROVINCE_NOTE = `Las comisiones de Mercado Pago son las de la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK} en la calculadora`;
 
+// index.html is a function of data.json alone, never of the day it is built.
+// The cuotas end dates (validUntil) are read against the newest lastUpdated
+// in the data, the same clock markStale uses (buildTime). So the static page
+// keeps listing an offer that ends after that date until the weekly job
+// regenerates data.json; the live calculator reads the real clock and drops
+// the offer at 00:00 ART on the day after its last day.
 function build(entities, html) {
+    const previous = fees.setNow(() => new Date(buildTime(entities)));
+    try {
+        return buildPage(entities, html);
+    } finally {
+        fees.setNow(previous);
+    }
+}
+
+function buildPage(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
 
     function displayConcept(concept) {
@@ -258,6 +286,28 @@ function build(entities, html) {
         fee: esc(fees.money(fees.calculate(o, fees.DEFAULT_AMOUNT, true).feeMax))
     }));
 
+    // Cuotas sin interés: one row per provider that publishes the cost, in
+    // the order of the 3-cuotas ranking.
+    const cuotasRank = fees.ranking(entities, 'credito-3');
+    if (cuotasRank.length < 2) throw new Error('prerender: fewer than 2 providers with a 3-cuotas cost in data.json. Update the cuotas FAQ in scripts/prerender.js.');
+    // "2026-12-31" -> "31/12/2026".
+    const dmy = (iso) => iso.split('-').reverse().join('/');
+    // A rate with an end date (Nave) says so right after the number, in a block
+    // span of its own: it wraps inside the cell, so the column is only as wide
+    // as the short rate and the longest word, and the table fits at 320 px. The
+    // space before the span keeps the JSON-LD text "7,56 % (oferta ...)".
+    // An offer already ended at the data date is not ranked, so it never gets here.
+    const cuotasCell = (entityId, count) => {
+        const row = fees.ranking([byId[entityId]], `credito-${count}`)[0];
+        if (!row) return '—';
+        const until = byId[entityId].cuotas.validUntil;
+        const rate = esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`);
+        return until ? `${rate} <span class="faq-sub faq-until">(vence el\u00a0${esc(dmy(until))})</span>` : rate;
+    };
+    const cuotasTable = cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))]);
+    const cuotasHasDash = cuotasTable.some((row) => row.includes('—'));
+    const cuotasSilent = entities.filter((e) => !e.cuotas).map((e) => esc(e.name));
+
     // Each answer follows a template (see docs/faq-estilo.md):
     //   lead   one sentence that answers the question, key figure in <strong>
     //   table  optional { head: [...], rows: [[rowHeader, ...cells]] } for numbers to compare
@@ -307,7 +357,21 @@ function build(entities, html) {
                 head: ['Opción', 'Comisión', 'Te descuentan'],
                 rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
             },
-            note: 'No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.'
+            note: `${creditRank.some((r) => /^hasta /i.test(r.rate)) ? '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor. ' : ''}No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.`
+        },
+        {
+            // Ranking
+            q: '¿Cuánto cobran de comisión por ofrecer cuotas sin interés?',
+            lead: `Por una venta con crédito en 3 cuotas, el costo publicado va de <strong>${esc(fees.rateText(cuotasRank[0]))} a ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA</strong>, según el proveedor.`,
+            table: {
+                head: ['Opción', ...fees.CUOTAS.map((n) => `${n} cuotas`)],
+                rows: cuotasTable
+            },
+            points: [
+                'Cada número suma la comisión por la venta y el costo financiero. Tu cliente no paga interés.',
+                '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.'
+            ],
+            note: `${cuotasHasDash ? '«—» significa que ese proveedor no ofrece ese plan. ' : ''}A todos los números se les suma 21 % de IVA. No incluyen retenciones impositivas.${cuotasSilent.length ? ` No publican este costo: ${cuotasSilent.join(' y ')}.` : ''} ${MP_PROVINCE_NOTE}.`
         },
         {
             // Tasa (procesador)
@@ -478,7 +542,7 @@ function build(entities, html) {
                 'Por eso MODO no está en el ranking: buscá la comisión de tu procesadora.',
                 'Si cobrás con otra procesadora, pagás la comisión de esa procesadora.'
             ],
-            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor.',
+            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor. Las comisiones de Clover son las de su página oficial; si cobrás con MODO por el QR de Fiserv, tu comisión puede ser distinta.',
             source: `<a href="${MODO_FEES_URL}" rel="noopener" target="_blank">Comisiones para aceptar MODO</a>`
         },
         {
@@ -544,7 +608,9 @@ function build(entities, html) {
 
     // Plain-text answer for JSON-LD: same words as the visible FAQ body.
     function answerText(item) {
-        return stripTags(answerHtml(item)).replace(/\s+/g, ' ').trim();
+        // \s also matches U+00A0, so the one nbsp kept on purpose ("vence el 31/12/2026",
+        // which keeps "el" off its own line) is set aside while the rest collapses.
+        return stripTags(answerHtml(item)).replace(/(vence el)\u00a0/g, '$1\u0001').replace(/\s+/g, ' ').trim().replace(/\u0001/g, '\u00a0');
     }
 
     const faqHtml = faq.map((item, i) => `
