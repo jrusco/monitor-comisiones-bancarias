@@ -389,6 +389,16 @@ a:hover { color: var(--color-ink); }
 @media (max-width: 359px) { .faq-table th, .faq-table td { padding-right: var(--space-1); } }
 .faq-table .term { overflow-wrap: break-word; word-break: normal; }
 .faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
+/* Offer end date under a rate ("(oferta hasta el 31/12/2026)"). Its longest word,
+   "31/12/2026)", is about 76 px and sits in two columns, which pushed the cuotas
+   table 11 px past its wrapper at 320 px. Below 360 px only: a 12 px line with
+   proportional digits (about 6 + 3 px narrower per column, 18 px in all), and 2 px
+   instead of 4 px of cell padding in the table that has one (4 px in all).
+   Words are never broken. */
+@media (max-width: 359px) {
+    .faq-until { font-size: 0.75rem; line-height: 1rem; font-variant-numeric: proportional-nums; }
+    .faq-table:has(.faq-until) th, .faq-table:has(.faq-until) td { padding-right: 2px; }
+}
 .faq-points { list-style: disc; padding-left: var(--space-6); }
 .faq-points li + li { margin-top: var(--space-1); }
 .faq-note { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }

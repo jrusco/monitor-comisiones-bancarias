@@ -43,3 +43,16 @@ test('the cuotas picker sits 8 px (--space-2) under the Crédito chips, and wins
     assert.match(min, /\.calc-card \.segmented\.cuotas-picker\{margin-top:var\(--space-2\)\}/);
     assert.doesNotMatch(min, /cuotas-picker\{margin-top:var\(--space-4\)/);
 });
+
+test('the cuotas FAQ table gets tighter cells below 360 px only, in input.css and tailwind.min.css (PR #117)', () => {
+    const css = read('input.css');
+    const block = css.match(/@media \(max-width: 359px\) \{\s*\.faq-until \{([^}]*)\}\s*\.faq-table:has\(\.faq-until\) th, \.faq-table:has\(\.faq-until\) td \{ padding-right: 2px; \}\s*\}/);
+    assert.ok(block, 'the 320 px rules for the end date are missing');
+    assert.match(block[1], /font-size:\s*0\.75rem/);
+    assert.match(block[1], /proportional-nums/);
+    assert.doesNotMatch(block[1], /word-break|overflow-wrap/, 'words are never broken');
+    assert.match(css, /\.faq-sub \{ display: block; font-weight: 400; font-size: var\(--text-meta\)/, 'the 13 px sub-line stays elsewhere');
+    const min = read('tailwind.min.css');
+    assert.match(min, /@media \(max-width:359px\)\{\.faq-until\{font-size:\.75rem;line-height:1rem;font-variant-numeric:proportional-nums\}\.faq-table:has\(\.faq-until\) th,\.faq-table:has\(\.faq-until\) td\{padding-right:2px\}\}/);
+    assert.match(read('index.html'), /<span class="faq-sub faq-until">\(oferta hasta el 31\/12\/2026\)<\/span>/);
+});

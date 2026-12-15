@@ -302,7 +302,7 @@ function buildPage(entities, html) {
         if (!row) return '—';
         const until = byId[entityId].cuotas.validUntil;
         const rate = esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`);
-        return until ? `${rate} <span class="faq-sub">(oferta hasta el ${esc(dmy(until))})</span>` : rate;
+        return until ? `${rate} <span class="faq-sub faq-until">(oferta hasta el ${esc(dmy(until))})</span>` : rate;
     };
     const cuotasTable = cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))]);
     const cuotasHasDash = cuotasTable.some((row) => row.includes('—'));
