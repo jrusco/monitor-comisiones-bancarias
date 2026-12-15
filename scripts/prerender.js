@@ -120,7 +120,7 @@ const MODO_FEES_URL = 'https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%
 // Mercado Pago charges by province. Everything prerendered uses the default
 // province. The FAQ notes say so and point to the calculator's select.
 const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya</a>';
-const MP_PROVINCE_NOTE = `Las tasas de Mercado Pago son las de la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK} en la calculadora`;
+const MP_PROVINCE_NOTE = `Las comisiones de Mercado Pago son las de la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK} en la calculadora`;
 
 function build(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
@@ -515,7 +515,7 @@ function build(entities, html) {
                 'Por eso MODO no está en el ranking: buscá la comisión de tu procesadora.',
                 'Si cobrás con otra procesadora, pagás la comisión de esa procesadora.'
             ],
-            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor.',
+            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor. La tabla muestra las comisiones publicadas por Clover; cobrando con MODO por el QR de Fiserv, las comisiones pueden ser distintas.',
             source: `<a href="${MODO_FEES_URL}" rel="noopener" target="_blank">Comisiones para aceptar MODO</a>`
         },
         {

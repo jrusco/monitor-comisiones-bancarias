@@ -89,28 +89,28 @@ const IVA = 0.21;
     const CABA = 'Ciudad de Buenos Aires';
 
     // Option text for a jurisdiction key. The key stays as Mercado Pago
-    // spells it; only the visible label changes. The city reads
-    // "CABA", distinct from "Buenos Aires (provincia)".
-    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)', [CABA]: 'CABA' };
+    // spells it; only the visible label changes. The province reads
+    // "Buenos Aires (provincia)", distinct from "Ciudad de Buenos Aires".
+    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)' };
     function provinceLabel(name) {
         return PROVINCE_LABEL[name] ?? name;
     }
 
     // Result-row line under Mercado Pago: "Tasas de la provincia de …" or
-    // "Tasas de CABA".
+    // "Tasas de la Ciudad de Buenos Aires".
     function resultProvinceLine(province) {
         if (province === DEFAULT_PROVINCE) {
             return `Tasas de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
         }
         if (province === CABA) {
-            return 'Tasas de\u00a0CABA';
+            return 'Tasas de la Ciudad de\u00a0Buenos Aires';
         }
         return `Tasas de\u00a0${nbsp(province)}`;
     }
 
     function provinceAnnounceWhere(province) {
         if (province === DEFAULT_PROVINCE) return 'la provincia de Buenos Aires';
-        if (province === CABA) return 'CABA';
+        if (province === CABA) return 'la Ciudad de Buenos Aires';
         return province;
     }
 
@@ -120,7 +120,7 @@ const IVA = 0.21;
         for (const entity of entities) {
             for (const name of Object.keys(entity.ratesByProvince || {})) names.add(name);
         }
-        // Ordered by the visible label, so "CABA" follows "Buenos Aires (provincia)".
+        // Ordered by the visible label.
         return [...names].sort((a, b) => provinceLabel(a).localeCompare(provinceLabel(b), 'es'));
     }
 

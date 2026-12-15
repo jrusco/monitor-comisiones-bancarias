@@ -295,6 +295,8 @@ test('MODO has a FAQ entry built from the Payway and Clover rows, and no row (is
         .find((n) => n['@type'] === 'FAQPage').mainEntity
         .find((q) => q.name === '¿Cuánto cobra MODO de comisión a los comercios?').acceptedAnswer.text;
     assert.match(modoAnswer(readHtml()), /^MODO no cobra comisión propia: pagás la que cobra tu procesadora/);
+    // Clover's column is Clover's own published rates; Fiserv's QR page can differ (issue 117).
+    assert.ok(modoAnswer(readHtml()).includes('La tabla muestra las comisiones publicadas por Clover; cobrando con MODO por el QR de Fiserv, las comisiones pueden ser distintas.'));
     assert.ok(readHtml().includes('href="https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO"'));
     data.find((e) => e.id === 'bna').fees.find((f) => /Transferencias/.test(f.concept)).rate = '0.71% + IVA';
     data.find((e) => e.id === 'clover').fees.find((f) => /^QR/.test(f.concept)).rate = '0.72% + IVA';
@@ -352,19 +354,25 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.match(card, /<li>Tasas de la provincia de Buenos Aires\. Cobra distinto según la provincia de tu domicilio: <a href="#tu-provincia">elegí la tuya<\/a>\.<\/li>/);
     assert.doesNotMatch(html, /son de la provincia de Buenos Aires/, 'old FAQ notes must be gone');
     const faq = html.match(/<!-- build:faq -->([\s\S]*?)<!-- \/build:faq -->/)[1];
-    const mpNote = /Las tasas de Mercado(?:\u00a0| )Pago son las de la provincia de Buenos Aires; <a href="#tu-provincia">elegí la tuya<\/a> en la calculadora/g;
+    const mpNote = /Las comisiones de Mercado(?:\u00a0| )Pago son las de la provincia de Buenos Aires; <a href="#tu-provincia">elegí la tuya<\/a> en la calculadora\./g;
     assert.equal((faq.match(mpNote) || []).length, 4);
+    assert.doesNotMatch(faq, /Las tasas de Mercado/, 'the old wording must be gone');
+    // The structured data says the same, word for word.
+    const ldFaq = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const ldNotes = ldFaq.filter((q) => q.acceptedAnswer.text.includes('Las comisiones de Mercado Pago son las de la provincia de Buenos Aires; elegí la tuya en la calculadora.'));
+    assert.equal(ldNotes.length, 4);
+    assert.doesNotMatch(JSON.stringify(ldFaq), /Las tasas de Mercado/);
     assert.match(html, /id="provincia-ayuda"[^>]*>Mercado Pago cobra según tu provincia\.</);
     const select = html.match(/<select id="tu-provincia"[^>]*>([\s\S]*?)<\/select>/);
     assert.ok(select && /disabled/.test(select[0]), 'the select is disabled until app.js runs');
     assert.equal((select[1].match(/<option /g) || []).length, 24);
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
-    // The city shows as "CABA" (key unchanged), distinct from the province.
-    assert.match(select[1], /<option value="Ciudad de Buenos Aires">CABA<\/option>/);
+    // The city reads "Ciudad de Buenos Aires" (key unchanged), distinct from the province.
+    assert.match(select[1], /<option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option>/);
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
-    assert.doesNotMatch(select[1], />Ciudad de Buenos Aires</);
-    // CABA comes right after the province in the list.
-    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option><option value="Ciudad de Buenos Aires">CABA<\/option><option value="Catamarca">/);
+    assert.doesNotMatch(select[1], /CABA/);
+    // The list is alphabetical by visible label.
+    assert.match(select[1], /<option value="Chubut">Chubut<\/option><option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option><option value="Córdoba">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
 });
