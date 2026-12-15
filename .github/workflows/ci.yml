@@ -20,7 +20,17 @@ jobs:
         with:
           node-version: '20'
 
+      # The browser tests (scripts/page-width.test.js, scripts/faq-scroll.test.js)
+      # drive the runner's Google Chrome. puppeteer-core is a dev-only install:
+      # it is not saved to a manifest and never ships with the site.
+      - name: Install puppeteer-core
+        run: npm install --no-save --no-package-lock puppeteer-core@24.10.0
+
       - name: Test fee guards
+        env:
+          CHROME: /usr/bin/google-chrome
+          # A missing browser fails these tests here instead of skipping them.
+          REQUIRE_BROWSER_TESTS: '1'
         run: |
           go test ./...
           node --test

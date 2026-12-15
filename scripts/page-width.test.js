@@ -1,6 +1,7 @@
 'use strict';
 // The page must never scroll sideways on a phone, whatever the calculator shows.
-// Runs only where puppeteer-core and Chrome exist (set CHROME), like faq-scroll.test.js.
+// Runs where puppeteer-core and Chrome exist (set CHROME), like faq-scroll.test.js.
+// With REQUIRE_BROWSER_TESTS=1 (CI) it fails instead of skipping when they are missing.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -37,11 +38,15 @@ function staticServer() {
 }
 
 test('no sideways scroll at 320, 360 and 375 px on any tab and sort order', async (t) => {
+    // CI sets REQUIRE_BROWSER_TESTS: a missing browser is a failure there, not a skip.
+    const required = process.env.REQUIRE_BROWSER_TESTS === '1';
     if (!puppeteer) {
+        assert.ok(!required, 'puppeteer-core is not installed; the CI step "Install puppeteer-core" must run first');
         t.skip('puppeteer-core not installed');
         return;
     }
     if (!fs.existsSync(CHROME)) {
+        assert.ok(!required, `Chrome not found at ${CHROME}; set CHROME`);
         t.skip(`Chrome not found at ${CHROME}; set CHROME to run the width sweep`);
         return;
     }
