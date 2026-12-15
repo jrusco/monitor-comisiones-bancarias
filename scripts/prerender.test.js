@@ -330,7 +330,7 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.doesNotMatch(html, /son de la provincia de Buenos Aires/, 'old FAQ notes must be gone');
     const faq = html.match(/<!-- build:faq -->([\s\S]*?)<!-- \/build:faq -->/)[1];
     const mpNote = /Las tasas de Mercado(?:\u00a0| )Pago son las de la provincia de Buenos Aires; <a href="#tu-provincia">elegí la tuya<\/a> en la calculadora/g;
-    assert.equal((faq.match(mpNote) || []).length, 3);
+    assert.equal((faq.match(mpNote) || []).length, 4);
     assert.match(html, /id="provincia-ayuda"[^>]*>Mercado Pago cobra según tu provincia\.</);
     const select = html.match(/<select id="tu-provincia"[^>]*>([\s\S]*?)<\/select>/);
     assert.ok(select && /disabled/.test(select[0]), 'the select is disabled until app.js runs');
@@ -344,4 +344,35 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option><option value="Ciudad de Buenos Aires">CABA<\/option><option value="Catamarca">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
+});
+
+test('the calculator offers Cuotas with 3, 6 and 12, after Crédito (issue 91)', () => {
+    const html = readHtml();
+    const medios = [...html.matchAll(/name="medio" value="(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(medios, ['debito', 'credito', 'cuotas', 'qr']);
+    const counts = [...html.matchAll(/name="cuotas" value="(\d+)"( checked)?/g)].map((m) => m[1] + (m[2] || ''));
+    assert.deepEqual(counts, ['3 checked', '6', '12']);
+});
+
+test('the cuotas FAQ answer is built from data.json (issue 91)', () => {
+    const answer = (data) => JSON.parse(build(data, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity
+        .find((q) => q.name === '¿Cuánto me cuesta ofrecer cuotas sin interés?').acceptedAnswer.text.replace(/\u00a0/g, ' ');
+    const text = answer(readData());
+    assert.match(text, /3 cuotas/);
+    assert.match(text, /retenciones/);
+    const data = readData();
+    const clover = data.find((e) => e.id === 'clover').cuotas.plans.find((p) => p.cuotas === 3);
+    clover.financing = 7.77;
+    clover.arancel = 2;
+    assert.match(answer(data), /Clover 9,77 %/);
+});
+
+test('each provider card shows its cuotas costs with their source (issue 91)', () => {
+    const { html } = build(readData(), readHtml());
+    const card = (id) => html.split('<article ').find((a) => a.includes(`id="entidad-${id}"`)).split('</article>')[0].replace(/\u00a0/g, ' ');
+    assert.match(card('clover'), /3 cuotas, 2,7 % \+ 6,1 %; 6 cuotas, 2,8 % \+ 10,42 %; 12 cuotas, 3,2 % \+ 18,25 %/);
+    assert.match(card('uala'), /href="https:\/\/www\.ualabis\.com\.ar\/cft"/);
+    assert.match(card('bna'), /3 cuotas, hasta 2 % \+ 14,47 %/);
+    assert.doesNotMatch(card('bapro'), /Cuotas sin interés/);
 });

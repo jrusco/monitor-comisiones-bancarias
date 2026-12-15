@@ -1,0 +1,65 @@
+{
+  ":path": "/home/ofrece-cuotas",
+  ":items": {
+    "root": {
+      ":items": {
+        "flexcontainer": {
+          ":items": {
+            "comparativetable_cop_639971247": {
+              ":type": "galicia/components/comparativetable",
+              "comparativeTable": {
+                "description": "<h5>Cuotas</h5>\r\n",
+                "features": {
+                  "itemFeature": [
+                    {
+                      "feature": "<p>3 cuotas</p>\r\n<p><b>TNA 39%</b></p>\r\n"
+                    },
+                    {
+                      "feature": "<p>6 cuotas</p>\r\n<p><b>TNA 39%</b></p>\r\n"
+                    }
+                  ]
+                }
+              }
+            },
+            "comparativetable_cop": {
+              ":type": "galicia/components/comparativetable",
+              "comparativeTable": {
+                "description": "<h5>Costo en cuotas fijas (si lo asume tu cliente)</h5>\r\n",
+                "features": {
+                  "itemFeature": [
+                    {
+                      "feature": "<p>3 cuotas</p>\r\n<p><b>7.64% + IVA</b></p>\r\n"
+                    },
+                    {
+                      "feature": "<p>6 cuotas</p>\r\n<p><b>13.89% + IVA</b></p>\r\n"
+                    }
+                  ]
+                }
+              }
+            },
+            "comparativetable_cop_986503434": {
+              ":type": "galicia/components/comparativetable",
+              "comparativeTable": {
+                "description": "<h5>Costo en cuotas sin interés (si lo asumís vos)</h5>\r\n",
+                "features": {
+                  "itemFeature": [
+                    {
+                      "feature": "<p>3 cuotas</p>\r\n<p><b>5.76% + IVA</b></p>\r\n"
+                    },
+                    {
+                      "feature": "<p>6 cuotas</p>\r\n<p><b>9.90% + IVA</b></p>\r\n"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "text": {
+          ":type": "galicia/components/text",
+          "text": "<h3 style=\"text-align: center;\">LEGALES</h3>\r\n<p>Información de condiciones financieras aplicables:</p>\r\n<p>Las condiciones financieras detalladas en la presente comunicación incluyen las siguientes tasas vigentes aplicables a ventas en 3 y 6 cuotas. El Negocio es responsable de informar a sus clientes sobre los términos y condiciones de financiación.</p>\r\n<p>Tasa Nominal Anual (TNA): 39%. Tasa Efectiva Anual (TEA): 46,78%. Costo Financiero Total Efectivo Anual sin IVA (CFTEA S/IVA): 46,78%. Costo Financiero Total Efectivo Anual con IVA (CFTEA C/IVA): 56,61%.&nbsp;CFTEA S/IVA: 46,78%.&nbsp;CFTEA C/IVA: 56,61%.</p>\r\n<p>COMPRAS EN 3 CUOTAS: Tasa directa: 5,86%. Costo Financiero Total, en adelante CFT: 7,64%</p>\r\n<p>COMPRAS EN 6 CUOTAS: Tasa directa: 10,08%. Costo Financiero Total, en adelante CFT:13,89%</p>\r\n<p>La TNA y las restantes tasas informadas podrán estar sujeta a modificaciones, a exclusivo criterio de Banco Galicia. Toda modificación será debidamente comunicada con anticipación a través de los canales oficiales del Banco, y se aplicará únicamente a las operaciones realizadas con posterioridad a dicha comunicación. Podes consultar las tasas vigentes en: navenegocios.com</p>\r\n<p>Beneficio cuotas sin interés. Cartera comercial. Beneficio exclusivo para el destinatario de la presente comunicación. Sujeto a previo cumplimiento de requisitos comerciales y legales de Banco de Galicia y Buenos Aires S.A. (En adelante, Banco Galicia y/o Nave Negocios).&nbsp;Beneficio válido en todo el territorio de la República Argentina, exclusivamente para los&nbsp;días estipulados en la presente y/o en las condiciones acordadas al momento de contratar&nbsp;el beneficio con Nave Negocios, desde el 16/6/2026 al 31/12/2026 inclusive. El beneficio&nbsp;consiste en ofrecer 3 y 6 cuotas sin interés (*) para las compras realizadas exclusivamente&nbsp;con tarjetas de crédito Visa o Mastercard, mediante los medios de cobro Nave (QR, Link de&nbsp;pago, Tienda online, Nave Point).&nbsp;El beneficio de financiación en cuotas sin interés puede implicar un costo&nbsp;financiero, conforme lo estipulado en la presente y/o en las condiciones acordadas al&nbsp;momento de contratar el beneficio con Nave Negocios.</p>\r\n<p>La promoción aplicará exclusivamente a los comercios que contraten la promoción a&nbsp;través de Nave Negocios.&nbsp;El comercio es responsable por los bienes y/o servicios que ofrezca en el marco de la&nbsp;promoción.</p>\r\n<p>Las condiciones financieras del presente beneficio incluyen las siguientes tasas&nbsp;vigentes. El Negocio es responsable de informar a sus clientes sobre los términos y&nbsp;condiciones de financiación.</p>\r\n<p>Tasa Nominal Anual (TNA): 39%. Tasa Efectiva Anual (TEA): 46,78%. Costo Financiero Total Efectivo Anual sin IVA (CFTEA S/IVA): 46,78%. Costo Financiero Total Efectivo Anual con IVA (CFTEA C/IVA): 56,61%. CFTEA S/IVA: 46,78%. CFTEA C/IVA: 56,61%. COMPRAS EN 3 CUOTAS: Tasa directa: 5,86%. Costo Financiero Total, en adelante CFT: 7,64% COMPRAS EN 6 CUOTAS: Tasa directa: 10,08%. Costo Financiero Total, en adelante CFT:13,89%</p>\r\n<p>Respecto a las tasas informadas, el costo del servicio para el comercio (TCC) aplicable&nbsp;será de 5,76% para las operaciones en 3 cuotas y de 9,90% para las operaciones en 6&nbsp;cuotas, de acuerdo con las tasas informadas precedentemente.</p>\r\n<p>La TNA y las restantes tasas informadas podrán estar sujeta a modificaciones, a exclusivo criterio de Banco Galicia. Toda modificación será debidamente comunicada con anticipación a través de los canales oficiales del Banco, y se aplicará únicamente a las operaciones realizadas con posterioridad a dicha comunicación. Para más información, consulte en: navenegocios.com</p>\r\n<p>Ofrecido por Banco de Galicia y Buenos Aires S.A. CUIT: 30-50000173-5, Tte. J.D. Perón 430 (C1038AAI), CABA, Argentina.</p>\r\n"
+        }
+      }
+    }
+  }
+}

@@ -15,7 +15,8 @@ try {
 
 const root = path.join(__dirname, '..');
 const WIDTHS = [320, 360, 375];
-const METHODS = ['debito', 'credito', 'qr'];
+// A method with a number picks that many cuotas.
+const METHODS = ['debito', 'credito', 'qr', 'cuotas-3', 'cuotas-6', 'cuotas-12'];
 const SORTS = ['costo', 'rapido'];
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 
@@ -63,7 +64,9 @@ test('no sideways scroll at 320, 360 and 375 px on any tab and sort order', asyn
             await page.evaluate(() => document.fonts.ready);
             for (const method of METHODS) {
                 for (const sort of SORTS) {
-                    await page.click(`input[name="medio"][value="${method}"]`);
+                    const [medio, cuotas] = method.split('-');
+                    await page.click(`input[name="medio"][value="${medio}"]`);
+                    if (cuotas) await page.click(`input[name="cuotas"][value="${cuotas}"]`);
                     await page.click(`input[name="orden"][value="${sort}"]`);
                     await new Promise((r) => setTimeout(r, 150));
                     const m = await page.evaluate(() => ({

@@ -67,3 +67,20 @@ test('a Buenos Aires change is recorded once, from the top-level fees (issue 92)
     const [entry] = detectChanges(before, after);
     assert.deepEqual(entry.changes, [{ concept: 'Point - Débito', field: 'rate', from: '3.14% + IVA', to: '3.20% + IVA' }]);
 });
+
+test('a cuotas cost change is recorded with the number of cuotas (issue 91)', () => {
+    const withCuotas = (financing, arancel) => [{ id: 'x', name: 'X', fees: [], cuotas: { url: 'u', plans: [{ cuotas: 3, financing, arancel }] } }];
+    const [entry] = detectChanges(withCuotas(8, 2), withCuotas(9, 2.5));
+    assert.deepEqual(entry.changes, [
+        { concept: '3 cuotas sin interés, costo financiero', field: 'financing', from: '8% + IVA', to: '9% + IVA' },
+        { concept: '3 cuotas sin interés, comisión', field: 'arancel', from: '2% + IVA', to: '2.5% + IVA' },
+    ]);
+    assert.deepEqual(detectChanges(withCuotas(8, 2), withCuotas(8, 2)), []);
+});
+
+test('adding or removing cuotas writes one entry (issue 91)', () => {
+    const none = [{ id: 'x', name: 'X', fees: [] }];
+    const some = [{ id: 'x', name: 'X', fees: [], cuotas: { url: 'u', plans: [{ cuotas: 3, financing: 8 }, { cuotas: 6, financing: 12 }] } }];
+    assert.deepEqual(detectChanges(none, some)[0].changes, [{ concept: 'Cuotas sin interés', field: 'cuotas', from: null, to: '3, 6 cuotas' }]);
+    assert.deepEqual(detectChanges(some, none)[0].changes, [{ concept: 'Cuotas sin interés', field: 'cuotas', from: '3, 6 cuotas', to: null }]);
+});

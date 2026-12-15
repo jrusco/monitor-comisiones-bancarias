@@ -97,8 +97,19 @@ function providerNotes(entity, entities) {
     if (entity.ratesByProvince) {
         notes.unshift(`Tasas de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
     }
+    if (entity.cuotas) notes.push(cuotasNote(entity), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
     return notes.length ? `
                 <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
+}
+
+// "Cuotas sin interés, comisión + costo financiero: 3 cuotas, 2,7 % + 6,1 %;
+// …": the two rates the calculator adds up, with the page they come from.
+function cuotasNote(entity) {
+    const plans = fees.CUOTAS.map((count) => {
+        const row = fees.options([entity], `cuotas-${count}`)[0];
+        return row && `${count} cuotas, ${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row.arancel)} + ${fees.pct(row.financing)}`.replace(/ (%|cuotas)/g, '\u00a0$1');
+    }).filter(Boolean);
+    return `Cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
 }
 
 // Mercado Pago charges by province. Everything prerendered uses the default
@@ -256,6 +267,16 @@ function build(entities, html) {
         fee: esc(fees.money(fees.calculate(o, fees.DEFAULT_AMOUNT, true).feeMax))
     }));
 
+    // Cuotas sin interés: one row per provider that publishes the cost, in
+    // the order of the 3-cuotas ranking.
+    const cuotasRank = fees.ranking(entities, 'cuotas-3');
+    if (cuotasRank.length < 2) throw new Error('prerender: fewer than 2 providers with a 3-cuotas cost in data.json. Update the cuotas FAQ in scripts/prerender.js.');
+    const cuotasCell = (entityId, count) => {
+        const row = fees.ranking([byId[entityId]], `cuotas-${count}`)[0];
+        return row ? esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`) : '—';
+    };
+    const cuotasSilent = entities.filter((e) => !e.cuotas).map((e) => esc(e.name));
+
     // Each answer follows a template (see docs/faq-estilo.md):
     //   lead   one sentence that answers the question, key figure in <strong>
     //   table  optional { head: [...], rows: [[rowHeader, ...cells]] } for numbers to compare
@@ -306,6 +327,20 @@ function build(entities, html) {
                 rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
             },
             note: 'No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.'
+        },
+        {
+            // Ranking
+            q: '¿Cuánto me cuesta ofrecer cuotas sin interés?',
+            lead: `Por una venta en 3 cuotas pagás <strong>entre ${esc(fees.rateText(cuotasRank[0]))} y ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA</strong>, según el proveedor.`,
+            table: {
+                head: ['Opción', ...fees.CUOTAS.map((n) => `${n} cuotas`)],
+                rows: cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))])
+            },
+            points: [
+                'Cada número suma la comisión por la venta y el costo financiero. Tu cliente no paga interés.',
+                '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.'
+            ],
+            note: `A todos los números se les suma 21 % de IVA. No incluyen retenciones impositivas.${cuotasSilent.length ? ` No publican este costo: ${cuotasSilent.join(' y ')}.` : ''} ${MP_PROVINCE_NOTE}.`
         },
         {
             // Tasa (procesador)

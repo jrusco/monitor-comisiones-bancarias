@@ -66,6 +66,8 @@ function detectChanges(oldEntities, newEntities) {
 
         feeChanges.push(...provinceChanges(oldEntity.ratesByProvince, newEntity.ratesByProvince));
 
+        feeChanges.push(...cuotasChanges(oldEntity.cuotas, newEntity.cuotas));
+
         if (feeChanges.length > 0) {
             changes.push({
                 date: now,
@@ -123,6 +125,27 @@ function provinceChanges(oldRates, newRates) {
             if (!after.find(same(fee))) {
                 changes.push({ province, concept: fee.concept, field: 'fee', from: `${fee.rate} (${fee.term})`, to: null });
             }
+        }
+    }
+    return changes;
+}
+
+// Changes in the cost of cuotas sin interés (issue 91): the financing and,
+// where the plan has its own, the commission.
+function cuotasChanges(oldCuotas, newCuotas) {
+    const counts = (c) => (c ? `${c.plans.map((p) => p.cuotas).join(', ')} cuotas` : null);
+    const changes = [];
+    if (counts(oldCuotas) !== counts(newCuotas)) {
+        changes.push({ concept: 'Cuotas sin interés', field: 'cuotas', from: counts(oldCuotas), to: counts(newCuotas) });
+    }
+    if (!oldCuotas || !newCuotas) return changes;
+    const label = (rate) => (rate ? `${rate}% + IVA` : null);
+    for (const plan of newCuotas.plans) {
+        const old = oldCuotas.plans.find((p) => p.cuotas === plan.cuotas);
+        if (!old) continue;
+        for (const [field, name] of [['financing', 'costo financiero'], ['arancel', 'comisión']]) {
+            if (old[field] === plan[field]) continue;
+            changes.push({ concept: `${plan.cuotas} cuotas sin interés, ${name}`, field, from: label(old[field]), to: label(plan[field]) });
         }
     }
     return changes;

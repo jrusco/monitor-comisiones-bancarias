@@ -33,8 +33,9 @@ function createElement(tag, attrs = {}) {
         removeAttribute(n) { delete this.attributes[n]; },
         appendChild(child) { child.parent = this; this.children.push(child); return child; },
         querySelector(sel) {
-            if (sel === 'input[name="medio"]:checked' || sel === 'input[name="orden"]:checked') {
-                const name = sel.includes('medio') ? 'medio' : 'orden';
+            const radio = sel.match(/^input\[name="(medio|orden|cuotas)"\]:checked$/);
+            if (radio) {
+                const name = radio[1];
                 const walk = (n) => {
                     if (n.tagName === 'INPUT' && n.attributes.name === name && n.checked) return n;
                     for (const c of n.children || []) { const f = walk(c); if (f) return f; }
@@ -56,20 +57,22 @@ function createElement(tag, attrs = {}) {
     return el;
 }
 
-function bootApp({ amount = '10.000', medio = 'debito', datos, province = 'Buenos Aires' } = {}) {
+function bootApp({ amount = '10.000', medio = 'debito', cuotas = '3', datos, province = 'Buenos Aires' } = {}) {
     const data = datos || JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const form = createElement('form', { id: 'calculadora' });
     const monto = createElement('input', { id: 'monto', value: amount });
     const iva = createElement('input', { id: 'iva', type: 'checkbox', checked: true });
     const medioDebito = createElement('input', { name: 'medio', value: 'debito', checked: medio === 'debito' });
     const medioCredito = createElement('input', { name: 'medio', value: 'credito', checked: medio === 'credito' });
+    const medioCuotas = createElement('input', { name: 'medio', value: 'cuotas', checked: medio === 'cuotas' });
+    const cuotasInputs = ['3', '6', '12'].map((n) => createElement('input', { name: 'cuotas', value: n, checked: n === cuotas }));
     const ordenCosto = createElement('input', { name: 'orden', value: 'costo', checked: true });
     const ordenRapido = createElement('input', { name: 'orden', value: 'rapido' });
     // Disabled in the HTML; app.js enables it once the data is read.
     const provincia = createElement('select', { id: 'tu-provincia', value: province });
     provincia.disabled = true;
     form.appendChild(provincia);
-    [monto, iva, medioDebito, medioCredito, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
+    [monto, iva, medioDebito, medioCredito, medioCuotas, ...cuotasInputs, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
 
     const list = createElement('ul', { id: 'resultados' });
     list.classList.add('results');
@@ -133,7 +136,7 @@ function bootApp({ amount = '10.000', medio = 'debito', datos, province = 'Bueno
     window.fees = ctx.fees;
     window.verificationDate = ctx.verificationDate;
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), ctx);
-    return { window, document, title, globalLastUpdated, list, provincia };
+    return { window, document, title, globalLastUpdated, list, provincia, aside };
 }
 
 test('app.js init runs without throwing', () => {
@@ -166,4 +169,13 @@ test('a restored province redraws the Mercado Pago row with its rates (issue 92)
     const row = list.innerHTML.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
     assert.match(row, /Tasas de\u00a0Santa\u00a0Fe/);
     assert.match(row, /3,05\u00a0%/);
+});
+
+test('a restored Cuotas choice ranks that number of cuotas and shows the note (issue 91)', () => {
+    const { title, list, aside } = bootApp({ medio: 'cuotas', cuotas: '12' });
+    assert.match(title.textContent, /12 cuotas sin interés/);
+    assert.match(list.innerHTML, /costo financiero/);
+    assert.doesNotMatch(list.innerHTML, /data-entity="galicia"/);
+    assert.equal(aside.hidden, false);
+    assert.match(aside.textContent, /No publican el costo de cuotas/);
 });

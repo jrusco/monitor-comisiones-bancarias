@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +21,9 @@ const (
 	galiciaID = "galicia"
 	pageURL   = "https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave"
 	modelURL  = pageURL + ".model.json"
+
+	cuotasPageURL  = "https://navenegocios.ar/home/ofrece-cuotas"
+	cuotasModelURL = cuotasPageURL + ".model.json"
 
 	instant     = "Inmediata"
 	debitLater  = "1 día"
@@ -196,6 +200,100 @@ func scrape(model []byte) (rates, error) {
 	return r, nil
 }
 
+var (
+	cuotasTermRE = regexp.MustCompile(`(?i)Hasta (\d+) d[ií]as h[áa]biles en 3 y 6 cuotas`)
+	// The seller-paid cost. The page shows the buyer-paid one ("cuotas
+	// fijas", higher) in a column of its own beside it.
+	cuotasHeader   = "Costo en cuotas sin interés (si lo asumís vos)"
+	cuotasCellRE   = regexp.MustCompile(`(?i)^(\d{1,2}) cuotas (\d+(?:[.,]\d+)?\s*%) \+ IVA$`)
+	cuotasDatesRE  = regexp.MustCompile(`desde el (\d{1,2}/\d{1,2}/\d{4}) al (\d{1,2}/\d{1,2}/\d{4})`)
+	cuotasBrandsRE = regexp.MustCompile(`(?i)exclusivamente con tarjetas de cr[ée]dito Visa o Mastercard`)
+)
+
+// scrapeCuotas reads the seller-paid cost of 3 and 6 cuotas, the only counts
+// Nave publishes, from the Nave site, and their payout term from the fee
+// table of the main model.
+func scrapeCuotas(feeModel, cuotasModel []byte) (*common.Cuotas, error) {
+	feeCols, err := columns(feeModel)
+	if err != nil {
+		return nil, err
+	}
+	later, err := findColumn(feeCols, "En otros plazos")
+	if err != nil {
+		return nil, err
+	}
+	term := cuotasTermRE.FindStringSubmatch(strings.Join(later.cells, " "))
+	if term == nil {
+		return nil, fmt.Errorf("payout term for 3 and 6 cuotas not found")
+	}
+	cols, err := columns(cuotasModel)
+	if err != nil {
+		return nil, err
+	}
+	col, err := findColumn(cols, cuotasHeader)
+	if err != nil {
+		return nil, err
+	}
+	financing := map[int]float64{}
+	for _, cell := range col.cells {
+		m := cuotasCellRE.FindStringSubmatch(cell)
+		if m == nil {
+			return nil, fmt.Errorf("cuotas cell %q is not \"N cuotas X%% + IVA\"", cell)
+		}
+		n, _ := strconv.Atoi(m[1])
+		if _, dup := financing[n]; dup {
+			return nil, fmt.Errorf("two cells for %d cuotas", n)
+		}
+		if financing[n], err = common.ParseRate(m[2]); err != nil {
+			return nil, err
+		}
+	}
+	plans, err := common.CuotasPlans(financing, []int{3, 6}, 0)
+	if err != nil {
+		return nil, err
+	}
+	text := htmlText(strings.Join(texts(cuotasModel), " "))
+	dates := cuotasDatesRE.FindStringSubmatch(text)
+	if dates == nil {
+		return nil, fmt.Errorf("validity dates of the cuotas benefit not found")
+	}
+	if !cuotasBrandsRE.MatchString(text) {
+		return nil, fmt.Errorf("condition \"exclusivamente con tarjetas de crédito Visa o Mastercard\" not found")
+	}
+	return &common.Cuotas{
+		URL:   cuotasPageURL,
+		Term:  "Hasta " + term[1] + " días hábiles",
+		Notes: []string{"Cuotas sin interés de Nave: solo 3 y 6 cuotas, con tarjetas Visa o Mastercard, del " + dates[1] + " al " + dates[2] + "."},
+		Plans: plans,
+	}, nil
+}
+
+// texts returns the HTML of every text component. The model was parsed
+// before, so an error here cannot happen.
+func texts(model []byte) []string {
+	var root any
+	_ = json.Unmarshal(model, &root)
+	var out []string
+	var walk func(any)
+	walk = func(v any) {
+		switch n := v.(type) {
+		case map[string]any:
+			if s, ok := n["text"].(string); ok && n[":type"] == "galicia/components/text" {
+				out = append(out, s)
+			}
+			for _, child := range n {
+				walk(child)
+			}
+		case []any:
+			for _, child := range n {
+				walk(child)
+			}
+		}
+	}
+	walk(root)
+	return out
+}
+
 func (r rates) validate() error {
 	for _, err := range []error{
 		common.CheckRange("dinero en cuenta", r.account, 0.3, 1.5),
@@ -238,6 +336,15 @@ func run() error {
 	if err := scraped.validate(); err != nil {
 		return err
 	}
+	fmt.Printf("Fetching Nave cuotas from %s\n", cuotasModelURL)
+	cuotasModel, err := common.FetchPage(cuotasModelURL)
+	if err != nil {
+		return err
+	}
+	cuotas, err := scrapeCuotas([]byte(model), []byte(cuotasModel))
+	if err != nil {
+		return fmt.Errorf("cuotas: %w", err)
+	}
 	fmt.Printf("  Inmediata: débito %.2f%%, crédito %.2f%%, dinero en cuenta %.2f%%. Otros plazos: débito %.2f%%, crédito %.2f%%\n",
 		scraped.debit, scraped.credit, scraped.account, scraped.debitLater, scraped.creditLater)
 
@@ -252,6 +359,9 @@ func run() error {
 	updated, err := common.ApplyFees(entity, scraped.values(), notes)
 	if err != nil {
 		return err
+	}
+	if common.SetCuotas(entity, cuotas) {
+		updated = true
 	}
 	entity.LastUpdated = time.Now().UTC().Format(time.RFC3339)
 	if err := common.SaveData(data); err != nil {

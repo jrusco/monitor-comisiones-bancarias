@@ -29,6 +29,7 @@ func TestScrapeCloverApp(t *testing.T) {
 		monoDebit: 0, monoCredit: 1.8, monoFreeDays: 90,
 		posnetMonths: 12, flexMonths: 12,
 	}
+	r.cuotas = nil // checked in cuotas_test.go
 	if r != want {
 		t.Fatalf("got %+v\nwant %+v", r, want)
 	}

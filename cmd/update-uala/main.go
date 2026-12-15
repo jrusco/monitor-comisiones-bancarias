@@ -17,6 +17,7 @@ const (
 	readersURL = "https://www.ualabis.com.ar/lectores"
 	posMiniURL = "https://www.ualabis.com.ar/pos-mini"
 	linkURL    = "https://www.ualabis.com.ar/link-de-pago"
+	cuotasURL  = "https://www.ualabis.com.ar/cft"
 	// Kept so a restored legacy page can still be read. It 404s today.
 	legacyURL = "https://mpos.ualabis.com.ar/productos/mpos/"
 )
@@ -75,6 +76,30 @@ func scrapeLinkFee(htmlContent string) string {
 		}
 	}
 	return ""
+}
+
+var cuotasCommissionRE = regexp.MustCompile(`(?i)al costo financiero se le suma la comisi[óo]n por venta \+ IVA`)
+
+// scrapeCuotas reads the table of financing costs the seller absorbs. The
+// page says the sale commission is added on top, which is how the calculator
+// adds them up.
+func scrapeCuotas(html string) (*common.Cuotas, error) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return nil, fmt.Errorf("parsing HTML: %w", err)
+	}
+	financing, err := common.CuotasTable(doc, "plazo", "CFT absorbido por el vendedor")
+	if err != nil {
+		return nil, err
+	}
+	plans, err := common.CuotasPlans(financing, []int{2, 3, 6, 9, 12}, 0)
+	if err != nil {
+		return nil, err
+	}
+	if !cuotasCommissionRE.MatchString(common.CleanText(doc.Text())) {
+		return nil, fmt.Errorf("sentence that adds the sale commission to the financing cost not found")
+	}
+	return &common.Cuotas{URL: cuotasURL, Plans: plans}, nil
 }
 
 func normalizeFeeString(s string) string {
@@ -215,6 +240,18 @@ func main() {
 	fmt.Println(strings.Repeat("-", 60))
 	fmt.Println()
 
+	fmt.Printf("Fetching cuotas from: %s\n", cuotasURL)
+	cuotasHTML, err := common.FetchPage(cuotasURL)
+	if err != nil {
+		fmt.Printf("ERROR: cuotas: %v. No changes were made.\n", err)
+		os.Exit(1)
+	}
+	cuotas, err := scrapeCuotas(cuotasHTML)
+	if err != nil {
+		fmt.Printf("ERROR: cuotas: %v. No changes were made.\n", err)
+		os.Exit(1)
+	}
+
 	data, err := common.LoadData()
 	if err != nil {
 		fmt.Printf("ERROR: %v\n", err)
@@ -270,6 +307,10 @@ func main() {
 		} else {
 			fmt.Printf("  '%s' (%s): '%s' (source: scraped)\n", fee.Concept, fee.Term, fee.Rate)
 		}
+	}
+
+	if common.SetCuotas(entity, cuotas) {
+		updated = true
 	}
 
 	fmt.Printf("\nSummary: %d fee(s) scraped\n", scrapedCount)

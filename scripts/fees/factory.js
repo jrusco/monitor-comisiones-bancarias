@@ -10,8 +10,20 @@ module.exports = (function () {
     const PAYMENT_TYPES = [
         { id: 'debito', label: 'Débito' },
         { id: 'credito', label: 'Crédito' },
+        { id: 'cuotas', label: 'Cuotas' },
         { id: 'qr', label: 'QR' }
     ];
+
+    // The numbers of cuotas the calculator offers. data.json also stores 2
+    // and 9 where they are published.
+    const CUOTAS = [3, 6, 12];
+
+    // "cuotas-6" -> 6; 0 for the other payment types. The count travels in
+    // the type, so every function that takes a type works for cuotas too.
+    function cuotasCount(type) {
+        const m = String(type).match(/^cuotas-(\d+)$/);
+        return m ? Number(m[1]) : 0;
+    }
 
     // "1.4% - 1.6% + IVA (según marca)" -> [1.4, 1.6]
     function parseRates(rate) {
@@ -120,7 +132,44 @@ module.exports = (function () {
         });
     }
 
+    // What the seller pays to offer count cuotas sin interés: the commission
+    // plus the financing cost. A plan without its own arancel is charged the
+    // provider's credit rate. With a payout term for cuotas that is the
+    // cheapest credit row; without one (Mercado Pago) each credit row is an
+    // option, with its own rate and term.
+    function cuotasOptions(entities, count) {
+        const sum = (a, b) => Math.round((a + b) * 100) / 100;
+        const rows = [];
+        for (const entity of entities) {
+            const plan = entity.cuotas && entity.cuotas.plans.find((p) => p.cuotas === count);
+            if (!plan) continue;
+            const credit = options([entity], 'credito');
+            for (const row of entity.cuotas.term ? credit.slice(0, 1) : credit) {
+                const arancel = plan.arancel ? { min: plan.arancel, max: plan.arancel } : { min: row.min, max: row.max };
+                rows.push({
+                    ...row,
+                    product: '',
+                    note: '',
+                    isMaximum: plan.arancel ? Boolean(entity.ratesAreMaximum) : row.isMaximum,
+                    term: entity.cuotas.term || row.term,
+                    arancel,
+                    financing: plan.financing,
+                    min: sum(arancel.min, plan.financing),
+                    max: sum(arancel.max, plan.financing)
+                });
+            }
+        }
+        return rows.sort(byCost);
+    }
+
+    // On a tie, an exact rate ranks above a published ceiling.
+    function byCost(a, b) {
+        return a.min - b.min || a.max - b.max || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es');
+    }
+
     function options(entities, type) {
+        const count = cuotasCount(type);
+        if (count) return cuotasOptions(entities, count);
         const rows = [];
         for (const entity of entities) {
             for (const fee of entity.fees) {
@@ -152,9 +201,7 @@ module.exports = (function () {
                 });
             }
         }
-        // On a tie, an exact rate ranks above a published ceiling.
-        rows.sort((a, b) => a.min - b.min || a.max - b.max || a.isMaximum - b.isMaximum || a.name.localeCompare(b.name, 'es'));
-        return rows;
+        return rows.sort(byCost);
     }
 
     function payoutDays(term) {
@@ -301,7 +348,14 @@ module.exports = (function () {
     // includeIVA false (the visitor turned IVA off) says "sin IVA", so a row
     // never claims IVA the amounts beside it leave out.
     function optionRateText(option, includeIVA = true) {
-        return `${option.isMaximum ? 'arancel máximo ' : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
+        // A cuotas total is more than the arancel, so its ceiling reads "hasta".
+        const ceiling = option.financing ? 'hasta ' : 'arancel máximo ';
+        return `${option.isMaximum ? ceiling : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
+    }
+
+    // "Comisión 2,7 % + costo financiero 6,1 %": the two parts of a cuotas total.
+    function cuotasParts(option) {
+        return `Comisión ${option.isMaximum ? 'hasta ' : ''}${rateText(option.arancel)} + costo financiero ${pct(option.financing)}`;
     }
 
     function capitalize(text) {
@@ -484,8 +538,9 @@ module.exports = (function () {
     // so it still makes sense once the inputs are scrolled away.
     function resultsTitle(type, amount, includeIVA) {
         if (!amount) return 'Te quedan, de mayor a menor';
-        const label = { debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type;
-        const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} con ${label}${includeIVA ? '' : ', sin sumar IVA'}`;
+        const count = cuotasCount(type);
+        const how = count ? `en ${count} cuotas sin interés` : `con ${{ debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type}`;
+        const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} ${how}${includeIVA ? '' : ', sin sumar IVA'}`;
         return sortOrder() === 'rapido' ? `${base}, por cobro más rápido` : base;
     }
 
@@ -529,6 +584,8 @@ module.exports = (function () {
             const product = productText ? ` <span class="result-product">${productText}</span>` : '';
             const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
             const note = option.note ? ` (${nbsp(escapeHtml(option.note))})` : '';
+            const parts = option.financing ? `
+                    <p class="result-parts">${cuotasParts(option).replace(/ %/g, '\u00a0%')}</p>` : '';
             const payout = `Acreditación ${termHtml(escapeHtml(termLabel(option.term)))}`;
             // alt="" on purpose: the provider name is the next text in the row.
             const logo = option.logoUrl
@@ -546,12 +603,12 @@ module.exports = (function () {
                 <div class="result-who">
                     ${isBestRow ? `<span class="result-tag">${tagLabel()}</span>` : ''}
                     <p class="result-name">${nameHtml(option.name)}${product}</p>
-                    <p class="result-meta">${rateNbsp}${note}</p>
+                    <p class="result-meta">${rateNbsp}${note}</p>${parts}
                     <p class="result-payout">${payout}</p>${province}${unverified}
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">${keepSr} </span>${keep}</p>
-                    <p class="result-fee"><span class="sr-only">Comisión: </span>${fee}</p>
+                    <p class="result-fee"><span class="sr-only">${option.financing ? 'Costo' : 'Comisión'}: </span>${fee}</p>
                 </div>
             </li>`;
         }).join('');
@@ -697,8 +754,20 @@ module.exports = (function () {
         return text;
     }
 
+    // Who pays the interest, and which providers the cuotas list leaves out.
+    function cuotasAside(entities, count) {
+        const parts = ['Tu cliente no paga interés: el costo financiero lo pagás vos. No incluye retenciones impositivas.'];
+        const silent = entities.filter((e) => !e.cuotas);
+        const without = entities.filter((e) => e.cuotas && !e.cuotas.plans.some((p) => p.cuotas === count));
+        if (silent.length) parts.push(`${silent.length > 1 ? 'No publican' : 'No publica'} el costo de cuotas: ${joinNames(silent.map((e) => e.name))}.`);
+        if (without.length) parts.push(`Sin costo publicado en ${count} cuotas: ${joinNames(without.map((e) => e.name))}.`);
+        return parts.join(' ');
+    }
+
     // Plain text for the note under one tab's results, or ''.
     function asideText(entities, type) {
+        const count = cuotasCount(type);
+        if (count) return cuotasAside(entities, count);
         if (type !== 'qr') return '';
         const parts = [];
         for (const entity of entities) {
@@ -715,6 +784,7 @@ module.exports = (function () {
         IVA,
         DEFAULT_AMOUNT,
         PAYMENT_TYPES,
+        CUOTAS,
         DEFAULT_PROVINCE,
         provinces,
         provinceLabel,
