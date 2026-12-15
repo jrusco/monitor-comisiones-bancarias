@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const fees = require('./fees/index.js');
-const { META_DESCRIPTION, pageTitle } = require('./seo');
+const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
@@ -218,6 +218,9 @@ function build(entities, html) {
     const galCreditNow = need('galicia', 'crédito inmediato', (c, t) => /Crédito/.test(c) && isNow(t));
     const galCredit = need('galicia', 'crédito a plazo', (c, t) => /Crédito/.test(c) && !isNow(t));
     const galQR = need('galicia', 'QR dinero en cuenta', (c) => /^QR/.test(c));
+    const cloverDebit = need('clover', 'débito', (c) => /Débito/.test(c));
+    const cloverCredit = need('clover', 'crédito en 1 pago', (c) => /Crédito/.test(c));
+    const cloverQR = need('clover', 'QR con transferencias', (c) => /^QR/.test(c));
 
     // capA/capB: the rate is a published ceiling ("hasta"). The real fee can
     // be lower, so a ceiling can prove the other side is not cheaper, but
@@ -353,7 +356,7 @@ function build(entities, html) {
                 `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago', true, false)}. Getnet acredita en el momento solo en cuentas Santander.`,
                 'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
             ],
-            note: `Las tasas de Getnet son máximos publicados. ${MP_PROVINCE_NOTE}.`
+            note: `Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor. ${MP_PROVINCE_NOTE}.`
         },
         {
             // Tasa
@@ -422,6 +425,40 @@ function build(entities, html) {
                 'Elegí Galicia si ya tenés cuenta ahí: Nave la necesita. Mercado Pago no pide cuenta bancaria.'
             ],
             note: `${MP_PROVINCE_NOTE}.`
+        },
+        {
+            // Tasa
+            q: '¿Cuánto cobra Clover de comisión por cobrar con débito, crédito y QR?',
+            lead: `Clover cobra <strong>${rateHtml(cloverDebit)}</strong> en débito, con acreditación ${whenText(cloverDebit.term)}, y <strong>${rateHtml(cloverCredit)}</strong> en crédito en 1 pago, con acreditación ${whenText(cloverCredit.term)}.`,
+            table: {
+                head: ['Medio', 'Comisión', 'Acreditación'],
+                rows: [
+                    ['Débito', rateHtml(cloverDebit), termEsc(cloverDebit.term)],
+                    ['Crédito en 1 pago', rateHtml(cloverCredit), termEsc(cloverCredit.term)],
+                    ['QR con transferencias', rateHtml(cloverQR), termEsc(cloverQR.term)]
+                ]
+            },
+            points: (byId.clover.notes || []).filter((n) => /^(Monotributistas|QR)/.test(n)).map(esc),
+            note: 'Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). La tabla tiene las comisiones para comercios que no son monotributistas.',
+            source: sourceLink(byId.clover, 'Comisiones de Clover')
+        },
+        {
+            // Comparación
+            q: '¿Clover o Getnet: cuál conviene?',
+            lead: `En crédito en 1 pago, <strong>${cheaper(cloverCredit, getnetCredit, 'Clover', 'Getnet', isCap('clover', cloverCredit), isCap('getnet', getnetCredit))}</strong>: ${capHtml('clover', cloverCredit)} ${whenText(cloverCredit.term)} contra ${capHtml('getnet', getnetCredit)} ${whenText(getnetCredit.term)}.`,
+            table: {
+                head: ['', 'Clover', 'Getnet'],
+                rows: [
+                    ['Débito', `${capHtml('clover', cloverDebit)}, ${whenText(cloverDebit.term)}`, `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`],
+                    ['Crédito en 1 pago', `${capHtml('clover', cloverCredit)}, ${whenText(cloverCredit.term)}`, `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`],
+                    ['QR', `${capHtml('clover', cloverQR)}, con transferencias`, `${capHtml('getnet', getnetQR)}, con dinero en cuenta`]
+                ]
+            },
+            points: [
+                `En débito, ${cheaper(cloverDebit, getnetDebit, 'Clover', 'Getnet', isCap('clover', cloverDebit), isCap('getnet', getnetDebit))}.`,
+                'Los dos son adquirentes: liquidan a nombre de tu comercio. Getnet acredita en el momento solo en cuentas Santander.'
+            ],
+            note: 'Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
         },
         {
             // Definición
@@ -528,7 +565,7 @@ function build(entities, html) {
                 '@type': 'Dataset',
                 '@id': `${SITE}#datos`,
                 name: 'Comisiones por cobro con tarjeta en Argentina',
-                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
+                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
                 url: SITE,
                 inLanguage: 'es-AR',
                 isAccessibleForFree: true,
@@ -609,10 +646,12 @@ function build(entities, html) {
     html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(pageTitle(monthLabel))}</title>`);
     const imageAlt = `cobrocontarjeta.com.ar: ¿Cuánto te cobran por vender con tarjeta? Logos de ${entityList}.`;
     html = html.replace(/<meta property="og:site_name" content="[^"]*">/, '<meta property="og:site_name" content="cobrocontarjeta.com.ar">');
-    html = html.replace(/<meta property="og:image" content="[^"]*">/, '<meta property="og:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
-    html = html.replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
+    html = html.replace(/<meta property="og:image" content="[^"]*">/, '<meta property="og:image" content="https://cobrocontarjeta.com.ar/og-image-v4.png">');
+    html = html.replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image-v4.png">');
     html = html.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(META_DESCRIPTION)}">`);
-  // og:title, og:description, twitter:title and twitter:description stay as authored in index.html.
+    html = html.replace(/<meta property="og:description" content="[^"]*">/, () => `<meta property="og:description" content="${esc(SOCIAL_DESCRIPTION)}">`);
+    html = html.replace(/<meta name="twitter:description" content="[^"]*">/, () => `<meta name="twitter:description" content="${esc(SOCIAL_DESCRIPTION)}">`);
+    // og:title and twitter:title stay as authored in index.html.
     html = html.replace(/<meta property="og:image:alt" content="[^"]*">/, () => `<meta property="og:image:alt" content="${esc(imageAlt)}">`);
     html = html.replace(/<meta name="twitter:image:alt" content="[^"]*">/, () => `<meta name="twitter:image:alt" content="${esc(imageAlt)}">`);
     html = html.replace(

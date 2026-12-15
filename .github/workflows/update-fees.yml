@@ -60,6 +60,7 @@ jobs:
           run_scraper getnet go run ./cmd/update-getnet
           run_scraper naranjax go run ./cmd/update-naranjax
           run_scraper galicia go run ./cmd/update-galicia
+          run_scraper clover go run ./cmd/update-clover
           {
             echo "failed=${failed}"
             echo "failed_names<<EOF"

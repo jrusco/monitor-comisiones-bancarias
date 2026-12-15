@@ -25,6 +25,7 @@ const PUBLISHED = [
     'og-image.png',          // older shares of the link still point here
     'og-image-v2.png',
     'og-image-v3.png',
+    'og-image-v4.png',
     'tailwind.min.css',
     'data.json',             // the Dataset download in the page's JSON-LD
     'assets/fonts/',

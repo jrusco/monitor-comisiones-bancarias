@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { build } = require('./prerender');
-const { META_DESCRIPTION, pageTitle } = require('./seo');
+const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary } = require('./verification-date');
 
 const root = path.join(__dirname, '..');
@@ -17,6 +17,8 @@ test('home title and meta description match SEO sign-off', () => {
     const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
     assert.ok(html.includes(`<title>${pageTitle(monthLabel)}</title>`));
     assert.ok(html.includes(`<meta name="description" content="${META_DESCRIPTION}">`));
+    assert.ok(html.includes(`<meta property="og:description" content="${SOCIAL_DESCRIPTION}">`));
+    assert.ok(html.includes(`<meta name="twitter:description" content="${SOCIAL_DESCRIPTION}">`));
     const headerWhen = formatDate(summary.datetime);
     assert.ok(headerWhen && html.includes(headerWhen), 'title month and header date share verificationSummary.datetime');
 });
@@ -192,8 +194,8 @@ test('og:image and twitter:image point at the same 1200x630 PNG in the repo', ()
     assert.equal(png.readUInt32BE(16), Number(meta('property', 'og:image:width')));
     assert.equal(png.readUInt32BE(20), Number(meta('property', 'og:image:height')));
     assert.ok(
-        png.equals(fs.readFileSync(path.join(root, 'og-image-v3.png'))),
-        'og-image-v3.png must match the current preview. Run: node scripts/render-og-image.js'
+        png.equals(fs.readFileSync(path.join(root, 'og-image-v4.png'))),
+        'og-image-v4.png must match the current preview. Run: node scripts/render-og-image.js'
     );
 });
 
@@ -252,6 +254,30 @@ test('Naranja X has FAQ entries with rates and source (issue 79)', () => {
     assert.ok(faqHtml.includes('href="https://www.naranjax.com/codigo-qr-comercios"'));
 });
 
+test('Clover has FAQ entries with rates and source (issue 93)', () => {
+    const { html } = build(readData(), readHtml());
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const rate = faq.find((q) => q.name === '¿Cuánto cobra Clover de comisión por cobrar con débito, crédito y QR?');
+    const compare = faq.find((q) => q.name === '¿Clover o Getnet: cuál conviene?');
+    assert.ok(rate, 'Clover rate FAQ');
+    assert.match(rate.acceptedAnswer.text, /^Clover cobra 1 % \+ IVA en débito, con acreditación a 1 día hábil, y 1,8 % \+ IVA en crédito en 1 pago, con acreditación a 8 días hábiles/);
+    assert.match(rate.acceptedAnswer.text, /Monotributistas: 0\s% en débito/);
+    assert.ok(compare, 'Clover vs Getnet FAQ');
+    // Getnet publishes ceilings: Clover can be cheaper than the ceiling, never "more expensive".
+    assert.match(compare.acceptedAnswer.text, /^En crédito en 1 pago, Clover cobra menos que el máximo publicado de Getnet: 1,8 % \+ IVA a 8 días hábiles .* contra hasta 2 % \+ IVA a 8 días hábiles\./);
+    assert.match(compare.acceptedAnswer.text, /En débito, Getnet cobra como mucho lo mismo que Clover\./);
+    assert.ok(rate.acceptedAnswer.text.includes('Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). La tabla tiene las comisiones para comercios que no son monotributistas.'));
+    assert.ok(compare.acceptedAnswer.text.includes('Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor.'));
+    const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    assert.ok(faqHtml.includes('href="https://ar.clover.com/clover-app/"'));
+    assert.match(faqHtml, />Comisiones de Clover</);
+    assert.doesNotMatch(faqHtml, />Tasas de Clover</);
+    const card = html.match(/<article class="provider" id="entidad-clover"[\s\S]*?<\/article>/)[0];
+    assert.ok(card.includes('assets/logos/clover.svg'));
+    assert.ok(!/máximo/i.test(card), 'Clover publishes exact rates, not ceilings');
+});
+
 test('a published ceiling keeps its label in the credit ranking (issue 62)', () => {
     const { html } = build(readData(), readHtml());
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
@@ -267,7 +293,7 @@ test('the new providers rank in every calculator tab (issue 62)', () => {
     const data = readData();
     for (const type of ['debito', 'credito', 'qr']) {
         const ids = new Set(fees.options(data, type).map((o) => o.entityId));
-        for (const id of ['getnet', 'galicia']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
+        for (const id of ['getnet', 'galicia', 'clover']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
     }
 });
 
@@ -310,8 +336,12 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.ok(select && /disabled/.test(select[0]), 'the select is disabled until app.js runs');
     assert.equal((select[1].match(/<option /g) || []).length, 24);
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
-    assert.match(select[1], /<option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option>/);
-    assert.doesNotMatch(select[1], /\(CABA\)/);
+    // The city shows as "CABA" (key unchanged), distinct from the province.
+    assert.match(select[1], /<option value="Ciudad de Buenos Aires">CABA<\/option>/);
+    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
+    assert.doesNotMatch(select[1], />Ciudad de Buenos Aires</);
+    // CABA comes right after the province in the list.
+    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option><option value="Ciudad de Buenos Aires">CABA<\/option><option value="Catamarca">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
 });

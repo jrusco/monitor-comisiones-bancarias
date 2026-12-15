@@ -5,7 +5,11 @@
 // oldest-verification instant as the header "Verificado el …" date (formatDate on
 // summary.datetime in scripts/prerender.js).
 const META_DESCRIPTION =
-    'Calculá cuánto te cobran de comisión por vender con débito, crédito o QR en Mercado Pago, Ualá, Getnet, Naranja X, Payway, Nave y Banco Provincia. Datos oficiales, verificados cada semana.';
+    'Calculá la comisión por vender con débito, crédito o QR en Mercado Pago, Ualá, Getnet, Naranja X, Clover, Payway, Nave y Banco Provincia. Datos oficiales, verificados cada semana.';
+
+// og:description and twitter:description.
+const SOCIAL_DESCRIPTION =
+    'Calculadora de comisiones de Mercado Pago, Ualá, Getnet, Naranja X, Clover, Payway, Nave y Banco Provincia. Comisiones oficiales, verificadas cada semana.';
 
 const TITLE_SUFFIX = 'Mercado Pago, Ualá, Getnet y más';
 
@@ -13,4 +17,4 @@ function pageTitle(monthLabel) {
     return `Comisiones por cobrar con tarjeta (${monthLabel}): ${TITLE_SUFFIX}`;
 }
 
-module.exports = { META_DESCRIPTION, TITLE_SUFFIX, pageTitle };
+module.exports = { META_DESCRIPTION, SOCIAL_DESCRIPTION, TITLE_SUFFIX, pageTitle };

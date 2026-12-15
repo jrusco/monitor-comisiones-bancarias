@@ -46,6 +46,7 @@ go run ./cmd/update-uala
 go run ./cmd/update-getnet
 go run ./cmd/update-naranjax
 go run ./cmd/update-galicia
+go run ./cmd/update-clover
 ```
 
 Each scraper's source URL is the `feeUrl` on that entity in `data.json`. The row `bna` tracks Payway's public processor rates (the terminal product Banco Nación distributes), not a published BNA merchant contract.
@@ -55,3 +56,4 @@ The newer sources:
 - **Getnet** (<https://www.getnet.net/ar/aranceles>): Getnet's public tariff table. Most rates are published as "hasta", so the row is marked `ratesAreMaximum`.
 - **Naranja X** (<https://www.naranjax.com/codigo-qr-comercios>): the QR page's fee table. The scraper also reads the Cobro Tap page and fails if its card rates differ from the QR page, because `data.json` shows them as one Tap/QR row.
 - **Banco Galicia** (<https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>): Galicia sells merchant collection through Nave. The page draws its fee table from `nave.model.json` next to it, which is what the scraper reads.
+- **Clover** (<https://ar.clover.com/clover-app/>): Fiserv's Clover tariff tables, one for monotributistas and one for everyone else. `data.json` ranks the general table; the scraper writes the monotributo terms, the QR free period and the credit terms by company size into the row's notes. The rates are exact, not maximums.

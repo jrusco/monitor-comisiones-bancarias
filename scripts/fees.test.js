@@ -536,7 +536,7 @@ test('the Mercado Pago row names its province; other rows do not (issue 92)', ()
     assert.match(row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago'), /Tasas de la provincia de\u00a0Buenos Aires/);
     assert.match(
         row(fees.resultsHtml(fees.withProvince(siteData, 'Ciudad de Buenos Aires'), 'debito', 10000, true), 'mercadopago'),
-        /Tasas de la Ciudad de Buenos Aires/
+        /Tasas de\u00a0CABA/
     );
 });
 
