@@ -31,3 +31,15 @@ test('the compiled stylesheet carries both rules (PR #117)', () => {
     assert.match(min, /\.segmented-options span\{[^}]*min-width:var\(--size-target\)/);
     assert.match(min, /\.province-field select\{scroll-margin-top:calc\(var\(--text-meta--line-height\) \+ var\(--space-2\)\)/);
 });
+
+test('the cuotas picker sits 8 px (--space-2) under the Crédito chips, and wins over the 16 px group gap (PR #117)', () => {
+    const css = read('input.css');
+    assert.match(css, /\.calc-card \.segmented\.cuotas-picker \{ margin-top: var\(--space-2\); \}/);
+    assert.doesNotMatch(css, /\.cuotas-picker \{ margin-top: var\(--space-4\)/);
+    assert.match(css, /--space-2:\s*0\.5rem/);
+    // Other groups keep 16 px, and the picker rule is more specific than that one.
+    assert.match(css, /\.segmented \+ \.segmented \{ margin-top: var\(--space-4\); \}/);
+    const min = read('tailwind.min.css');
+    assert.match(min, /\.calc-card \.segmented\.cuotas-picker\{margin-top:var\(--space-2\)\}/);
+    assert.doesNotMatch(min, /cuotas-picker\{margin-top:var\(--space-4\)/);
+});

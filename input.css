@@ -193,10 +193,11 @@ a:hover { color: var(--color-ink); }
     .iva-toggle:hover { color: var(--color-ink); }
 }
 .segmented-options input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-/* Number of cuotas: only with Crédito selected. 16 px above, like every other
-   control group, so it is not read as part of the Crédito chips. */
+/* Number of cuotas: only with Crédito selected. Only 8 px above (the other
+   control groups have 16), so it reads as part of Crédito. The selector beats
+   ".segmented + .segmented". */
 .cuotas-picker { display: none; }
-.calc-card .segmented.cuotas-picker { margin-top: var(--space-4); }
+.calc-card .segmented.cuotas-picker { margin-top: var(--space-2); }
 .calc-card:has(input[name="medio"][value="credito"]:checked) .cuotas-picker { display: block; }
 /* Sort order: two equal halves on phones so the longer label never wraps alone. */
 .sort-options label { flex: 1 1 0; }
