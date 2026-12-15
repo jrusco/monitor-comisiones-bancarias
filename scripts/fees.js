@@ -77,8 +77,9 @@ const IVA = 0.21;
     const CABA = 'Ciudad de Buenos Aires';
 
     // Option text for a jurisdiction key. The key stays as Mercado Pago
-    // spells it; only the visible label adds context where needed.
-    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)', [CABA]: CABA };
+    // spells it; only the visible label changes. The city reads
+    // "CABA", distinct from "Buenos Aires (provincia)".
+    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)', [CABA]: 'CABA' };
     function provinceLabel(name) {
         return PROVINCE_LABEL[name] ?? name;
     }
@@ -97,7 +98,7 @@ const IVA = 0.21;
 
     function provinceAnnounceWhere(province) {
         if (province === DEFAULT_PROVINCE) return 'la provincia de Buenos Aires';
-        if (province === CABA) return 'la Ciudad de Buenos Aires';
+        if (province === CABA) return 'CABA';
         return province;
     }
 

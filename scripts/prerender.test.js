@@ -336,8 +336,10 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.ok(select && /disabled/.test(select[0]), 'the select is disabled until app.js runs');
     assert.equal((select[1].match(/<option /g) || []).length, 24);
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
-    assert.match(select[1], /<option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option>/);
-    assert.doesNotMatch(select[1], /\(CABA\)/);
+    // The city shows as "CABA" (key unchanged), distinct from the province.
+    assert.match(select[1], /<option value="Ciudad de Buenos Aires">CABA<\/option>/);
+    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
+    assert.doesNotMatch(select[1], />Ciudad de Buenos Aires</);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
 });
