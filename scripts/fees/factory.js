@@ -76,7 +76,7 @@ module.exports = (function () {
     }
 
     // Result-row line under Mercado Pago: "Tasas de la provincia de …" or
-    // "Tasas de CABA" (Juan, 15 Dec 2026: the short label is fine).
+    // "Tasas de CABA".
     function resultProvinceLine(province) {
         if (province === DEFAULT_PROVINCE) {
             return `Tasas de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
@@ -93,13 +93,14 @@ module.exports = (function () {
         return province;
     }
 
-    // Every jurisdiction any entity has rates for, alphabetical (es).
+    // Every jurisdiction any entity has rates for, alphabetical (es) by label.
     function provinces(entities) {
         const names = new Set();
         for (const entity of entities) {
             for (const name of Object.keys(entity.ratesByProvince || {})) names.add(name);
         }
-        return [...names].sort((a, b) => a.localeCompare(b, 'es'));
+        // Ordered by the visible label, so "CABA" follows "Buenos Aires (provincia)".
+        return [...names].sort((a, b) => provinceLabel(a).localeCompare(provinceLabel(b), 'es'));
     }
 
     // entities with regional providers switched to one province: each fee

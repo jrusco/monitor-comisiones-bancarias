@@ -340,6 +340,8 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.match(select[1], /<option value="Ciudad de Buenos Aires">CABA<\/option>/);
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
     assert.doesNotMatch(select[1], />Ciudad de Buenos Aires</);
+    // CABA comes right after the province in the list.
+    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option><option value="Ciudad de Buenos Aires">CABA<\/option><option value="Catamarca">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
 });
