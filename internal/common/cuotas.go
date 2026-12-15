@@ -18,9 +18,13 @@ type Cuotas struct {
 	URL string `json:"url"`
 	// Term is the payout term of a sale in cuotas. Without it, the term is
 	// that of the credit row the commission comes from (Mercado Pago).
-	Term  string       `json:"term,omitempty"`
-	Notes []string     `json:"notes,omitempty"`
-	Plans []CuotasPlan `json:"plans"`
+	Term string `json:"term,omitempty"`
+	// ValidUntil is the last day of the offer, "2006-01-02", counted
+	// through 23:59:59 in Argentina (UTC-3). After it the plans are not
+	// offered (scripts/fees/factory.js). Empty when the offer has no end.
+	ValidUntil string       `json:"validUntil,omitempty"`
+	Notes      []string     `json:"notes,omitempty"`
+	Plans      []CuotasPlan `json:"plans"`
 }
 
 // CuotasPlan is the cost of one number of cuotas. The seller pays the

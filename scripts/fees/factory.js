@@ -132,6 +132,27 @@ module.exports = (function () {
         });
     }
 
+    // The clock the cuotas end dates are read against. Tests set it with
+    // setNow(() => new Date(...)); setNow() puts the real clock back.
+    let clock = () => new Date();
+    function setNow(fn) {
+        clock = fn || (() => new Date());
+    }
+
+    // True while a provider's cuotas offer runs. cuotas.validUntil
+    // ("2026-12-31") is the last day, counted in Argentina (UTC-3, no
+    // daylight saving): the offer ends at 23:59:59 ART that day and is gone
+    // from 00:00 ART the next.
+    function cuotasOpen(cuotas, now = clock()) {
+        if (!cuotas.validUntil) return true;
+        const m = String(cuotas.validUntil).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) throw new Error(`cuotas.validUntil debe ser AAAA-MM-DD: ${cuotas.validUntil}`);
+        const lastDay = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        // Midnight ART opening the day after: 03:00 UTC.
+        const end = lastDay + 24 * 3600 * 1000 + 3 * 3600 * 1000;
+        return now.getTime() < end;
+    }
+
     // What the seller pays to offer count cuotas sin interés: the commission
     // plus the financing cost. A plan without its own arancel is charged the
     // provider's credit rate. With a payout term for cuotas that is the
@@ -141,7 +162,7 @@ module.exports = (function () {
         const sum = (a, b) => Math.round((a + b) * 100) / 100;
         const rows = [];
         for (const entity of entities) {
-            const plan = entity.cuotas && entity.cuotas.plans.find((p) => p.cuotas === count);
+            const plan = entity.cuotas && cuotasOpen(entity.cuotas) && entity.cuotas.plans.find((p) => p.cuotas === count);
             if (!plan) continue;
             const credit = options([entity], 'credito');
             for (const row of entity.cuotas.term ? credit.slice(0, 1) : credit) {
@@ -510,7 +531,8 @@ module.exports = (function () {
     }
 
     // "Menor costo" goes to the cheapest exact rate, never to a published
-    // ceiling (it only says the fee is at most that much) and never to a
+    // ceiling (it only says the fee is at most that much; the one exception,
+    // a cuotas "hasta" row below every exact rate, is in taggedRows) and never to a
     // provider whose rates are past the verification check: the next fresh
     // row gets it, and with every row unverified nothing does. Ties share
     // the tag: two providers at exactly 0,8 % are both the cheapest.
@@ -560,6 +582,13 @@ module.exports = (function () {
         if (sortOrder() === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
         const top = pool.find(eligible);
         if (!top) return new Set();
+        // In a cuotas tab, with "Menor costo": a "hasta" row (its total reads
+        // "hasta 7,56 %") whose ceiling is below every exact rate costs less
+        // than any of them, so it takes the tag. Plain tabs keep the tag on
+        // exact rates, and so does "Cobro más rápido", which is about the term.
+        const ceiling = sortOrder() === 'rapido' ? null
+            : pool.find((o) => o.financing && o.isMaximum && !o.unverified && o.max < top.min);
+        if (ceiling) return new Set(pool.filter((o) => o.isMaximum && !o.unverified && o.min === ceiling.min && o.max === ceiling.max));
         return new Set(pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max));
     }
 
@@ -770,7 +799,7 @@ module.exports = (function () {
     function cuotasAside(entities, count) {
         const parts = ['Tu cliente no paga interés: el costo financiero lo pagás vos. No incluye retenciones impositivas.'];
         const silent = entities.filter((e) => !e.cuotas);
-        const without = entities.filter((e) => e.cuotas && !e.cuotas.plans.some((p) => p.cuotas === count));
+        const without = entities.filter((e) => e.cuotas && !(cuotasOpen(e.cuotas) && e.cuotas.plans.some((p) => p.cuotas === count)));
         if (silent.length) parts.push(`${silent.length > 1 ? 'No publican' : 'No publica'} el costo de cuotas: ${joinNames(silent.map((e) => e.name))}.`);
         if (without.length) parts.push(`Sin costo publicado en ${count} cuotas: ${joinNames(without.map((e) => e.name))}.`);
         return parts.join(' ');
@@ -798,6 +827,7 @@ module.exports = (function () {
         DEFAULT_AMOUNT,
         PAYMENT_TYPES,
         CUOTAS,
+        setNow,
         DEFAULT_PROVINCE,
         provinces,
         provinceLabel,

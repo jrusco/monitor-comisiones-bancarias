@@ -260,11 +260,16 @@ func scrapeCuotas(feeModel, cuotasModel []byte) (*common.Cuotas, error) {
 	if !cuotasBrandsRE.MatchString(text) {
 		return nil, fmt.Errorf("condition \"exclusivamente con tarjetas de crédito Visa o Mastercard\" not found")
 	}
+	end, err := time.Parse("2/1/2006", dates[2])
+	if err != nil {
+		return nil, fmt.Errorf("end date %q of the cuotas benefit: %w", dates[2], err)
+	}
 	return &common.Cuotas{
-		URL:   cuotasPageURL,
-		Term:  "Hasta " + term[1] + " días hábiles",
-		Notes: []string{"Cuotas sin interés de Nave: solo 3 y 6 cuotas, con tarjetas Visa o Mastercard, del " + dates[1] + " al " + dates[2] + "."},
-		Plans: plans,
+		URL:        cuotasPageURL,
+		Term:       "Hasta " + term[1] + " días hábiles",
+		ValidUntil: end.Format("2006-01-02"),
+		Notes:      []string{"Cuotas sin interés de Nave: solo 3 y 6 cuotas, con tarjetas Visa o Mastercard, del " + dates[1] + " al " + dates[2] + "."},
+		Plans:      plans,
 	}, nil
 }
 

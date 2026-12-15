@@ -27,6 +27,9 @@ func TestScrapeCuotasNave(t *testing.T) {
 	if len(c.Plans) != 2 || c.Plans[0].Financing != 5.76 || c.Plans[1].Financing != 9.9 || c.Plans[0].Arancel != 0 {
 		t.Fatalf("plans %+v", c.Plans)
 	}
+	if c.ValidUntil != "2026-12-31" {
+		t.Errorf("validUntil %q, want 2026-12-31", c.ValidUntil)
+	}
 	notes := strings.Join(c.Notes, "|")
 	for _, want := range []string{"Visa o Mastercard", "16/6/2026", "31/12/2026"} {
 		if !strings.Contains(notes, want) {

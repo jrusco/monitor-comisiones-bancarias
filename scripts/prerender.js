@@ -97,7 +97,7 @@ function providerNotes(entity, entities) {
     if (entity.ratesByProvince) {
         notes.unshift(`Tasas de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
     }
-    if (entity.cuotas) notes.push(cuotasNote(entity), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
+    if (entity.cuotas) notes.push(...[cuotasNote(entity)].filter(Boolean), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
     return notes.length ? `
                 <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
 }
@@ -109,6 +109,8 @@ function cuotasNote(entity) {
         const row = fees.options([entity], `credito-${count}`)[0];
         return row && `${count} cuotas, ${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row.arancel)} + ${fees.pct(row.financing)}`.replace(/ (%|cuotas)/g, '\u00a0$1');
     }).filter(Boolean);
+    // An offer past its validUntil has no plans left to list.
+    if (!plans.length) return '';
     return `Crédito en cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
 }
 

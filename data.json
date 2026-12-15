@@ -909,6 +909,7 @@
         "cuotas": {
             "url": "https://navenegocios.ar/home/ofrece-cuotas",
             "term": "Hasta 7 días hábiles",
+            "validUntil": "2026-12-31",
             "notes": [
                 "Cuotas sin interés de Nave: solo 3 y 6 cuotas, con tarjetas Visa o Mastercard, del 16/6/2026 al 31/12/2026."
             ],
