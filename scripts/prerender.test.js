@@ -300,14 +300,18 @@ test('a provider past the 14-day check is flagged in the page source, without JS
 test('Mercado Pago says which province the page shows and links to the province select (issue 92)', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const card = html.slice(html.indexOf('id="entidad-mercadopago"'), html.indexOf('</article>', html.indexOf('id="entidad-mercadopago"')));
-    assert.match(card, /<li>Tasas de la provincia de Buenos Aires\. Cobra distinto según la provincia de tu domicilio: <a href="#tu-provincia">elegí la tuya en la calculadora<\/a>\.<\/li>/);
+    assert.match(card, /<li>Tasas de la provincia de Buenos Aires\. Cobra distinto según la provincia de tu domicilio: <a href="#tu-provincia">elegí la tuya<\/a>\.<\/li>/);
     assert.doesNotMatch(html, /son de la provincia de Buenos Aires/, 'old FAQ notes must be gone');
     const faq = html.match(/<!-- build:faq -->([\s\S]*?)<!-- \/build:faq -->/)[1];
-    assert.equal((faq.match(/por defecto, la provincia de Buenos Aires; <a href="#tu-provincia">elegí la tuya en la calculadora<\/a>/g) || []).length, 3);
-    const select = html.match(/<select id="provincia"[^>]*>([\s\S]*?)<\/select>/);
+    const mpNote = /Las tasas de Mercado(?:\u00a0| )Pago son las de la provincia de Buenos Aires; <a href="#tu-provincia">elegí la tuya<\/a> en la calculadora/g;
+    assert.equal((faq.match(mpNote) || []).length, 3);
+    assert.match(html, /id="provincia-ayuda"[^>]*>Mercado Pago cobra según tu provincia\.</);
+    const select = html.match(/<select id="tu-provincia"[^>]*>([\s\S]*?)<\/select>/);
     assert.ok(select && /disabled/.test(select[0]), 'the select is disabled until app.js runs');
     assert.equal((select[1].match(/<option /g) || []).length, 24);
-    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires<\/option>/);
+    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
+    assert.match(select[1], /<option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option>/);
+    assert.doesNotMatch(select[1], /\(CABA\)/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
-    assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de Buenos Aires/);
+    assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
 });

@@ -103,8 +103,8 @@ function providerNotes(entity, entities) {
 
 // Mercado Pago charges by province. Everything prerendered uses the default
 // province. The FAQ notes say so and point to the calculator's select.
-const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya en la calculadora</a>';
-const MP_PROVINCE_NOTE = `Provincia de Mercado Pago: por defecto, la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK}`;
+const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya</a>';
+const MP_PROVINCE_NOTE = `Las tasas de Mercado Pago son las de la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK} en la calculadora`;
 
 function build(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
@@ -353,7 +353,7 @@ function build(entities, html) {
                 `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago', true, false)}. Getnet acredita en el momento solo en cuentas Santander.`,
                 'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
             ],
-            note: `Las tasas de Getnet son máximos publicados. ${MP_PROVINCE_NOTE} para ver cuánto te queda con tu monto.`
+            note: `Las tasas de Getnet son máximos publicados. ${MP_PROVINCE_NOTE}.`
         },
         {
             // Tasa
@@ -421,7 +421,7 @@ function build(entities, html) {
                 `En crédito en el momento, ${cheaper(galCreditNow, mpCreditNow, 'Galicia', 'Mercado Pago', isCap('galicia', galCreditNow), false)}.`,
                 'Elegí Galicia si ya tenés cuenta ahí: Nave la necesita. Mercado Pago no pide cuenta bancaria.'
             ],
-            note: `${MP_PROVINCE_NOTE} para ver cuánto te queda con tu monto.`
+            note: `${MP_PROVINCE_NOTE}.`
         },
         {
             // Definición

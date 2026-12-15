@@ -74,12 +74,31 @@ const IVA = 0.21;
     // Mercado Pago charges by the province of the seller's address. data.json
     // keeps Buenos Aires in fees and every jurisdiction in ratesByProvince.
     const DEFAULT_PROVINCE = 'Buenos Aires';
+    const CABA = 'Ciudad de Buenos Aires';
 
     // Option text for a jurisdiction key. The key stays as Mercado Pago
-    // spells it; only the visible label adds the common short name.
-    const PROVINCE_LABEL = { 'Ciudad de Buenos Aires': 'Ciudad de Buenos Aires (CABA)' };
+    // spells it; only the visible label adds context where needed.
+    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)', [CABA]: CABA };
     function provinceLabel(name) {
         return PROVINCE_LABEL[name] ?? name;
+    }
+
+    // Result-row line under Mercado Pago: "Tasas de la provincia de …" or
+    // "Tasas de la Ciudad de Buenos Aires" (non-breaking space after "de").
+    function resultProvinceLine(province) {
+        if (province === DEFAULT_PROVINCE) {
+            return `Tasas de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
+        }
+        if (province === CABA) {
+            return `Tasas de\u00a0la ${nbsp(CABA)}`;
+        }
+        return `Tasas de\u00a0${nbsp(province)}`;
+    }
+
+    function provinceAnnounceWhere(province) {
+        if (province === DEFAULT_PROVINCE) return 'la provincia de Buenos Aires';
+        if (province === CABA) return 'la Ciudad de Buenos Aires';
+        return province;
     }
 
     // Every jurisdiction any entity has rates for, alphabetical (es).
@@ -518,10 +537,8 @@ const IVA = 0.21;
             const unverified = option.unverified
                 ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
                 : '';
-            // "Buenos Aires" alone could read as the city (CABA), which has
-            // its own rates; the default says it is the province.
             const province = option.province
-                ? `<p class="result-province">Tasas de ${option.province === DEFAULT_PROVINCE ? 'la provincia de ' : ''}${nbsp(escapeHtml(option.province))}</p>`
+                ? `<p class="result-province">${escapeHtml(resultProvinceLine(option.province))}</p>`
                 : '';
             const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
             return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
@@ -568,6 +585,21 @@ const IVA = 0.21;
         const keep = keepText(calculate(tied[0], amount, includeIVA), usesCents(amount));
         const label = keepLabel(tied.some((o) => o.isMaximum));
         return `${tagLabel()}: ${joinNames(names)}, ${label} ${keep}.`;
+    }
+
+    function formatAnnounceRate(option, includeIVA) {
+        return capitalize(optionRateText(option, includeIVA))
+            .replace(/ (%|\+|IVA)/g, '\u00a0$1')
+            .replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
+    }
+
+    // Screen-reader status when the visitor changes province (issue 92).
+    function mercadoPagoProvinceAnnounce(entities, type, amount, includeIVA, province) {
+        const mp = ranking(entities, type).find((o) => o.entityId === 'mercadopago');
+        if (!mp || !amount) return '';
+        const rate = formatAnnounceRate(mp, includeIVA);
+        const keep = money(calculate(mp, amount, includeIVA).keepMax, usesCents(amount));
+        return `Mercado Pago, tasas de ${provinceAnnounceWhere(province)}: ${rate}, te quedan ${keep}.`;
     }
 
     // Banco Provincia publishes Clave DNI next to its QR, but it is a
@@ -686,6 +718,8 @@ const IVA = 0.21;
         DEFAULT_PROVINCE,
         provinces,
         provinceLabel,
+        resultProvinceLine,
+        mercadoPagoProvinceAnnounce,
         withProvince,
         parseRates,
         paymentType,

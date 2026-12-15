@@ -531,9 +531,19 @@ test('each Point group shows its published rate at $10.000 (issue 92)', () => {
 test('the Mercado Pago row names its province; other rows do not (issue 92)', () => {
     const santaFe = fees.resultsHtml(fees.withProvince(siteData, 'Santa Fe'), 'credito', 10000, true);
     const row = (html, id) => html.split('<li ').find((li) => li.includes(`data-entity="${id}"`));
-    assert.match(row(santaFe, 'mercadopago'), /Tasas de Santa Fe/);
+    assert.match(row(santaFe, 'mercadopago'), /Tasas de\u00a0Santa Fe/);
     assert.doesNotMatch(row(santaFe, 'uala'), /Tasas de/);
-    assert.match(row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago'), /Tasas de la provincia de Buenos Aires/);
+    assert.match(row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago'), /Tasas de la provincia de\u00a0Buenos Aires/);
+    assert.match(
+        row(fees.resultsHtml(fees.withProvince(siteData, 'Ciudad de Buenos Aires'), 'debito', 10000, true), 'mercadopago'),
+        /Tasas de la Ciudad de Buenos Aires/
+    );
+});
+
+test('mercadoPagoProvinceAnnounce reads the Mercado Pago row (issue 92)', () => {
+    const list = fees.withProvince(siteData, 'Santa Fe');
+    const msg = fees.mercadoPagoProvinceAnnounce(list, 'debito', 10000, true, 'Santa Fe');
+    assert.match(msg, /Mercado Pago, tasas de Santa Fe: 3,05 %\s*\+\s*IVA, te quedan \$9\.631\./);
 });
 
 test('an unknown province falls back to the stored fees and keeps markStale flags (issue 92)', () => {

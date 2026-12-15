@@ -6,7 +6,7 @@
 (function () {
     const {
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
-        winnerText, resultsTitle, ranking, withProvince, DEFAULT_AMOUNT, DEFAULT_PROVINCE, AMOUNT_ERRORS
+        winnerText, mercadoPagoProvinceAnnounce, resultsTitle, ranking, withProvince, DEFAULT_AMOUNT, DEFAULT_PROVINCE, AMOUNT_ERRORS
     } = window.fees;
     const { isStale, staleWarning, markStale, verificationSummary, formatDate } = window.verificationDate;
 
@@ -16,7 +16,7 @@
     // Mercado Pago's rates depend on the seller's province. The select is
     // disabled in the HTML (it does nothing without JavaScript) and enabled
     // once the data is read.
-    const provinceInput = document.getElementById('provincia');
+    const provinceInput = document.getElementById('tu-provincia');
     const list = document.getElementById('resultados');
     const aside = document.getElementById('resultados-aparte');
     const amountError = document.getElementById('monto-error');
@@ -33,6 +33,7 @@
     let entities = null;
     let trackTimer = null;
     let announceTimer = null;
+    let lastAnnouncedProvince = DEFAULT_PROVINCE;
     let lastAmountValue = amountInput.value;
     // The last amount that stayed in the field for a moment. A dimmed list
     // shows this one, not a keystroke on the way to an error ("1.000.000.00").
@@ -145,10 +146,27 @@
         clearTimeout(announceTimer);
         announceTimer = setTimeout(() => {
             if (!s.error && s.amount) settledAmount = s.amount;
-            status.textContent = s.error
-                ? AMOUNT_ERRORS[s.error]
-                : winnerText(view(s), s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
+            if (s.error) {
+                status.textContent = AMOUNT_ERRORS[s.error];
+                return;
+            }
+            let msg = winnerText(view(s), s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
+            if (provinceInput && s.province !== lastAnnouncedProvince) {
+                const mpMsg = mercadoPagoProvinceAnnounce(view(s), s.type, s.amount, s.iva, s.province);
+                if (mpMsg) msg = `${msg} ${mpMsg}`;
+                lastAnnouncedProvince = s.province;
+            }
+            status.textContent = msg;
         }, 500);
+    }
+
+    function focusProvinceSelect() {
+        if (!provinceInput || provinceInput.disabled) return;
+        provinceInput.focus({ preventScroll: false });
+    }
+
+    function onProvinceHash() {
+        if (window.location.hash === '#tu-provincia') focusProvinceSelect();
     }
 
     // Groups thousands while typing and keeps the caret next to the same digit.
@@ -273,7 +291,12 @@
         form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         return;
     }
-    if (provinceInput) provinceInput.disabled = false;
+    if (provinceInput) {
+        provinceInput.disabled = false;
+        lastAnnouncedProvince = state().province;
+        window.addEventListener('hashchange', onProvinceHash);
+        onProvinceHash();
+    }
 
     flagStaleProviders();
     trackEntityViews();

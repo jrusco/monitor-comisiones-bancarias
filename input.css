@@ -201,12 +201,27 @@ a:hover { color: var(--color-ink); }
 
 /* Province for Mercado Pago's rates. A native select: 24 options on a phone
    get the system picker. Disabled in the HTML until the calculator runs. */
-.province-field { margin-top: var(--space-4); }
+.province-field {
+    position: relative;
+    margin-top: var(--space-4);
+}
+.province-field::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    right: var(--space-3);
+    top: calc(var(--text-meta--line-height) + var(--space-2) + (var(--size-target) - 8px) / 2);
+    width: 12px;
+    height: 8px;
+    background-color: var(--color-ink);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .province-field select {
     display: block; width: 100%; min-height: var(--size-target); margin-top: var(--space-2);
     padding: 0 var(--space-8) 0 var(--space-3); border: 1px solid var(--color-ink-muted); border-radius: var(--radius-md);
-    background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231b1b1f' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right var(--space-3) center;
-    font: inherit; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; color: var(--color-ink);
+    background: var(--color-surface);
+    font: inherit; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 500; color: var(--color-ink);
     appearance: none; -webkit-appearance: none; cursor: pointer;
 }
 .province-field select:disabled { cursor: default; opacity: 0.7; }

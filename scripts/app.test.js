@@ -66,8 +66,9 @@ function bootApp({ amount = '10.000', medio = 'debito', datos, province = 'Bueno
     const ordenCosto = createElement('input', { name: 'orden', value: 'costo', checked: true });
     const ordenRapido = createElement('input', { name: 'orden', value: 'rapido' });
     // Disabled in the HTML; app.js enables it once the data is read.
-    const provincia = createElement('select', { id: 'provincia', value: province });
+    const provincia = createElement('select', { id: 'tu-provincia', value: province });
     provincia.disabled = true;
+    form.appendChild(provincia);
     [monto, iva, medioDebito, medioCredito, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
 
     const list = createElement('ul', { id: 'resultados' });
@@ -88,6 +89,7 @@ function bootApp({ amount = '10.000', medio = 'debito', datos, province = 'Bueno
         monto,
         iva,
         provincia,
+        'tu-provincia': provincia,
         resultados: list,
         'resultados-titulo': title,
         'calc-peek': peek,
@@ -115,6 +117,8 @@ function bootApp({ amount = '10.000', medio = 'debito', datos, province = 'Bueno
         verificationDate: null,
         gtag() {},
         matchMedia() { return { matches: false }; },
+        location: { hash: '' },
+        addEventListener() {},
         Intl,
         setTimeout,
         clearTimeout,
@@ -160,6 +164,6 @@ test('the province select is enabled once the data loads (issue 92)', () => {
 test('a restored province redraws the Mercado Pago row with its rates (issue 92)', () => {
     const { list } = bootApp({ province: 'Santa Fe' });
     const row = list.innerHTML.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
-    assert.match(row, /Tasas de Santa\u00a0Fe/);
+    assert.match(row, /Tasas de\u00a0Santa\u00a0Fe/);
     assert.match(row, /3,05\u00a0%/);
 });
