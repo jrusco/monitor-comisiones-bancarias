@@ -136,11 +136,15 @@ function sweepFaqLayout() {
 }
 
 test('all FAQ open: viewport fit, cell edges, and no mid-word breaks in tables', async (t) => {
+    // CI sets REQUIRE_BROWSER_TESTS: a missing browser is a failure there, not a skip.
+    const required = process.env.REQUIRE_BROWSER_TESTS === '1';
     if (!puppeteer) {
+        assert.ok(!required, 'puppeteer-core is not installed; the CI step "Install puppeteer-core" must run first');
         t.skip('puppeteer-core not installed');
         return;
     }
     if (!fs.existsSync(CHROME)) {
+        assert.ok(!required, `Chrome not found at ${CHROME}; set CHROME`);
         t.skip(`Chrome not found at ${CHROME}; set CHROME to run the layout sweep`);
         return;
     }
