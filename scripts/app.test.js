@@ -173,7 +173,7 @@ test('a restored province redraws the Mercado Pago row with its rates (issue 92)
 test('a restored crédito en cuotas choice ranks that number of cuotas and shows the note (issue 91)', () => {
     const { title, list, aside } = bootApp({ medio: 'credito', cuotas: '12' });
     assert.match(title.textContent, /con crédito en 12 cuotas sin interés/);
-    assert.match(list.innerHTML, /costo financiero/);
+    assert.match(list.innerHTML, /costo[\s\u00a0]financiero/);
     assert.doesNotMatch(list.innerHTML, /data-entity="galicia"/);
     assert.equal(aside.hidden, false);
     assert.match(aside.textContent, /No publican el costo de cuotas/);
@@ -184,11 +184,11 @@ test('crédito in 1 pago is the plain crédito ranking, and débito ignores the 
     const data = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const { title, list } = bootApp({ medio: 'credito', cuotas: '1' });
     assert.match(title.textContent, /^Te quedan de \$10\.000 con crédito$/);
-    assert.doesNotMatch(list.innerHTML, /costo financiero/);
+    assert.doesNotMatch(list.innerHTML, /costo[\s\u00a0]financiero/);
     for (const entity of new Set(fees.ranking(data, 'credito').map((o) => o.entityId))) {
         assert.ok(list.innerHTML.includes(`data-entity="${entity}"`), entity);
     }
     const debito = bootApp({ amount: '20.000', medio: 'debito', cuotas: '12' });
     assert.match(debito.title.textContent, /con débito$/);
-    assert.doesNotMatch(debito.list.innerHTML, /costo financiero/);
+    assert.doesNotMatch(debito.list.innerHTML, /costo[\s\u00a0]financiero/);
 });

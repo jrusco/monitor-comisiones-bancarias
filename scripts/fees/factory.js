@@ -375,8 +375,10 @@ module.exports = (function () {
     }
 
     // "Comisión 2,7 % + costo financiero 6,1 %": the two parts of a cuotas total.
+    // "costo financiero" is bound with a no-break space, so a 320 px row never
+    // splits it; the rest of the line may still wrap.
     function cuotasParts(option) {
-        return `Comisión ${option.isMaximum ? 'hasta ' : ''}${rateText(option.arancel)} + costo financiero ${pct(option.financing)}`;
+        return `Comisión ${option.isMaximum ? 'hasta ' : ''}${rateText(option.arancel)} + costo\u00a0financiero ${pct(option.financing)}`;
     }
 
     function capitalize(text) {

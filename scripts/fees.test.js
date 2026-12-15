@@ -727,6 +727,15 @@ test('a cuotas row shows the total and its two parts, with and without IVA (issu
     assert.match(off, /\$9\.120/);
 });
 
+test('"costo financiero" and "hasta 7 días hábiles" never break across lines (issue 117)', () => {
+    const html = fees.resultsHtml(cuotasEntities, 'credito-3', 10000, true, null);
+    assert.match(cuotasRow(html, 'exacto'), /costo financiero 6,1 %/);
+    // Only the short phrase is bound; the whole line stays free to wrap.
+    assert.match(cuotasRow(html, 'exacto'), /Comisión 2,7 % \+ costo financiero/);
+    const nave = [{ ...cuotasEntities[0], id: 'n', name: 'N', cuotas: { ...cuotasEntities[0].cuotas, term: 'Hasta 7 días hábiles' } }];
+    assert.match(fees.resultsHtml(nave, 'credito-3', 10000, true, null), /Acreditación hasta 7 días hábiles/);
+});
+
 test('the cuotas commission follows the province (issue 91)', () => {
     const mp = fees.ranking(fees.withProvince(cuotasEntities, 'Santa Fe'), 'credito-3').find((o) => o.entityId === 'mp');
     assert.equal(mp.min, 14.49);
