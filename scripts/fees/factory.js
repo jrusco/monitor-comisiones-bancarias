@@ -607,6 +607,11 @@ module.exports = (function () {
     // the results instead of ranking it. The FAQ reuses the same sentence.
     const CLAVE_DNI_NOT_QR = 'no es un pago con QR: tu cliente paga desde Cuenta DNI con su DNI y un token.';
 
+    // Shown under the QR results while a processor MODO names on its fee page
+    // (Payway, or Fiserv's Clover) is in the ranking.
+    const MODO_NO_FEE = 'MODO no cobra comisión propia: pagás la de tu procesadora.';
+    const MODO_PROCESSORS = ['bna', 'clover'];
+
     // Winners for the home answer: same eligibility as taggedRows / isBest, with a
     // fixed sort mode so prerender never depends on the DOM.
     function answerWinners(entities, type, mode) {
@@ -708,6 +713,7 @@ module.exports = (function () {
             const term = /inmediat/i.test(fee.term) ? 'acreditación inmediata' : `acreditación en ${String(fee.term).toLowerCase()}`;
             parts.push(`${namePlain(entity.name)} también cobra con Clave DNI: ${rateLabel(fee)}${iva}, ${term}. No está en el ranking porque ${CLAVE_DNI_NOT_QR}`);
         }
+        if (options(entities, 'qr').some((o) => MODO_PROCESSORS.includes(o.entityId))) parts.push(MODO_NO_FEE);
         return parts.join(' ');
     }
 

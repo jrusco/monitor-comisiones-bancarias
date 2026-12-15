@@ -101,6 +101,9 @@ function providerNotes(entity, entities) {
                 <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
 }
 
+// MODO sets no fee of its own, so it has a FAQ entry and no data.json row (issue 93).
+const MODO_FEES_URL = 'https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO';
+
 // Mercado Pago charges by province. Everything prerendered uses the default
 // province. The FAQ notes say so and point to the calculator's select.
 const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya</a>';
@@ -127,7 +130,6 @@ function build(entities, html) {
     }
 
     function faqHeadCell(h) {
-        if (h === '') return '<td></td>';
         if (String(h).includes('<')) return `<th scope="col">${h}</th>`;
         return `<th scope="col">${esc(h)}</th>`;
     }
@@ -247,7 +249,7 @@ function build(entities, html) {
     const lower = (s) => esc(s.toLowerCase());
     const debitSettlement = ualaDebit.term.toLowerCase() === mpDebit.term.toLowerCase()
         ? `, ambos con acreditación ${lower(mpDebit.term)}`
-        : ` (Ualá acredita ${lower(ualaDebit.term)} y Mercado Pago ${lower(mpDebit.term)})`;
+        : ` (Ualá Bis acredita ${lower(ualaDebit.term)} y Mercado Pago ${lower(mpDebit.term)})`;
 
     const creditRank = fees.options(entities, 'credito').map((o) => ({
         name: o.name,
@@ -281,10 +283,10 @@ function build(entities, html) {
         },
         {
             // Comparación
-            q: '¿Qué conviene más: Mercado Pago o Ualá para cobrar con tarjeta?',
-            lead: `En débito, <strong>${cheaper(ualaDebit, mpDebit, 'Ualá', 'Mercado Pago')}</strong>: ${rateHtml(ualaDebit)} contra ${rateHtml(mpDebit)}${debitSettlement}.`,
+            q: '¿Qué conviene más: Mercado Pago o Ualá Bis para cobrar con tarjeta?',
+            lead: `En débito, <strong>${cheaper(ualaDebit, mpDebit, 'Ualá Bis', 'Mercado Pago')}</strong>: ${rateHtml(ualaDebit)} contra ${rateHtml(mpDebit)}${debitSettlement}.`,
             table: {
-                head: ['', 'Ualá', 'Mercado Pago'],
+                head: ['Medio', 'Ualá Bis', 'Mercado Pago'],
                 rows: [
                     ['Débito', rateHtml(ualaDebit), rateHtml(mpDebit)],
                     [`Crédito, ${lower(mpCreditNow.term)}`, rateHtml(ualaCredit), rateHtml(mpCreditNow)],
@@ -292,7 +294,7 @@ function build(entities, html) {
                 ]
             },
             points: [
-                'Si necesitás la plata en el momento, Ualá cobra menos en débito y en crédito.',
+                'Si necesitás la plata en el momento, Ualá Bis cobra menos en débito y en crédito.',
                 `Si podés esperar ${lower(mpCredit10.term)}, Mercado Pago baja el crédito a ${rateHtml(mpCredit10)}.`
             ],
             note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
@@ -344,7 +346,7 @@ function build(entities, html) {
             q: '¿Qué conviene más: Getnet o Mercado Pago?',
             lead: `Si podés esperar la acreditación, <strong>${cheaper(getnetCredit, mpCredit10, 'Getnet', 'Mercado Pago', true, false)}</strong> en crédito: hasta ${rateHtml(getnetCredit)} a ${termEsc(getnetCredit.term)} contra ${rateHtml(mpCredit10)} a ${termEsc(mpCredit10.term)}.`,
             table: {
-                head: ['', 'Getnet', 'Mercado Pago'],
+                head: ['Medio', 'Getnet', 'Mercado Pago'],
                 rows: [
                     ['Débito, en el momento', capHtml('getnet', getnetDebitNow), rateHtml(mpDebit)],
                     ['Débito, a plazo', `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`, '—'],
@@ -375,10 +377,10 @@ function build(entities, html) {
         },
         {
             // Comparación
-            q: '¿Naranja X o Ualá: cuál cobra menos?',
-            lead: `En débito, <strong>${cheaper(nxDebit, ualaDebit, 'Naranja X', 'Ualá')}</strong>: ${rateHtml(nxDebit)} contra ${rateHtml(ualaDebit)}.`,
+            q: '¿Naranja X o Ualá Bis: cuál cobra menos?',
+            lead: `En débito, <strong>${cheaper(nxDebit, ualaDebit, 'Naranja X', 'Ualá Bis')}</strong>: ${rateHtml(nxDebit)} contra ${rateHtml(ualaDebit)}.`,
             table: {
-                head: ['', 'Naranja X', 'Ualá'],
+                head: ['Medio', 'Naranja X', 'Ualá Bis'],
                 rows: [
                     ['Débito', `${rateHtml(nxDebit)}, ${whenText(nxDebit.term)}`, `${rateHtml(ualaDebit)}, ${whenText(ualaDebit.term)}`],
                     ['Crédito', `${rateHtml(nxCredit)}, ${whenText(nxCredit.term)}`, `${rateHtml(ualaCredit)}, ${whenText(ualaCredit.term)}`],
@@ -386,7 +388,7 @@ function build(entities, html) {
                 ]
             },
             points: [
-                `En crédito, ${cheaper(nxCredit, ualaCredit, 'Naranja X', 'Ualá')}.`,
+                `En crédito, ${cheaper(nxCredit, ualaCredit, 'Naranja X', 'Ualá Bis')}.`,
                 'Naranja X cobra con el celular (Tap) o QR; Ualá Bis usa un lector que se conecta al celular.'
             ],
             note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
@@ -413,7 +415,7 @@ function build(entities, html) {
             q: '¿Banco Galicia o Mercado Pago: cuál conviene?',
             lead: `Con acreditación en el momento, <strong>${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago', isCap('galicia', galDebitNow), false)}</strong> en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}.`,
             table: {
-                head: ['', esc(byId.galicia.name), esc(byId.mercadopago.name)],
+                head: ['Medio', esc(byId.galicia.name), esc(byId.mercadopago.name)],
                 rows: [
                     ['Débito, en el momento', rateHtml(galDebitNow), rateHtml(mpDebit)],
                     ['Crédito, en el momento', rateHtml(galCreditNow), rateHtml(mpCreditNow)],
@@ -447,7 +449,7 @@ function build(entities, html) {
             q: '¿Clover o Getnet: cuál conviene?',
             lead: `En crédito en 1 pago, <strong>${cheaper(cloverCredit, getnetCredit, 'Clover', 'Getnet', isCap('clover', cloverCredit), isCap('getnet', getnetCredit))}</strong>: ${capHtml('clover', cloverCredit)} ${whenText(cloverCredit.term)} contra ${capHtml('getnet', getnetCredit)} ${whenText(getnetCredit.term)}.`,
             table: {
-                head: ['', 'Clover', 'Getnet'],
+                head: ['Medio', 'Clover', 'Getnet'],
                 rows: [
                     ['Débito', `${capHtml('clover', cloverDebit)}, ${whenText(cloverDebit.term)}`, `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`],
                     ['Crédito en 1 pago', `${capHtml('clover', cloverCredit)}, ${whenText(cloverCredit.term)}`, `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`],
@@ -461,11 +463,30 @@ function build(entities, html) {
             note: 'Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
         },
         {
+            // Tasa (red de pago sin comisión propia: las cifras salen de Payway y Clover)
+            q: '¿Cuánto cobra MODO de comisión a los comercios?',
+            lead: 'MODO <strong>no cobra comisión propia</strong>: pagás la que cobra tu procesadora por los pagos con QR.',
+            table: {
+                head: ['Medio', fees.displayName(byId.bna.name), fees.displayName(byId.clover.name)],
+                rows: [
+                    ['QR con transferencias', capHtml('bna', bnaQR), capHtml('clover', cloverQR)],
+                    ['QR con débito', capHtml('bna', bnaDebit), capHtml('clover', cloverDebit)],
+                    ['QR con crédito en 1 pago', capHtml('bna', bnaCredit), capHtml('clover', cloverCredit)]
+                ]
+            },
+            points: [
+                'Por eso MODO no está en el ranking: buscá la comisión de tu procesadora.',
+                'Si cobrás con otra procesadora, pagás la comisión de esa procesadora.'
+            ],
+            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor.',
+            source: `<a href="${MODO_FEES_URL}" rel="noopener" target="_blank">Comisiones para aceptar MODO</a>`
+        },
+        {
             // Definición
             q: '¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?',
-            lead: 'Un agregador, como Mercado Pago o Ualá, cobra tus ventas con su propia cuenta. Un banco adquirente, como Banco Provincia, las procesa a nombre de tu comercio.',
+            lead: 'Un agregador, como Mercado Pago o Ualá Bis, cobra tus ventas con su propia cuenta. Un banco adquirente, como Banco Provincia, las procesa a nombre de tu comercio.',
             table: {
-                head: ['', 'Agregador', 'Banco adquirente'],
+                head: ['Aspecto', 'Agregador', 'Banco adquirente'],
                 rows: [
                     ['Comisión', 'Más alta, la fija el agregador', 'Más baja, se negocia con tu comercio'],
                     ['Alta', 'Simple, desde el celular', 'Con cuenta y trámite en el banco'],
@@ -565,7 +586,7 @@ function build(entities, html) {
                 '@type': 'Dataset',
                 '@id': `${SITE}#datos`,
                 name: 'Comisiones por cobro con tarjeta en Argentina',
-                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
+                description: 'Comisiones públicas de Mercado Pago, Ualá Bis, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
                 url: SITE,
                 inLanguage: 'es-AR',
                 isAccessibleForFree: true,
