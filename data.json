@@ -800,7 +800,7 @@
         "feeUrl": "https://ar.clover.com/clover-app/",
         "apiUrl": "N/A - Tasas solo en la web de Clover",
         "hasApi": false,
-        "lastUpdated": "2026-12-15T12:32:52Z",
+        "lastUpdated": "2026-12-15T14:42:22Z",
         "notes": [
             "QR con transferencias: sin costo los primeros 90 días corridos desde el alta.",
             "Monotributistas: 0 % en débito, y el crédito en 1 pago se acredita en 1 día hábil sin costo financiero los primeros 90 días corridos desde el alta. Después se suma el costo financiero (TNA vigente).",

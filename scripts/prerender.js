@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const fees = require('./fees/index.js');
-const { META_DESCRIPTION, pageTitle } = require('./seo');
+const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
@@ -428,7 +428,7 @@ function build(entities, html) {
         },
         {
             // Tasa
-            q: '¿Cuánto cobra Clover por cobrar con débito y crédito?',
+            q: '¿Cuánto cobra Clover de comisión por cobrar con débito, crédito y QR?',
             lead: `Clover cobra <strong>${rateHtml(cloverDebit)}</strong> en débito, con acreditación ${whenText(cloverDebit.term)}, y <strong>${rateHtml(cloverCredit)}</strong> en crédito en 1 pago, con acreditación ${whenText(cloverCredit.term)}.`,
             table: {
                 head: ['Medio', 'Comisión', 'Acreditación'],
@@ -439,8 +439,8 @@ function build(entities, html) {
                 ]
             },
             points: (byId.clover.notes || []).filter((n) => /^(Monotributistas|QR)/.test(n)).map(esc),
-            note: 'Clover es la plataforma de cobro de Fiserv. La tabla tiene las tasas para comercios que no son monotributistas.',
-            source: sourceLink(byId.clover, 'Tasas de Clover')
+            note: 'Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). La tabla tiene las comisiones para comercios que no son monotributistas.',
+            source: sourceLink(byId.clover, 'Comisiones de Clover')
         },
         {
             // Comparación
@@ -458,7 +458,7 @@ function build(entities, html) {
                 `En débito, ${cheaper(cloverDebit, getnetDebit, 'Clover', 'Getnet', isCap('clover', cloverDebit), isCap('getnet', getnetDebit))}.`,
                 'Los dos son adquirentes: liquidan a nombre de tu comercio. Getnet acredita en el momento solo en cuentas Santander.'
             ],
-            note: 'Las tasas de Getnet son máximos publicados: tu contrato puede tener una tasa menor. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+            note: 'Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
         },
         {
             // Definición
@@ -646,10 +646,12 @@ function build(entities, html) {
     html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(pageTitle(monthLabel))}</title>`);
     const imageAlt = `cobrocontarjeta.com.ar: ¿Cuánto te cobran por vender con tarjeta? Logos de ${entityList}.`;
     html = html.replace(/<meta property="og:site_name" content="[^"]*">/, '<meta property="og:site_name" content="cobrocontarjeta.com.ar">');
-    html = html.replace(/<meta property="og:image" content="[^"]*">/, '<meta property="og:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
-    html = html.replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image-v3.png">');
+    html = html.replace(/<meta property="og:image" content="[^"]*">/, '<meta property="og:image" content="https://cobrocontarjeta.com.ar/og-image-v4.png">');
+    html = html.replace(/<meta name="twitter:image" content="[^"]*">/, '<meta name="twitter:image" content="https://cobrocontarjeta.com.ar/og-image-v4.png">');
     html = html.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${esc(META_DESCRIPTION)}">`);
-  // og:title, og:description, twitter:title and twitter:description stay as authored in index.html.
+    html = html.replace(/<meta property="og:description" content="[^"]*">/, () => `<meta property="og:description" content="${esc(SOCIAL_DESCRIPTION)}">`);
+    html = html.replace(/<meta name="twitter:description" content="[^"]*">/, () => `<meta name="twitter:description" content="${esc(SOCIAL_DESCRIPTION)}">`);
+    // og:title and twitter:title stay as authored in index.html.
     html = html.replace(/<meta property="og:image:alt" content="[^"]*">/, () => `<meta property="og:image:alt" content="${esc(imageAlt)}">`);
     html = html.replace(/<meta name="twitter:image:alt" content="[^"]*">/, () => `<meta name="twitter:image:alt" content="${esc(imageAlt)}">`);
     html = html.replace(

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { build } = require('./prerender');
-const { META_DESCRIPTION, pageTitle } = require('./seo');
+const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary } = require('./verification-date');
 
 const root = path.join(__dirname, '..');
@@ -17,6 +17,8 @@ test('home title and meta description match SEO sign-off', () => {
     const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
     assert.ok(html.includes(`<title>${pageTitle(monthLabel)}</title>`));
     assert.ok(html.includes(`<meta name="description" content="${META_DESCRIPTION}">`));
+    assert.ok(html.includes(`<meta property="og:description" content="${SOCIAL_DESCRIPTION}">`));
+    assert.ok(html.includes(`<meta name="twitter:description" content="${SOCIAL_DESCRIPTION}">`));
     const headerWhen = formatDate(summary.datetime);
     assert.ok(headerWhen && html.includes(headerWhen), 'title month and header date share verificationSummary.datetime');
 });
@@ -192,8 +194,8 @@ test('og:image and twitter:image point at the same 1200x630 PNG in the repo', ()
     assert.equal(png.readUInt32BE(16), Number(meta('property', 'og:image:width')));
     assert.equal(png.readUInt32BE(20), Number(meta('property', 'og:image:height')));
     assert.ok(
-        png.equals(fs.readFileSync(path.join(root, 'og-image-v3.png'))),
-        'og-image-v3.png must match the current preview. Run: node scripts/render-og-image.js'
+        png.equals(fs.readFileSync(path.join(root, 'og-image-v4.png'))),
+        'og-image-v4.png must match the current preview. Run: node scripts/render-og-image.js'
     );
 });
 
@@ -256,8 +258,8 @@ test('Clover has FAQ entries with rates and source (issue 93)', () => {
     const { html } = build(readData(), readHtml());
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
-    const rate = faq.find((q) => /cobra Clover/.test(q.name));
-    const compare = faq.find((q) => /Clover o Getnet/.test(q.name));
+    const rate = faq.find((q) => q.name === '¿Cuánto cobra Clover de comisión por cobrar con débito, crédito y QR?');
+    const compare = faq.find((q) => q.name === '¿Clover o Getnet: cuál conviene?');
     assert.ok(rate, 'Clover rate FAQ');
     assert.match(rate.acceptedAnswer.text, /^Clover cobra 1 % \+ IVA en débito, con acreditación a 1 día hábil, y 1,8 % \+ IVA en crédito en 1 pago, con acreditación a 8 días hábiles/);
     assert.match(rate.acceptedAnswer.text, /Monotributistas: 0\s% en débito/);
@@ -265,8 +267,12 @@ test('Clover has FAQ entries with rates and source (issue 93)', () => {
     // Getnet publishes ceilings: Clover can be cheaper than the ceiling, never "more expensive".
     assert.match(compare.acceptedAnswer.text, /^En crédito en 1 pago, Clover cobra menos que el máximo publicado de Getnet: 1,8 % \+ IVA a 8 días hábiles .* contra hasta 2 % \+ IVA a 8 días hábiles\./);
     assert.match(compare.acceptedAnswer.text, /En débito, Getnet cobra como mucho lo mismo que Clover\./);
+    assert.ok(rate.acceptedAnswer.text.includes('Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). La tabla tiene las comisiones para comercios que no son monotributistas.'));
+    assert.ok(compare.acceptedAnswer.text.includes('Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor.'));
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
     assert.ok(faqHtml.includes('href="https://ar.clover.com/clover-app/"'));
+    assert.match(faqHtml, />Comisiones de Clover</);
+    assert.doesNotMatch(faqHtml, />Tasas de Clover</);
     const card = html.match(/<article class="provider" id="entidad-clover"[\s\S]*?<\/article>/)[0];
     assert.ok(card.includes('assets/logos/clover.svg'));
     assert.ok(!/máximo/i.test(card), 'Clover publishes exact rates, not ceilings');
