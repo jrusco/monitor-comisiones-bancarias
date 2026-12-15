@@ -13,6 +13,11 @@ const browserUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 
 var httpClient = &http.Client{Timeout: 45 * time.Second}
 
+// maxPageBytes caps how much of a response FetchPage reads. The largest fee
+// page today is about 160 KB, so 10 MiB leaves room while stopping a runaway
+// or hostile response from filling memory. A variable so tests can lower it.
+var maxPageBytes int64 = 10 << 20
+
 func FetchPage(url string) (string, error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
@@ -32,9 +37,12 @@ func FetchPage(url string) (string, error) {
 		return "", fmt.Errorf("HTTP %d from %s", resp.StatusCode, url)
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxPageBytes+1))
 	if err != nil {
 		return "", fmt.Errorf("reading response: %w", err)
+	}
+	if int64(len(body)) > maxPageBytes {
+		return "", fmt.Errorf("response from %s exceeds %d bytes", url, maxPageBytes)
 	}
 	return string(body), nil
 }
