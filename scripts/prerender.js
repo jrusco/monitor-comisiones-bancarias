@@ -292,13 +292,17 @@ function buildPage(entities, html) {
     if (cuotasRank.length < 2) throw new Error('prerender: fewer than 2 providers with a 3-cuotas cost in data.json. Update the cuotas FAQ in scripts/prerender.js.');
     // "2026-12-31" -> "31/12/2026".
     const dmy = (iso) => iso.split('-').reverse().join('/');
-    // A rate with an end date (Nave) says so right after the number. An offer
-    // already ended at the data date is not ranked, so it never gets here.
+    // A rate with an end date (Nave) says so right after the number, in a block
+    // span of its own: it wraps inside the cell, so the column is only as wide
+    // as the short rate and the longest word, and the table fits at 320 px. The
+    // space before the span keeps the JSON-LD text "7,56 % (oferta ...)".
+    // An offer already ended at the data date is not ranked, so it never gets here.
     const cuotasCell = (entityId, count) => {
         const row = fees.ranking([byId[entityId]], `credito-${count}`)[0];
         if (!row) return '—';
         const until = byId[entityId].cuotas.validUntil;
-        return esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}${until ? ` (oferta hasta el ${dmy(until)})` : ''}`);
+        const rate = esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`);
+        return until ? `${rate} <span class="faq-sub">(oferta hasta el ${esc(dmy(until))})</span>` : rate;
     };
     const cuotasTable = cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))]);
     const cuotasHasDash = cuotasTable.some((row) => row.includes('—'));

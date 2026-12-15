@@ -333,7 +333,11 @@ test('a ceiling below every exact rate ranks first but gets no "Menor costo" tag
     assert.match(rows[1], /Menor costo/);
     assert.equal(fees.winnerText(entities, 'qr', 10000, true), 'Menor costo: Alfa, te quedan $9.903.');
     // With only ceilings, the sentence names the lowest one, "como mínimo".
-    assert.match(fees.winnerText([entities[0]], 'qr', 10000, true), /^Menor costo: Ceiling, te quedan como mínimo/);
+    assert.match(fees.winnerText([entities[0]], 'qr', 10000, true), /^Tope más bajo: Ceiling, te quedan como mínimo/);
+    // With an exact row present the winner is exact, and keeps "Menor costo".
+    assert.match(fees.winnerText(entities, 'qr', 10000, true), /^Menor costo: Alfa,/);
+    // The cuotas sentence follows: only caps in the tab -> "tope más bajo".
+    assert.match(spaces(fees.winnerText([cuotasEntities[1]], 'credito-3', 10000, true)), /^Crédito en 3 cuotas, tope más bajo: Tope, te quedan como mínimo/);
 });
 
 test('the ranking shows one row per provider: its cheapest option', () => {

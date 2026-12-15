@@ -694,7 +694,8 @@ const IVA = 0.21;
             const names = fallback.map((o) => o.name).filter((name, i, all) => all.indexOf(name) === i);
             const keep = keepText(calculate(top, amount, includeIVA), usesCents(amount));
             const label = keepLabel(fallback.some((o) => o.isMaximum));
-            return `Menor costo: ${joinNames(names)}, ${label} ${keep}.`;
+            // A cap on top is named like the tag on a cap: "Tope más bajo".
+            return `${top.isMaximum ? 'Tope más bajo' : 'Menor costo'}: ${joinNames(names)}, ${label} ${keep}.`;
         }
         const names = [...new Set(tied.map((o) => o.name))];
         const keep = keepText(calculate(tied[0], amount, includeIVA), usesCents(amount));
