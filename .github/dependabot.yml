@@ -1,10 +1,26 @@
 version: 2
 updates:
+  # Minor and patch bumps arrive as one grouped PR per ecosystem.
+  # Major bumps are left out of the groups, so each opens its own PR.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     groups:
-      github-actions:
+      github-actions-minor-patch:
         patterns:
           - '*'
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go-minor-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
