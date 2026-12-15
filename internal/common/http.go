@@ -26,6 +26,9 @@ func FetchPage(url string) (string, error) {
 	req.Header.Set("User-Agent", browserUserAgent)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
 	req.Header.Set("Accept-Language", "es-AR,es;q=0.9,en;q=0.8")
+	// Provider pages are always read fresh: ask caches to revalidate.
+	req.Header.Set("Cache-Control", "no-cache")
+	req.Header.Set("Pragma", "no-cache")
 
 	resp, err := httpClient.Do(req)
 	if err != nil {

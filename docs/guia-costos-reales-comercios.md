@@ -4,7 +4,7 @@
 
 Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: aranceles, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-**Datos al 2026-12-15.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las tarifas de las entidades que compara el monitor (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza el monitor cada semana. Si una cifra lleva ⚠️, pasaron más de 90 días desde su última verificación.
+**Datos al 2026-12-15.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las tarifas de las entidades que compara el monitor (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza el monitor cada semana. Si una cifra lleva ⚠️, pasaron más de 90 días desde su última verificación.
 
 Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.
 
@@ -63,6 +63,9 @@ Estas filas salen tal cual de `data.json`. Los aranceles de Mercado Pago son los
 | Banco Galicia (Nave) [^dj-galicia] | Crédito | Inmediata | 5,8% + IVA | 2026-12-15 |
 | Banco Galicia (Nave) [^dj-galicia] | Crédito | Hasta 18 días hábiles | 1,8% + IVA (máximo publicado) | 2026-12-15 |
 | Banco Galicia (Nave) [^dj-galicia] | QR (Dinero en cuenta) | Inmediata | 0,8% + IVA | 2026-12-15 |
+| Clover [^dj-clover] | Débito | 1 día hábil | 1% + IVA | 2026-12-15 |
+| Clover [^dj-clover] | Crédito | 8 días hábiles (persona física o pequeña empresa) | 1,8% + IVA | 2026-12-15 |
+| Clover [^dj-clover] | QR (Transferencias) | Inmediato | 0,8% + IVA | 2026-12-15 |
 
 ### 2.2 Otras tarifas publicadas
 
@@ -272,7 +275,7 @@ Estas afirmaciones circulan pero no encontramos una fuente primaria, así que no
 
 ## 9. Cómo se mantiene esta guía
 
-- Los aranceles de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia se actualizan cuando el monitor actualiza `data.json`. Las demás cifras viven en `docs/guia-costos/fuentes.json`, cada una con su fuente, vigencia y fecha de verificación.
+- Los aranceles de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia se actualizan cuando el monitor actualiza `data.json`. Las demás cifras viven en `docs/guia-costos/fuentes.json`, cada una con su fuente, vigencia y fecha de verificación.
 - Regenerá la guía con `node scripts/build-guide.js`. La CI falla si la guía quedó desactualizada respecto de sus fuentes.
 - `node scripts/build-guide.js --links` revisa que ningún enlace devuelva error.
 - Revisá cada trimestre lo que más cambia: precios de terminales, coeficientes de cuotas, tasas de Mercado Pago, Payway y Getnet, fechas de promociones, la vigencia del mecanismo de la RG 5817/2026 (vence en diciembre de 2026), la situación de las billeteras ante el impuesto al cheque y las alícuotas de ARBA y SIRTAC.
@@ -290,6 +293,7 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 [^dj-getnet]: Getnet: tarifas de `data.json`, verificadas por el monitor el 2026-12-15. Fuente: <https://www.getnet.net/ar/aranceles>.
 [^dj-naranjax]: Naranja X: tarifas de `data.json`, verificadas por el monitor el 2026-12-15. Fuente: <https://www.naranjax.com/codigo-qr-comercios>.
 [^dj-galicia]: Banco Galicia (Nave): tarifas de `data.json`, verificadas por el monitor el 2026-12-15. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
+[^dj-clover]: Clover: tarifas de `data.json`, verificadas por el monitor el 2026-12-15. Fuente: <https://ar.clover.com/clover-app/>.
 [^mp_caba]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán). Vigente: 2026-03-06. Verificado: 2026-12-10. <https://www.mercadopago.com.ar/ayuda/2779>
 [^mp_pba_plazos]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla Buenos Aires, Chubut, Córdoba y Entre Ríos). Vigente: 2026-03-06. Verificado: 2026-12-10. <https://www.mercadopago.com.ar/ayuda/2779>
 [^mp_extranjeras]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (nota sobre tarjetas de crédito extranjeras y Sucrédito). Vigente: 2026-03-06. Verificado: 2026-12-10. <https://www.mercadopago.com.ar/ayuda/2779>
