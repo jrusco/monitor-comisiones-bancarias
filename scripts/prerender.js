@@ -218,6 +218,9 @@ function build(entities, html) {
     const galCreditNow = need('galicia', 'crédito inmediato', (c, t) => /Crédito/.test(c) && isNow(t));
     const galCredit = need('galicia', 'crédito a plazo', (c, t) => /Crédito/.test(c) && !isNow(t));
     const galQR = need('galicia', 'QR dinero en cuenta', (c) => /^QR/.test(c));
+    const cloverDebit = need('clover', 'débito', (c) => /Débito/.test(c));
+    const cloverCredit = need('clover', 'crédito en 1 pago', (c) => /Crédito/.test(c));
+    const cloverQR = need('clover', 'QR con transferencias', (c) => /^QR/.test(c));
 
     // capA/capB: the rate is a published ceiling ("hasta"). The real fee can
     // be lower, so a ceiling can prove the other side is not cheaper, but
@@ -424,6 +427,40 @@ function build(entities, html) {
             note: `${MP_PROVINCE_NOTE}.`
         },
         {
+            // Tasa
+            q: '¿Cuánto cobra Clover por cobrar con débito y crédito?',
+            lead: `Clover cobra <strong>${rateHtml(cloverDebit)}</strong> en débito ${whenText(cloverDebit.term)} y <strong>${rateHtml(cloverCredit)}</strong> en crédito en 1 pago ${whenText(cloverCredit.term)}.`,
+            table: {
+                head: ['Medio', 'Comisión', 'Acreditación'],
+                rows: [
+                    ['Débito', rateHtml(cloverDebit), termEsc(cloverDebit.term)],
+                    ['Crédito en 1 pago', rateHtml(cloverCredit), termEsc(cloverCredit.term)],
+                    ['QR con transferencias', rateHtml(cloverQR), termEsc(cloverQR.term)]
+                ]
+            },
+            points: (byId.clover.notes || []).filter((n) => /^(Monotributistas|QR)/.test(n)).map(esc),
+            note: 'Clover es la marca de terminales de Fiserv. Son las tasas que publica para comercios que no son monotributistas; las de monotributistas son más bajas en débito.',
+            source: sourceLink(byId.clover, 'Tasas de Clover')
+        },
+        {
+            // Comparación
+            q: '¿Clover o Getnet: cuál conviene?',
+            lead: `En crédito en 1 pago, <strong>${cheaper(cloverCredit, getnetCredit, 'Clover', 'Getnet', false, true)}</strong>: ${rateHtml(cloverCredit)} ${whenText(cloverCredit.term)} contra hasta ${rateHtml(getnetCredit)} ${whenText(getnetCredit.term)}.`,
+            table: {
+                head: ['', 'Clover', 'Getnet'],
+                rows: [
+                    ['Débito', `${rateHtml(cloverDebit)}, ${whenText(cloverDebit.term)}`, `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`],
+                    ['Crédito en 1 pago', `${rateHtml(cloverCredit)}, ${whenText(cloverCredit.term)}`, `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`],
+                    ['QR', `${rateHtml(cloverQR)}, con transferencias`, `${capHtml('getnet', getnetQR)}, con dinero en cuenta`]
+                ]
+            },
+            points: [
+                `En débito, ${cheaper(cloverDebit, getnetDebit, 'Clover', 'Getnet', false, true)}.`,
+                'Los dos son adquirentes: liquidan a nombre de tu comercio. Getnet acredita en el momento solo en cuentas Santander.'
+            ],
+            note: 'Las tasas de Getnet son máximos publicados: tu contrato puede tener una tasa menor. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+        },
+        {
             // Definición
             q: '¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?',
             lead: 'Un agregador, como Mercado Pago o Ualá, cobra tus ventas con su propia cuenta. Un banco adquirente, como Banco Provincia, las procesa a nombre de tu comercio.',
@@ -528,7 +565,7 @@ function build(entities, html) {
                 '@type': 'Dataset',
                 '@id': `${SITE}#datos`,
                 name: 'Comisiones por cobro con tarjeta en Argentina',
-                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
+                description: 'Comisiones públicas de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia por cobrar con débito, crédito y QR, verificadas semanalmente en las páginas oficiales de cada entidad.',
                 url: SITE,
                 inLanguage: 'es-AR',
                 isAccessibleForFree: true,

@@ -5,7 +5,7 @@
 // oldest-verification instant as the header "Verificado el …" date (formatDate on
 // summary.datetime in scripts/prerender.js).
 const META_DESCRIPTION =
-    'Calculá cuánto te cobran de comisión por vender con débito, crédito o QR en Mercado Pago, Ualá, Getnet, Naranja X, Payway, Nave y Banco Provincia. Datos oficiales, verificados cada semana.';
+    'Calculá cuánto te cobran de comisión por vender con débito, crédito o QR en Mercado Pago, Ualá, Getnet, Naranja X, Clover, Payway, Nave y Banco Provincia. Datos oficiales, verificados cada semana.';
 
 const TITLE_SUFFIX = 'Mercado Pago, Ualá, Getnet y más';
 

@@ -88,6 +88,9 @@
   --color-galicia-dark: #b34700;
   --color-naranjax-primary: #fe5000;
   --color-naranjax-dark: #50007f;
+  --color-clover-primary: #228800;
+  /* Clover green is 4.37:1 on slate-50; its darker logo green is 10.99:1. */
+  --color-clover-dark: #004400;
 }
 
 /* ---------- Base ---------- */

@@ -252,6 +252,22 @@ test('Naranja X has FAQ entries with rates and source (issue 79)', () => {
     assert.ok(faqHtml.includes('href="https://www.naranjax.com/codigo-qr-comercios"'));
 });
 
+test('Clover has FAQ entries with rates and source (issue 93)', () => {
+    const { html } = build(readData(), readHtml());
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const rate = faq.find((q) => /cobra Clover/.test(q.name));
+    const compare = faq.find((q) => /Clover o Getnet/.test(q.name));
+    assert.ok(rate, 'Clover rate FAQ');
+    assert.match(rate.acceptedAnswer.text, /Clover cobra 1 % \+ IVA en débito a 1 día hábil y 1,8 % \+ IVA en crédito en 1 pago/);
+    assert.ok(compare, 'Clover vs Getnet FAQ');
+    const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    assert.ok(faqHtml.includes('href="https://ar.clover.com/clover-app/"'));
+    const card = html.match(/<article class="provider" id="entidad-clover"[\s\S]*?<\/article>/)[0];
+    assert.ok(card.includes('assets/logos/clover.svg'));
+    assert.ok(!/máximo/i.test(card), 'Clover publishes exact rates, not ceilings');
+});
+
 test('a published ceiling keeps its label in the credit ranking (issue 62)', () => {
     const { html } = build(readData(), readHtml());
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
