@@ -5,7 +5,7 @@ Las respuestas se generan en `scripts/prerender.js` desde `data.json`. Cada una 
 | Parte | Obligatoria | Qué va |
 | --- | --- | --- |
 | `lead` | Sí | Una oración que responde la pregunta. La cifra o el veredicto clave va en `<strong>`. Máximo unas 25 palabras. |
-| `table` | No | Los números para comparar: `{ head, rows }`. La primera columna es la fila (`th`). Con la primera celda de `head` vacía, la tabla compara columnas (por ejemplo, Ualá contra Mercado Pago). |
+| `table` | No | Los números para comparar: `{ head, rows }`. La primera columna es la fila (`th`). La primera celda de `head` nombra las filas ("Medio", "Opción", "Aspecto") y nunca va vacía. Para comparar proveedores, usá una columna por proveedor (por ejemplo, Ualá Bis contra Mercado Pago). |
 | `points` | No | 2 o 3 viñetas cortas: "Elegí X si…", diferencias, pasos. Una idea por viñeta. |
 | `note` | No | Letra chica: región, condiciones de contrato, IVA, normativa. |
 | `source` | No | Enlace a la página oficial. |

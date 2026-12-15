@@ -104,7 +104,7 @@ test('the FAQ reads settlement terms from data.json', () => {
     const data = readData();
     data.find((e) => e.id === 'uala').fees.find((f) => /Débito/.test(f.concept)).term = '24 hs';
     const { html } = build(data, readHtml());
-    assert.match(html, /Ualá acredita 24 hs y Mercado Pago en el momento/);
+    assert.match(html, /Ualá Bis acredita 24 hs y Mercado Pago en el momento/);
 });
 
 test('the Payway card says its rates are maximums, shows its conditions and no Banco Nación logo (issue 66)', () => {
@@ -286,6 +286,29 @@ test('a published ceiling keeps its label in the credit ranking (issue 62)', () 
     assert.match(credit, /Banco Galicia \(Nave\) hasta 18 días hábiles arancel máximo [\d,]+ % \+ IVA/);
     assert.match(credit, /Getnet a 8 días hábiles arancel máximo/);
     assert.doesNotMatch(credit, /, a Inmediata|, a Hasta/);
+});
+
+test('MODO has a FAQ entry built from the Payway and Clover rows, and no row (issue 93)', () => {
+    const data = readData();
+    assert.ok(!data.some((e) => /modo/i.test(e.id) || /\bMODO\b/.test(e.name)), 'MODO must not be a data.json row');
+    const modoAnswer = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity
+        .find((q) => q.name === '¿Cuánto cobra MODO de comisión a los comercios?').acceptedAnswer.text;
+    assert.match(modoAnswer(readHtml()), /^MODO no cobra comisión propia: pagás la que cobra tu procesadora/);
+    assert.ok(readHtml().includes('href="https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO"'));
+    data.find((e) => e.id === 'bna').fees.find((f) => /Transferencias/.test(f.concept)).rate = '0.71% + IVA';
+    data.find((e) => e.id === 'clover').fees.find((f) => /^QR/.test(f.concept)).rate = '0.72% + IVA';
+    assert.match(modoAnswer(build(data, readHtml()).html), /QR con transferencias hasta 0,71\s% \+ IVA 0,72\s% \+ IVA/);
+});
+
+test('FAQ tables label every column and name Ualá Bis the same way (issue 103)', () => {
+    const faq = readHtml().match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    const heads = [...faq.matchAll(/<thead>([\s\S]*?)<\/thead>/g)].map((m) => m[1]);
+    assert.ok(heads.length > 0);
+    for (const head of heads) {
+        assert.doesNotMatch(head, /<td|<th[^>]*>\s*<\/th>/, 'a FAQ header cell is empty');
+    }
+    assert.doesNotMatch(faq, /Ualá(?![\s\u00a0]Bis)/);
 });
 
 test('the new providers rank in every calculator tab (issue 62)', () => {

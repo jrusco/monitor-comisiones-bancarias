@@ -132,6 +132,17 @@ test('explains Clave DNI under the QR results instead of ranking it (issue 68)',
     assert.equal(fees.asideText(bapro, 'debito'), '');
 });
 
+test('the QR note says MODO has no fee of its own while its processors are ranked (issue 93)', () => {
+    const note = 'MODO no cobra comisión propia: pagás la de tu procesadora.';
+    const clover = { id: 'clover', name: 'Clover', fees: [
+        { concept: 'Débito', term: '1 día hábil', rate: '1% + IVA' },
+        { concept: 'QR (Transferencias)', term: 'Inmediato', rate: '0.8% + IVA' }
+    ] };
+    assert.equal(fees.asideText([clover], 'qr'), note);
+    assert.equal(fees.asideText([clover], 'debito'), '');
+    assert.equal(fees.asideText([{ ...clover, id: 'x' }], 'qr'), '');
+});
+
 test('asideText covers IVA, non-immediate terms and unparseable rates', () => {
     const one = (rate, term = 'Inmediato') => fees.asideText([{ id: 'x', name: 'X', fees: [{ concept: 'Clave DNI (Token)', term, rate }] }], 'qr');
     assert.equal(one('Bonificado'), '');
