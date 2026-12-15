@@ -356,7 +356,7 @@ function build(entities, html) {
                 `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago', true, false)}. Getnet acredita en el momento solo en cuentas Santander.`,
                 'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
             ],
-            note: `Las tasas de Getnet son máximos publicados. ${MP_PROVINCE_NOTE}.`
+            note: `Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor. ${MP_PROVINCE_NOTE}.`
         },
         {
             // Tasa

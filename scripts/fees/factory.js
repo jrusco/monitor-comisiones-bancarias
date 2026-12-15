@@ -75,13 +75,13 @@ module.exports = (function () {
     }
 
     // Result-row line under Mercado Pago: "Tasas de la provincia de …" or
-    // "Tasas de la Ciudad de Buenos Aires" (only "Buenos Aires" kept together).
+    // "Tasas de CABA" (Juan, 15 Dec 2026: the short label is fine).
     function resultProvinceLine(province) {
         if (province === DEFAULT_PROVINCE) {
             return `Tasas de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
         }
         if (province === CABA) {
-            return 'Tasas de la Ciudad de Buenos\u00a0Aires';
+            return 'Tasas de\u00a0CABA';
         }
         return `Tasas de\u00a0${nbsp(province)}`;
     }
