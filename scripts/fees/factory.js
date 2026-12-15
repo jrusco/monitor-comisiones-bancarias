@@ -87,16 +87,16 @@ module.exports = (function () {
         return PROVINCE_LABEL[name] ?? name;
     }
 
-    // Result-row line under Mercado Pago: "Tasas de la provincia de …" or
-    // "Tasas de la Ciudad de Buenos Aires".
+    // Result-row line under Mercado Pago: "Comisiones de la provincia de …",
+    // "Comisiones de la Ciudad de Buenos Aires" or "Comisiones de Santa Fe".
     function resultProvinceLine(province) {
         if (province === DEFAULT_PROVINCE) {
-            return `Tasas de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
+            return `Comisiones de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
         }
         if (province === CABA) {
-            return 'Tasas de la Ciudad de\u00a0Buenos Aires';
+            return 'Comisiones de la Ciudad de\u00a0Buenos Aires';
         }
-        return `Tasas de\u00a0${nbsp(province)}`;
+        return `Comisiones de\u00a0${nbsp(province)}`;
     }
 
     function provinceAnnounceWhere(province) {
@@ -119,7 +119,7 @@ module.exports = (function () {
     // is replaced by the province's row with the same concept and term.
     // When the province is unknown, or lacks a row for any fee, the entity
     // keeps its stored fees and says they are the default province's, so a
-    // row labelled "Tasas de Santa Fe" never shows a Buenos Aires rate.
+    // row labelled "Comisiones de Santa Fe" never shows a Buenos Aires rate.
     // Other fields, such as unverified from markStale, are kept.
     function withProvince(entities, province) {
         return entities.map((entity) => {
@@ -217,6 +217,7 @@ module.exports = (function () {
                     isMaximum: Boolean(entity.ratesAreMaximum) || rowIsMaximum,
                     product: productLabel(fee.concept),
                     term: fee.term,
+                    type,
                     // The province these rates are for, on providers that
                     // charge by province (Mercado Pago); '' elsewhere.
                     province: entity.ratesByProvince ? (entity.province || DEFAULT_PROVINCE) : '',
@@ -373,8 +374,8 @@ module.exports = (function () {
     // includeIVA false (the visitor turned IVA off) says "sin IVA", so a row
     // never claims IVA the amounts beside it leave out.
     function optionRateText(option, includeIVA = true) {
-        // A cuotas total is more than the arancel, so its ceiling reads "hasta".
-        const ceiling = option.financing ? 'hasta ' : 'arancel máximo ';
+        // A cuotas total or a crédito rate reads "hasta"; débito and QR keep "arancel máximo".
+        const ceiling = option.financing || option.type === 'credito' ? 'hasta ' : 'arancel máximo ';
         return `${option.isMaximum ? ceiling : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
     }
 
@@ -578,8 +579,11 @@ module.exports = (function () {
     }
 
     const eligible = (o) => !o.isMaximum && !o.unverified;
-    function tagLabel() {
-        return sortOrder() === 'rapido' ? 'Cobro más rápido' : 'Menor costo';
+    // "Tope más bajo" when the tagged rows are published maximums ("hasta"):
+    // they are the lowest ceiling, not an exact price.
+    function tagLabel(tagged = []) {
+        if (sortOrder() === 'rapido') return 'Cobro más rápido';
+        return [...tagged].some((o) => o.isMaximum) ? 'Tope más bajo' : 'Menor costo';
     }
 
     function taggedRows(rows) {
@@ -633,16 +637,19 @@ module.exports = (function () {
                 ? `<p class="result-province">${escapeHtml(resultProvinceLine(option.province))}</p>`
                 : '';
             const keepSr = option.isMaximum ? 'Te quedan como mínimo' : 'Te quedan';
+            // The visible "como mínimo" is hidden from screen readers: the
+            // sr-only text before it already says "Te quedan como mínimo".
+            const keepMin = option.isMaximum ? '<span class="result-min" aria-hidden="true">como mínimo</span>' : '';
             return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
                 ${logo}
                 <div class="result-who">
-                    ${isBestRow ? `<span class="result-tag">${tagLabel()}</span>` : ''}
+                    ${isBestRow ? `<span class="result-tag">${tagLabel(best)}</span>` : ''}
                     <p class="result-name">${nameHtml(option.name)}${product}</p>
                     <p class="result-meta">${rateNbsp}${note}</p>${parts}
                     <p class="result-payout">${payout}</p>${province}${unverified}
                 </div>
                 <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">${keepSr} </span>${keep}</p>
+                    <p class="result-keep"><span class="sr-only">${keepSr} </span>${keepMin}${keep}</p>
                     <p class="result-fee"><span class="sr-only">${option.financing ? 'Costo' : 'Comisión'}: </span>${fee}</p>
                 </div>
             </li>`;
@@ -683,7 +690,7 @@ module.exports = (function () {
         const names = [...new Set(tied.map((o) => o.name))];
         const keep = keepText(calculate(tied[0], amount, includeIVA), usesCents(amount));
         const label = keepLabel(tied.some((o) => o.isMaximum));
-        return `${tagLabel()}: ${joinNames(names)}, ${label} ${keep}.`;
+        return `${tagLabel(tied)}: ${joinNames(names)}, ${label} ${keep}.`;
     }
 
     function formatAnnounceRate(option, includeIVA) {
@@ -698,7 +705,7 @@ module.exports = (function () {
         if (!mp || !amount) return '';
         const rate = formatAnnounceRate(mp, includeIVA);
         const keep = money(calculate(mp, amount, includeIVA).keepMax, usesCents(amount));
-        return `Mercado Pago, tasas de ${provinceAnnounceWhere(province)}: ${rate}, te quedan ${keep}.`;
+        return `Mercado Pago, comisiones de ${provinceAnnounceWhere(province)}: ${rate}, te quedan ${keep}.`;
     }
 
     // Banco Provincia publishes Clave DNI next to its QR, but it is a

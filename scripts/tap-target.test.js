@@ -10,7 +10,7 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('size-target is 44 px and every segmented chip is at least that wide and tall (issue 117)', () => {
+test('size-target is 44 px and every segmented chip is at least that wide and tall (PR #117)', () => {
     const css = read('input.css');
     assert.match(css, /--size-target:\s*44px/);
     const rule = css.match(/\.segmented-options span \{([^}]*)\}/)[1];
@@ -19,14 +19,14 @@ test('size-target is 44 px and every segmented chip is at least that wide and ta
     assert.match(rule, /justify-content:\s*center/);
 });
 
-test('the province select keeps its label below the top edge after the jump (issue 117)', () => {
+test('the province select keeps its label below the top edge after the jump (PR #117)', () => {
     const css = read('input.css');
     // label line height (20 px) + gap (8 px) = 28 px; html scroll-padding-top adds 16 px.
     assert.match(css, /\.province-field select \{ scroll-margin-top: calc\(var\(--text-meta--line-height\) \+ var\(--space-2\)\); \}/);
     assert.match(css, /html \{[^}]*scroll-padding-top:\s*var\(--space-4\)/);
 });
 
-test('the compiled stylesheet carries both rules (issue 117)', () => {
+test('the compiled stylesheet carries both rules (PR #117)', () => {
     const min = read('tailwind.min.css');
     assert.match(min, /\.segmented-options span\{[^}]*min-width:var\(--size-target\)/);
     assert.match(min, /\.province-field select\{scroll-margin-top:calc\(var\(--text-meta--line-height\) \+ var\(--space-2\)\)/);

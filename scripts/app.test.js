@@ -166,7 +166,7 @@ test('the province select is enabled once the data loads (issue 92)', () => {
 test('a restored province redraws the Mercado Pago row with its rates (issue 92)', () => {
     const { list } = bootApp({ province: 'Santa Fe' });
     const row = list.innerHTML.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
-    assert.match(row, /Tasas de\u00a0Santa\u00a0Fe/);
+    assert.match(row, /Comisiones de\u00a0Santa\u00a0Fe/);
     assert.match(row, /3,05\u00a0%/);
 });
 

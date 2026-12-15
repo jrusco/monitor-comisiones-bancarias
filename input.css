@@ -193,8 +193,10 @@ a:hover { color: var(--color-ink); }
     .iva-toggle:hover { color: var(--color-ink); }
 }
 .segmented-options input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-/* Number of cuotas: only with Crédito selected. */
+/* Number of cuotas: only with Crédito selected. 16 px above, like every other
+   control group, so it is not read as part of the Crédito chips. */
 .cuotas-picker { display: none; }
+.calc-card .segmented.cuotas-picker { margin-top: var(--space-4); }
 .calc-card:has(input[name="medio"][value="credito"]:checked) .cuotas-picker { display: block; }
 /* Sort order: two equal halves on phones so the longer label never wraps alone. */
 .sort-options label { flex: 1 1 0; }
@@ -267,6 +269,8 @@ a:hover { color: var(--color-ink); }
 .result-money { text-align: right; flex: none; }
 .result-keep { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 700; color: var(--color-keep); white-space: nowrap; }
 .result-row.is-best .result-keep { font-size: var(--text-title); line-height: var(--text-title--line-height); color: var(--color-keep-deep); letter-spacing: -0.01em; }
+/* "como mínimo" over the amount of a cap ("hasta") row, 13px like the fee line. */
+.result-min { display: block; font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 400; letter-spacing: 0; color: var(--color-ink-soft); }
 .result-fee { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-fee); white-space: nowrap; }
 @media (max-width: 479px) {
     .range-part { display: block; }

@@ -95,7 +95,7 @@ function providerNotes(entity, entities) {
     // Rates by province (Mercado Pago): the card shows the default province
     // and links to the calculator's select. Already HTML.
     if (entity.ratesByProvince) {
-        notes.unshift(`Tasas de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
+        notes.unshift(`Comisiones de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
     }
     if (entity.cuotas) notes.push(...[cuotasNote(entity)].filter(Boolean), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
     return notes.length ? `
@@ -290,10 +290,18 @@ function buildPage(entities, html) {
     // the order of the 3-cuotas ranking.
     const cuotasRank = fees.ranking(entities, 'credito-3');
     if (cuotasRank.length < 2) throw new Error('prerender: fewer than 2 providers with a 3-cuotas cost in data.json. Update the cuotas FAQ in scripts/prerender.js.');
+    // "2026-12-31" -> "31/12/2026".
+    const dmy = (iso) => iso.split('-').reverse().join('/');
+    // A rate with an end date (Nave) says so right after the number. An offer
+    // already ended at the data date is not ranked, so it never gets here.
     const cuotasCell = (entityId, count) => {
         const row = fees.ranking([byId[entityId]], `credito-${count}`)[0];
-        return row ? esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`) : '—';
+        if (!row) return '—';
+        const until = byId[entityId].cuotas.validUntil;
+        return esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}${until ? ` (oferta hasta el ${dmy(until)})` : ''}`);
     };
+    const cuotasTable = cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))]);
+    const cuotasHasDash = cuotasTable.some((row) => row.includes('—'));
     const cuotasSilent = entities.filter((e) => !e.cuotas).map((e) => esc(e.name));
 
     // Each answer follows a template (see docs/faq-estilo.md):
@@ -349,17 +357,17 @@ function buildPage(entities, html) {
         },
         {
             // Ranking
-            q: '¿Cuánto me cuesta ofrecer crédito en cuotas sin interés?',
-            lead: `Por una venta con crédito en 3 cuotas pagás <strong>entre ${esc(fees.rateText(cuotasRank[0]))} y ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA</strong>, según el proveedor.`,
+            q: '¿Cuánto cobran de comisión por ofrecer cuotas sin interés?',
+            lead: `Por una venta con crédito en 3 cuotas, el costo publicado va de <strong>${esc(fees.rateText(cuotasRank[0]))} a ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA</strong>, según el proveedor.`,
             table: {
                 head: ['Opción', ...fees.CUOTAS.map((n) => `${n} cuotas`)],
-                rows: cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))])
+                rows: cuotasTable
             },
             points: [
                 'Cada número suma la comisión por la venta y el costo financiero. Tu cliente no paga interés.',
                 '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.'
             ],
-            note: `A todos los números se les suma 21 % de IVA. No incluyen retenciones impositivas.${cuotasSilent.length ? ` No publican este costo: ${cuotasSilent.join(' y ')}.` : ''} ${MP_PROVINCE_NOTE}.`
+            note: `${cuotasHasDash ? '«—» significa que ese proveedor no ofrece ese plan. ' : ''}A todos los números se les suma 21 % de IVA. No incluyen retenciones impositivas.${cuotasSilent.length ? ` No publican este costo: ${cuotasSilent.join(' y ')}.` : ''} ${MP_PROVINCE_NOTE}.`
         },
         {
             // Tasa (procesador)
@@ -530,7 +538,7 @@ function buildPage(entities, html) {
                 'Por eso MODO no está en el ranking: buscá la comisión de tu procesadora.',
                 'Si cobrás con otra procesadora, pagás la comisión de esa procesadora.'
             ],
-            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor. Las comisiones de Clover son las que publica Clover; si cobrás con MODO por el QR de Fiserv, pueden ser distintas.',
+            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor. Las comisiones de Clover son las de su página oficial; si cobrás con MODO por el QR de Fiserv, tu comisión puede ser distinta.',
             source: `<a href="${MODO_FEES_URL}" rel="noopener" target="_blank">Comisiones para aceptar MODO</a>`
         },
         {
