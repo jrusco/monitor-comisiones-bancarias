@@ -72,18 +72,28 @@ func parseTable(t *goquery.Selection) (table, error) {
 		}
 	}
 	out := table{}
-	trs.Slice(1, goquery.ToEnd).Each(func(_ int, tr *goquery.Selection) {
+	var rowErr error
+	trs.Slice(1, goquery.ToEnd).EachWithBreak(func(i int, tr *goquery.Selection) bool {
 		tds := tr.Find("td")
 		if tds.Length() != len(cols) {
-			return
+			rowErr = fmt.Errorf("rate table row %d has %d cells, the header has %d columns", i+1, tds.Length(), len(cols))
+			return false
 		}
 		cells := map[string]string{}
 		tds.Each(func(i int, td *goquery.Selection) {
 			cells[cols[i]] = common.CleanText(td.Text())
 		})
 		label := strings.ToLower(asterisksRE.ReplaceAllString(cells[colLabel], ""))
+		if _, dup := out[label]; dup {
+			rowErr = fmt.Errorf("rate table has two %q rows", label)
+			return false
+		}
 		out[label] = cells
+		return true
 	})
+	if rowErr != nil {
+		return nil, rowErr
+	}
 	return out, nil
 }
 
@@ -157,9 +167,27 @@ func scrape(html string) (rates, error) {
 		return rates{}, err
 	}
 
-	text := common.CleanText(doc.Find(".pricing-terms").Text())
-	if !noIVARE.MatchString(text) {
-		return rates{}, fmt.Errorf("footnote \"No incluye IVA\" not found; data.json shows Clover's rates + IVA")
+	// Each tab has its own terms modal, in tab order. Footnotes are read
+	// from the modal of the table they qualify, never from both at once.
+	modals := doc.Find(".pricing-terms .pricing-modal")
+	if modals.Length() != len(wantTabs) {
+		return rates{}, fmt.Errorf("found %d terms modals, want %d (monotributista, general)", modals.Length(), len(wantTabs))
+	}
+	monoText := common.CleanText(modals.Eq(0).Text())
+	text := common.CleanText(modals.Eq(1).Text())
+	for name, t := range map[string]string{"general": text, "monotributo": monoText} {
+		if !noIVARE.MatchString(t) {
+			return rates{}, fmt.Errorf("%s terms: footnote \"No incluye IVA\" not found; data.json shows Clover's rates + IVA", name)
+		}
+	}
+	// The monotributo table is the one with 2-cuota credit at no financing
+	// cost; the general table has no such row. This keeps the tabs apart
+	// even if both debit rates become equal.
+	if _, ok := mono["crédito 2 cuotas"]; !ok {
+		return rates{}, fmt.Errorf("monotributo table has no \"Crédito 2 cuotas\" row; the tabs may have changed")
+	}
+	if _, ok := general["crédito 2 cuotas"]; ok {
+		return rates{}, fmt.Errorf("general table now has a \"Crédito 2 cuotas\" row; the tabs may have changed")
 	}
 
 	var r rates
@@ -203,20 +231,23 @@ func scrape(html string) (rates, error) {
 	}
 	m = qrFreeRE.FindStringSubmatch(text)
 	if m == nil {
-		return rates{}, fmt.Errorf("footnote on the QR free period and its later rate not found")
+		return rates{}, fmt.Errorf("general terms: footnote on the QR free period and its later rate not found")
+	}
+	if mm := qrFreeRE.FindStringSubmatch(monoText); mm == nil || mm[1] != m[1] || mm[2] != m[2] {
+		return rates{}, fmt.Errorf("monotributo terms: QR footnote differs from the general one (%q vs %q); data.json has one QR row", mm, m)
 	}
 	r.qrFreeDays = atoi(m[1])
 	if r.qr, err = common.ParseRate(m[2] + "%"); err != nil {
 		return rates{}, err
 	}
 
-	m = contadoRE.FindStringSubmatch(text)
+	m = contadoRE.FindStringSubmatch(monoText)
 	if m == nil {
 		return rates{}, fmt.Errorf("footnote on monotributo contado without financing cost not found")
 	}
 	r.monoFreeDays = atoi(m[1])
 
-	if m = posnetRE.FindStringSubmatch(text); m == nil {
+	if m = posnetRE.FindStringSubmatch(monoText); m == nil {
 		return rates{}, fmt.Errorf("footnote on the free Posnet terminal not found")
 	}
 	r.posnetMonths = atoi(m[1])
@@ -239,8 +270,18 @@ func (r rates) validate() error {
 			return err
 		}
 	}
-	if r.creditDaysSmall < 1 || r.creditDaysSmall > 30 {
-		return fmt.Errorf("crédito en 1 pago: %d business days is outside the expected band", r.creditDaysSmall)
+	if !(1 <= r.creditDaysSmall && r.creditDaysSmall <= r.creditDaysMedium && r.creditDaysMedium <= r.creditDaysLarge && r.creditDaysLarge <= 30) {
+		return fmt.Errorf("crédito en 1 pago: terms %d/%d/%d business days are out of order or outside 1-30", r.creditDaysSmall, r.creditDaysMedium, r.creditDaysLarge)
+	}
+	for name, v := range map[string]int{"QR free period": r.qrFreeDays, "monotributo contado free period": r.monoFreeDays} {
+		if v < 1 || v > 365 {
+			return fmt.Errorf("%s: %d days is outside 1-365", name, v)
+		}
+	}
+	for name, v := range map[string]int{"Posnet": r.posnetMonths, "Clover Flex": r.flexMonths} {
+		if v < 1 || v > 60 {
+			return fmt.Errorf("free %s: %d months is outside 1-60", name, v)
+		}
 	}
 	return nil
 }
@@ -261,15 +302,15 @@ func (r rates) values() []common.FeeValue {
 func (r rates) notes() []string {
 	mono := "Monotributistas: " + common.PctES(r.monoDebit) + " en débito"
 	if r.monoCredit == r.credit {
-		mono += fmt.Sprintf(", y el crédito en 1 pago se acredita en 1 día hábil sin costo financiero los primeros %d días desde el alta. Después se suma el costo financiero (TNA vigente).", r.monoFreeDays)
+		mono += fmt.Sprintf(", y el crédito en 1 pago se acredita en 1 día hábil sin costo financiero los primeros %d días corridos desde el alta. Después se suma el costo financiero (TNA vigente).", r.monoFreeDays)
 	} else {
-		mono += fmt.Sprintf(" y %s + IVA en crédito en 1 pago, acreditado en 1 día hábil sin costo financiero los primeros %d días desde el alta. Después se suma el costo financiero (TNA vigente).", common.PctES(r.monoCredit), r.monoFreeDays)
+		mono += fmt.Sprintf(" y %s + IVA en crédito en 1 pago, acreditado en 1 día hábil sin costo financiero los primeros %d días corridos desde el alta. Después se suma el costo financiero (TNA vigente).", common.PctES(r.monoCredit), r.monoFreeDays)
 	}
 	return []string{
-		fmt.Sprintf("QR con transferencias: sin costo los primeros %d días desde el alta.", r.qrFreeDays),
+		fmt.Sprintf("QR con transferencias: sin costo los primeros %d días corridos desde el alta.", r.qrFreeDays),
 		mono,
 		fmt.Sprintf("Crédito en 1 pago: %d días hábiles para medianas empresas y %d para grandes contribuyentes.", r.creditDaysMedium, r.creditDaysLarge),
-		fmt.Sprintf("Terminal Posnet (monotributistas) o Clover Flex bonificada por %d meses.", r.flexMonths),
+		fmt.Sprintf("Terminal bonificada por %d meses: Posnet para monotributistas y Clover Flex para el resto.", r.flexMonths),
 	}
 }
 
@@ -292,34 +333,47 @@ func apply(entity *common.Entity, r rates) (bool, error) {
 	return updated, nil
 }
 
+// update scrapes html into the Clover row of data and stamps lastUpdated.
+// Any error leaves the row, lastUpdated included, as it was.
+func update(data []common.Entity, html string, now time.Time) (bool, error) {
+	scraped, err := scrape(html)
+	if err != nil {
+		return false, err
+	}
+	fmt.Printf("  Débito %.2f%%; crédito en 1 pago %.2f%% (%d días hábiles); QR %.2f%% (gratis %d días)\n",
+		scraped.debit, scraped.credit, scraped.creditDaysSmall, scraped.qr, scraped.qrFreeDays)
+	entity := common.FindEntityByID(data, cloverID)
+	if entity == nil {
+		return false, fmt.Errorf("entity %q not found in %s", cloverID, common.DataFile)
+	}
+	trial := *entity
+	trial.Fees = append([]common.Fee(nil), entity.Fees...)
+	updated, err := apply(&trial, scraped)
+	if err != nil {
+		return false, err
+	}
+	trial.LastUpdated = now.UTC().Format(time.RFC3339)
+	*entity = trial
+	return updated, nil
+}
+
 func run() error {
-	// A cache-busting query string: the CDN caches the page for 5 minutes.
+	// A cache-busting query string on top of FetchPage's no-cache headers:
+	// the CDN caches the page for 5 minutes.
 	url := fmt.Sprintf("%s?cb=%d", feeURL, time.Now().Unix())
 	fmt.Printf("Fetching Clover fees from %s\n", url)
 	html, err := common.FetchPage(url)
 	if err != nil {
 		return err
 	}
-	scraped, err := scrape(html)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("  Débito %.2f%%; crédito en 1 pago %.2f%% (%d días hábiles); QR %.2f%% (gratis %d días)\n",
-		scraped.debit, scraped.credit, scraped.creditDaysSmall, scraped.qr, scraped.qrFreeDays)
-
 	data, err := common.LoadData()
 	if err != nil {
 		return err
 	}
-	entity := common.FindEntityByID(data, cloverID)
-	if entity == nil {
-		return fmt.Errorf("entity %q not found in %s", cloverID, common.DataFile)
-	}
-	updated, err := apply(entity, scraped)
+	updated, err := update(data, html, time.Now())
 	if err != nil {
 		return err
 	}
-	entity.LastUpdated = time.Now().UTC().Format(time.RFC3339)
 	if err := common.SaveData(data); err != nil {
 		return err
 	}

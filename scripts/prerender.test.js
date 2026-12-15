@@ -259,8 +259,12 @@ test('Clover has FAQ entries with rates and source (issue 93)', () => {
     const rate = faq.find((q) => /cobra Clover/.test(q.name));
     const compare = faq.find((q) => /Clover o Getnet/.test(q.name));
     assert.ok(rate, 'Clover rate FAQ');
-    assert.match(rate.acceptedAnswer.text, /Clover cobra 1 % \+ IVA en débito a 1 día hábil y 1,8 % \+ IVA en crédito en 1 pago/);
+    assert.match(rate.acceptedAnswer.text, /^Clover cobra 1 % \+ IVA en débito, con acreditación a 1 día hábil, y 1,8 % \+ IVA en crédito en 1 pago, con acreditación a 8 días hábiles/);
+    assert.match(rate.acceptedAnswer.text, /Monotributistas: 0\s% en débito/);
     assert.ok(compare, 'Clover vs Getnet FAQ');
+    // Getnet publishes ceilings: Clover can be cheaper than the ceiling, never "more expensive".
+    assert.match(compare.acceptedAnswer.text, /^En crédito en 1 pago, Clover cobra menos que el máximo publicado de Getnet: 1,8 % \+ IVA a 8 días hábiles .* contra hasta 2 % \+ IVA a 8 días hábiles\./);
+    assert.match(compare.acceptedAnswer.text, /En débito, Getnet cobra como mucho lo mismo que Clover\./);
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
     assert.ok(faqHtml.includes('href="https://ar.clover.com/clover-app/"'));
     const card = html.match(/<article class="provider" id="entidad-clover"[\s\S]*?<\/article>/)[0];
@@ -283,7 +287,7 @@ test('the new providers rank in every calculator tab (issue 62)', () => {
     const data = readData();
     for (const type of ['debito', 'credito', 'qr']) {
         const ids = new Set(fees.options(data, type).map((o) => o.entityId));
-        for (const id of ['getnet', 'galicia']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
+        for (const id of ['getnet', 'galicia', 'clover']) assert.ok(ids.has(id), `${id} missing from the ${type} ranking`);
     }
 });
 

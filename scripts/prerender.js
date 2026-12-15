@@ -429,7 +429,7 @@ function build(entities, html) {
         {
             // Tasa
             q: '¿Cuánto cobra Clover por cobrar con débito y crédito?',
-            lead: `Clover cobra <strong>${rateHtml(cloverDebit)}</strong> en débito ${whenText(cloverDebit.term)} y <strong>${rateHtml(cloverCredit)}</strong> en crédito en 1 pago ${whenText(cloverCredit.term)}.`,
+            lead: `Clover cobra <strong>${rateHtml(cloverDebit)}</strong> en débito, con acreditación ${whenText(cloverDebit.term)}, y <strong>${rateHtml(cloverCredit)}</strong> en crédito en 1 pago, con acreditación ${whenText(cloverCredit.term)}.`,
             table: {
                 head: ['Medio', 'Comisión', 'Acreditación'],
                 rows: [
@@ -439,23 +439,23 @@ function build(entities, html) {
                 ]
             },
             points: (byId.clover.notes || []).filter((n) => /^(Monotributistas|QR)/.test(n)).map(esc),
-            note: 'Clover es la marca de terminales de Fiserv. Son las tasas que publica para comercios que no son monotributistas; las de monotributistas son más bajas en débito.',
+            note: 'Clover es la plataforma de cobro de Fiserv. La tabla tiene las tasas para comercios que no son monotributistas.',
             source: sourceLink(byId.clover, 'Tasas de Clover')
         },
         {
             // Comparación
             q: '¿Clover o Getnet: cuál conviene?',
-            lead: `En crédito en 1 pago, <strong>${cheaper(cloverCredit, getnetCredit, 'Clover', 'Getnet', false, true)}</strong>: ${rateHtml(cloverCredit)} ${whenText(cloverCredit.term)} contra hasta ${rateHtml(getnetCredit)} ${whenText(getnetCredit.term)}.`,
+            lead: `En crédito en 1 pago, <strong>${cheaper(cloverCredit, getnetCredit, 'Clover', 'Getnet', isCap('clover', cloverCredit), isCap('getnet', getnetCredit))}</strong>: ${capHtml('clover', cloverCredit)} ${whenText(cloverCredit.term)} contra ${capHtml('getnet', getnetCredit)} ${whenText(getnetCredit.term)}.`,
             table: {
                 head: ['', 'Clover', 'Getnet'],
                 rows: [
-                    ['Débito', `${rateHtml(cloverDebit)}, ${whenText(cloverDebit.term)}`, `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`],
-                    ['Crédito en 1 pago', `${rateHtml(cloverCredit)}, ${whenText(cloverCredit.term)}`, `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`],
-                    ['QR', `${rateHtml(cloverQR)}, con transferencias`, `${capHtml('getnet', getnetQR)}, con dinero en cuenta`]
+                    ['Débito', `${capHtml('clover', cloverDebit)}, ${whenText(cloverDebit.term)}`, `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`],
+                    ['Crédito en 1 pago', `${capHtml('clover', cloverCredit)}, ${whenText(cloverCredit.term)}`, `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`],
+                    ['QR', `${capHtml('clover', cloverQR)}, con transferencias`, `${capHtml('getnet', getnetQR)}, con dinero en cuenta`]
                 ]
             },
             points: [
-                `En débito, ${cheaper(cloverDebit, getnetDebit, 'Clover', 'Getnet', false, true)}.`,
+                `En débito, ${cheaper(cloverDebit, getnetDebit, 'Clover', 'Getnet', isCap('clover', cloverDebit), isCap('getnet', getnetDebit))}.`,
                 'Los dos son adquirentes: liquidan a nombre de tu comercio. Getnet acredita en el momento solo en cuentas Santander.'
             ],
             note: 'Las tasas de Getnet son máximos publicados: tu contrato puede tener una tasa menor. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
