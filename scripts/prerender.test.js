@@ -296,7 +296,7 @@ test('MODO has a FAQ entry built from the Payway and Clover rows, and no row (is
         .find((q) => q.name === '¿Cuánto cobra MODO de comisión a los comercios?').acceptedAnswer.text;
     assert.match(modoAnswer(readHtml()), /^MODO no cobra comisión propia: pagás la que cobra tu procesadora/);
     // Clover's column is Clover's own published rates; Fiserv's QR page can differ (issue 117).
-    assert.ok(modoAnswer(readHtml()).includes('La tabla muestra las comisiones publicadas por Clover; cobrando con MODO por el QR de Fiserv, las comisiones pueden ser distintas.'));
+    assert.ok(modoAnswer(readHtml()).includes('Las comisiones de Clover son las que publica Clover; si cobrás con MODO por el QR de Fiserv, pueden ser distintas.'));
     assert.ok(readHtml().includes('href="https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO"'));
     data.find((e) => e.id === 'bna').fees.find((f) => /Transferencias/.test(f.concept)).rate = '0.71% + IVA';
     data.find((e) => e.id === 'clover').fees.find((f) => /^QR/.test(f.concept)).rate = '0.72% + IVA';
@@ -407,4 +407,32 @@ test('each provider card shows its cuotas costs with their source (issue 91)', (
     assert.match(card('bna'), /3 cuotas, hasta 2 % \+ 14,47 %/);
     assert.match(card('uala'), /Crédito en cuotas sin interés/);
     assert.doesNotMatch(card('bapro'), /cuotas sin interés/i);
+});
+
+test('the prerender reads cuotas end dates at the data date, not at the wall clock (issue 117)', () => {
+    const fees = require('./fees/index.js');
+    const data = readData();
+    const html = readHtml();
+    const builds = ['2026-12-15T12:00:00-03:00', '2027-01-01T00:00:00-03:00', '2031-06-01T00:00:00Z'].map((iso) => {
+        const previous = fees.setNow(() => new Date(iso));
+        try {
+            return build(data, html).html;
+        } finally {
+            fees.setNow(previous);
+        }
+    });
+    assert.equal(builds[1], builds[0]);
+    assert.equal(builds[2], builds[0]);
+    assert.equal(builds[0], html, 'the committed index.html is what build makes from data.json');
+    // Nave's offer ends 31/12/2026 and data.json is dated before that: still listed.
+    const faq = (page) => page.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    assert.match(faq(builds[0]), /hasta 7,56/);
+    // The data's own date decides: once the data is dated after the offer, it is gone.
+    const later = data.map((e) => ({ ...e, lastUpdated: '2027-01-02T10:00:00Z' }));
+    assert.doesNotMatch(faq(build(later, html).html), /hasta 7,56/);
+    // build() puts the caller's clock back.
+    const marker = () => new Date('2020-01-01T00:00:00Z');
+    fees.setNow(marker);
+    build(data, html);
+    assert.equal(fees.setNow(), marker);
 });

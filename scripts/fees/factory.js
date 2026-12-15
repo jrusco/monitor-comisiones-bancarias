@@ -133,10 +133,14 @@ module.exports = (function () {
     }
 
     // The clock the cuotas end dates are read against. Tests set it with
-    // setNow(() => new Date(...)); setNow() puts the real clock back.
-    let clock = () => new Date();
+    // setNow(() => new Date(...)); setNow() puts the real clock back. It
+    // returns the clock it replaces, so a caller can restore it.
+    const realClock = () => new Date();
+    let clock = realClock;
     function setNow(fn) {
-        clock = fn || (() => new Date());
+        const previous = clock;
+        clock = fn || realClock;
+        return previous;
     }
 
     // True while a provider's cuotas offer runs. cuotas.validUntil

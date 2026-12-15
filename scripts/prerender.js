@@ -122,7 +122,22 @@ const MODO_FEES_URL = 'https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%
 const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya</a>';
 const MP_PROVINCE_NOTE = `Las comisiones de Mercado Pago son las de la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK} en la calculadora`;
 
+// index.html is a function of data.json alone, never of the day it is built.
+// The cuotas end dates (validUntil) are read against the newest lastUpdated
+// in the data, the same clock markStale uses (buildTime). So the static page
+// keeps listing an offer that ends after that date until the weekly job
+// regenerates data.json; the live calculator reads the real clock and drops
+// the offer at 00:00 ART on the day after its last day.
 function build(entities, html) {
+    const previous = fees.setNow(() => new Date(buildTime(entities)));
+    try {
+        return buildPage(entities, html);
+    } finally {
+        fees.setNow(previous);
+    }
+}
+
+function buildPage(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
 
     function displayConcept(concept) {
@@ -515,7 +530,7 @@ function build(entities, html) {
                 'Por eso MODO no está en el ranking: buscá la comisión de tu procesadora.',
                 'Si cobrás con otra procesadora, pagás la comisión de esa procesadora.'
             ],
-            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor. La tabla muestra las comisiones publicadas por Clover; cobrando con MODO por el QR de Fiserv, las comisiones pueden ser distintas.',
+            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor. Las comisiones de Clover son las que publica Clover; si cobrás con MODO por el QR de Fiserv, pueden ser distintas.',
             source: `<a href="${MODO_FEES_URL}" rel="noopener" target="_blank">Comisiones para aceptar MODO</a>`
         },
         {
