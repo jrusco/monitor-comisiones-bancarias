@@ -38,6 +38,10 @@ type Entity struct {
 	// table. A scraper that writes them must rebuild them on every run.
 	Notes []string `json:"notes,omitempty"`
 	Fees  []Fee    `json:"fees"`
+	// RatesByProvince holds Mercado Pago's rows for each of the 24
+	// jurisdictions, keyed by the name its fee pages use. Fees stay equal
+	// to the Buenos Aires rows so every other consumer keeps working.
+	RatesByProvince map[string][]Fee `json:"ratesByProvince,omitempty"`
 }
 
 func LoadData() ([]Entity, error) {

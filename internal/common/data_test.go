@@ -40,7 +40,23 @@ const fixtureJSON = `[
                 "term": "En el momento",
                 "rate": "0.80% - 6.29% + IVA (según medio)"
             }
-        ]
+        ],
+        "ratesByProvince": {
+            "Buenos Aires": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.25% + IVA"
+                }
+            ],
+            "Santa Fe": [
+                {
+                    "concept": "Point - Débito",
+                    "term": "En el momento",
+                    "rate": "3.05% + IVA"
+                }
+            ]
+        }
     },
     {
         "id": "bna",
