@@ -36,7 +36,7 @@ To trigger manually: Go to **Actions** → **Update Fees** → **Run workflow**
 
 ### Manual Updates (Local)
 
-Requires Go 1.24+
+Requires Go 1.26+
 
 ```bash
 go run ./cmd/update-mercadopago
