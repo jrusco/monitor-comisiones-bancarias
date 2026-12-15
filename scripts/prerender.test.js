@@ -127,9 +127,9 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const faqLd = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
     const credit = faqLd.find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
-    assert.match(credit, /Payway[^.:]*arancel máximo 2\s%/);
+    assert.match(credit, /Payway[^.:]*hasta 2\s%/);
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
-    assert.match(faqHtml, /Payway <span class="faq-sub">[\s\S]*?<td>arancel máximo 2\s%/);
+    assert.match(faqHtml, /Payway <span class="faq-sub">[\s\S]*?<td>hasta 2\s%/);
     assert.doesNotMatch(faqHtml, /Payway \(vía BNA\)/);
 
     // Clave DNI: the FAQ and its JSON-LD say it is not a QR payment (issue 68).
@@ -147,9 +147,12 @@ function faqBodyPlain(htmlBody) {
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
         .replace(/&amp;/g, '&')
+        // The nbsp between "vence el" and the date is the one kept in the JSON-LD.
+        .replace(/(vence el)\u00a0/g, '$1\u0001')
         .replace(/\u00a0/g, ' ')
         .replace(/\s+/g, ' ')
-        .trim();
+        .trim()
+        .replace(/\u0001/g, '\u00a0');
 }
 
 test('every FAQ answer opens with a lead and JSON-LD text matches the visible body', () => {
@@ -283,8 +286,8 @@ test('a published ceiling keeps its label in the credit ranking (issue 62)', () 
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const credit = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity
         .find((q) => /tarjeta de crédito/.test(q.name)).acceptedAnswer.text;
-    assert.match(credit, /Banco Galicia \(Nave\) hasta 18 días hábiles arancel máximo [\d,]+ % \+ IVA/);
-    assert.match(credit, /Getnet a 8 días hábiles arancel máximo/);
+    assert.match(credit, /Banco Galicia \(Nave\) hasta 18 días hábiles hasta [\d,]+ % \+ IVA/);
+    assert.match(credit, /Getnet a 8 días hábiles hasta/);
     assert.doesNotMatch(credit, /, a Inmediata|, a Hasta/);
 });
 
@@ -295,6 +298,8 @@ test('MODO has a FAQ entry built from the Payway and Clover rows, and no row (is
         .find((n) => n['@type'] === 'FAQPage').mainEntity
         .find((q) => q.name === '¿Cuánto cobra MODO de comisión a los comercios?').acceptedAnswer.text;
     assert.match(modoAnswer(readHtml()), /^MODO no cobra comisión propia: pagás la que cobra tu procesadora/);
+    // Clover's column is Clover's own published rates; Fiserv's QR page can differ (PR #117).
+    assert.ok(modoAnswer(readHtml()).includes('Las comisiones de Clover son las de su página oficial; si cobrás con MODO por el QR de Fiserv, tu comisión puede ser distinta.'));
     assert.ok(readHtml().includes('href="https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO"'));
     data.find((e) => e.id === 'bna').fees.find((f) => /Transferencias/.test(f.concept)).rate = '0.71% + IVA';
     data.find((e) => e.id === 'clover').fees.find((f) => /^QR/.test(f.concept)).rate = '0.72% + IVA';
@@ -349,22 +354,148 @@ test('a provider past the 14-day check is flagged in the page source, without JS
 test('Mercado Pago says which province the page shows and links to the province select (issue 92)', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const card = html.slice(html.indexOf('id="entidad-mercadopago"'), html.indexOf('</article>', html.indexOf('id="entidad-mercadopago"')));
-    assert.match(card, /<li>Tasas de la provincia de Buenos Aires\. Cobra distinto según la provincia de tu domicilio: <a href="#tu-provincia">elegí la tuya<\/a>\.<\/li>/);
+    assert.match(card, /<li>Comisiones de la provincia de Buenos Aires\. Cobra distinto según la provincia de tu domicilio: <a href="#tu-provincia">elegí la tuya<\/a>\.<\/li>/);
     assert.doesNotMatch(html, /son de la provincia de Buenos Aires/, 'old FAQ notes must be gone');
     const faq = html.match(/<!-- build:faq -->([\s\S]*?)<!-- \/build:faq -->/)[1];
-    const mpNote = /Las tasas de Mercado(?:\u00a0| )Pago son las de la provincia de Buenos Aires; <a href="#tu-provincia">elegí la tuya<\/a> en la calculadora/g;
-    assert.equal((faq.match(mpNote) || []).length, 3);
+    const mpNote = /Las comisiones de Mercado(?:\u00a0| )Pago son las de la provincia de Buenos Aires; <a href="#tu-provincia">elegí la tuya<\/a> en la calculadora\./g;
+    assert.equal((faq.match(mpNote) || []).length, 4);
+    assert.doesNotMatch(faq, /Las tasas de Mercado/, 'the old wording must be gone');
+    // The structured data says the same, word for word.
+    const ldFaq = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const ldNotes = ldFaq.filter((q) => q.acceptedAnswer.text.includes('Las comisiones de Mercado Pago son las de la provincia de Buenos Aires; elegí la tuya en la calculadora.'));
+    assert.equal(ldNotes.length, 4);
+    assert.doesNotMatch(JSON.stringify(ldFaq), /Las tasas de Mercado/);
     assert.match(html, /id="provincia-ayuda"[^>]*>Mercado Pago cobra según tu provincia\.</);
     const select = html.match(/<select id="tu-provincia"[^>]*>([\s\S]*?)<\/select>/);
     assert.ok(select && /disabled/.test(select[0]), 'the select is disabled until app.js runs');
     assert.equal((select[1].match(/<option /g) || []).length, 24);
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
-    // The city shows as "CABA" (key unchanged), distinct from the province.
-    assert.match(select[1], /<option value="Ciudad de Buenos Aires">CABA<\/option>/);
+    // The city reads "Ciudad de Buenos Aires" (key unchanged), distinct from the province.
+    assert.match(select[1], /<option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option>/);
     assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
-    assert.doesNotMatch(select[1], />Ciudad de Buenos Aires</);
-    // CABA comes right after the province in the list.
-    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option><option value="Ciudad de Buenos Aires">CABA<\/option><option value="Catamarca">/);
+    assert.doesNotMatch(select[1], /CABA/);
+    // The list is alphabetical by visible label.
+    assert.match(select[1], /<option value="Chubut">Chubut<\/option><option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option><option value="Córdoba">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
-    assert.match(results, /data-entity="mercadopago"[\s\S]*?Tasas de la provincia de\u00a0Buenos Aires/);
+    assert.match(results, /data-entity="mercadopago"[\s\S]*?Comisiones de la provincia de\u00a0Buenos Aires/);
+});
+
+test('the calculator offers 1 pago, 3, 6 and 12 cuotas, with no Cuotas payment type (issue 91)', () => {
+    const html = readHtml();
+    const medios = [...html.matchAll(/name="medio" value="(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(medios, ['debito', 'credito', 'qr']);
+    const counts = [...html.matchAll(/name="cuotas" value="(\d+)"( checked)?/g)].map((m) => m[1] + (m[2] || ''));
+    assert.deepEqual(counts, ['1 checked', '3', '6', '12']);
+});
+
+test('the cuotas FAQ answer is built from data.json (issue 91)', () => {
+    const answer = (data) => JSON.parse(build(data, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity
+        .find((q) => q.name === '¿Cuánto cobran de comisión por ofrecer cuotas sin interés?').acceptedAnswer.text.replace(/\u00a0/g, ' ');
+    const text = answer(readData());
+    assert.match(text, /3 cuotas/);
+    assert.match(text, /retenciones/);
+    const data = readData();
+    const clover = data.find((e) => e.id === 'clover').cuotas.plans.find((p) => p.cuotas === 3);
+    clover.financing = 7.77;
+    clover.arancel = 2;
+    assert.match(answer(data), /Clover 9,77 %/);
+});
+
+test('each provider card shows its cuotas costs with their source (issue 91)', () => {
+    const { html } = build(readData(), readHtml());
+    const card = (id) => html.split('<article ').find((a) => a.includes(`id="entidad-${id}"`)).split('</article>')[0].replace(/\u00a0/g, ' ');
+    assert.match(card('clover'), /3 cuotas, 2,7 % \+ 6,1 %; 6 cuotas, 2,8 % \+ 10,42 %; 12 cuotas, 3,2 % \+ 18,25 %/);
+    assert.match(card('uala'), /href="https:\/\/www\.ualabis\.com\.ar\/cft"/);
+    assert.match(card('bna'), /3 cuotas, hasta 2 % \+ 14,47 %/);
+    assert.match(card('uala'), /Crédito en cuotas sin interés/);
+    assert.doesNotMatch(card('bapro'), /cuotas sin interés/i);
+});
+
+test('the prerender reads cuotas end dates at the data date, not at the wall clock (PR #117)', () => {
+    const fees = require('./fees/index.js');
+    const data = readData();
+    const html = readHtml();
+    const builds = ['2026-12-15T12:00:00-03:00', '2027-01-01T00:00:00-03:00', '2031-06-01T00:00:00Z'].map((iso) => {
+        const previous = fees.setNow(() => new Date(iso));
+        try {
+            return build(data, html).html;
+        } finally {
+            fees.setNow(previous);
+        }
+    });
+    assert.equal(builds[1], builds[0]);
+    assert.equal(builds[2], builds[0]);
+    assert.equal(builds[0], html, 'the committed index.html is what build makes from data.json');
+    // Nave's offer ends 31/12/2026 and data.json is dated before that: still listed.
+    const faq = (page) => page.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    assert.match(faq(builds[0]), /hasta 7,56/);
+    // The data's own date decides: once the data is dated after the offer, it is gone.
+    const later = data.map((e) => ({ ...e, lastUpdated: '2027-01-02T10:00:00Z' }));
+    assert.doesNotMatch(faq(build(later, html).html), /hasta 7,56/);
+    // build() puts the caller's clock back.
+    const marker = () => new Date('2020-01-01T00:00:00Z');
+    fees.setNow(marker);
+    build(data, html);
+    assert.equal(fees.setNow(), marker);
+});
+
+test('the cuotas FAQ: headline, question, "—" note and Nave end date, visible and in JSON-LD (PR #117)', () => {
+    const { html } = build(readData(), readHtml());
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity;
+    const q = '¿Cuánto cobran de comisión por ofrecer cuotas sin interés?';
+    const entry = ld.find((e) => e.name === q);
+    assert.ok(entry, 'the question is in the JSON-LD');
+    assert.ok(!ld.some((e) => /Cuánto me cuesta ofrecer crédito/.test(e.name)), 'the old question is gone');
+    assert.ok(html.includes(`<summary><h3>${q}</h3></summary>`));
+    assert.doesNotMatch(html, /Cuánto me cuesta ofrecer crédito en cuotas/);
+    const jsonRaw = entry.acceptedAnswer.text;
+    const text = jsonRaw.replace(/\u00a0/g, ' ');
+    assert.ok(text.startsWith('Por una venta con crédito en 3 cuotas, el costo publicado va de 7,56 % a 16,47 % + IVA, según el proveedor.'), text.slice(0, 140));
+    // The visible lead says the same.
+    const visible = html.match(/<p class="faq-lead">Por una venta con crédito en 3 cuotas[\s\S]*?<\/p>/)[0].replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ');
+    assert.equal(visible, 'Por una venta con crédito en 3 cuotas, el costo publicado va de 7,56 % a 16,47 % + IVA, según el proveedor.');
+    // "—" is explained inside the answer.
+    assert.ok(text.includes('«—» significa que ese proveedor no ofrece ese plan.'));
+    // Nave's rate carries its end date, from data.json (cuotas.validUntil), in 3 and 6 cuotas.
+    // "el" and the date share a non-breaking space (U+00A0), in the JSON-LD too; every other space is plain.
+    assert.match(jsonRaw, /hasta 7,56 % \(vence el\u00a031\/12\/2026\) hasta 11,7 % \(vence el\u00a031\/12\/2026\) —/);
+    assert.doesNotMatch(jsonRaw.replace('(vence el\u00a031/12/2026)', ''), /vence el\u00a031\/12\/2026\).*vence el\u00a031\/12\/2026\).*vence/);
+    assert.match(html, /<span class="faq-sub faq-until">\(vence el\u00a031\/12\/2026\)<\/span>/);
+    assert.doesNotMatch(html, /oferta hasta el/);
+    const data = readData();
+    data.find((e) => e.id === 'galicia').cuotas.validUntil = '2027-02-05';
+    const moved = JSON.parse(build(data, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity.find((e) => e.name === q).acceptedAnswer.text;
+    assert.match(moved, /\(vence el\u00a005\/02\/2027\)/);
+    // Past its end date at the data date, Nave is gone: no rate, no note.
+    const ended = readData();
+    ended.find((e) => e.id === 'galicia').cuotas.validUntil = '2026-12-01';
+    const gone = JSON.parse(build(ended, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity.find((e) => e.name === q).acceptedAnswer.text;
+    assert.doesNotMatch(gone, /vence el|7,56/);
+    assert.doesNotMatch(gone, /«—»/);
+});
+
+test('the crédito FAQ says "Hasta" is a published maximum, once, visible and in JSON-LD (PR #117)', () => {
+    const { html } = build(readData(), readHtml());
+    const q = '¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?';
+    const sentence = '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.';
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
+        .find((n) => n['@type'] === 'FAQPage').mainEntity.find((e) => e.name === q);
+    const text = ld.acceptedAnswer.text.replace(/ /g, ' ');
+    assert.ok(text.includes('hasta 2 %'), 'the table has a "hasta" row');
+    assert.equal(text.split(sentence).length - 1, 1, 'once in the JSON-LD');
+    const body = html.match(new RegExp('<h3>' + q.replace(/[?¿]/g, '\\$&') + '[\\s\\S]*?</details>'))[0]
+        .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.equal(body.split(sentence).length - 1, 1, 'once in the visible FAQ');
+    // It comes after the table, in the note.
+    assert.match(html, /<\/table><\/div><p class="faq-note">«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor\. No hay tope legal/);
+    // With no "hasta" row there is nothing to explain.
+    const data = readData();
+    for (const e of data) for (const f of e.fees || []) f.rate = String(f.rate).replace(/^hasta\s+/i, '').replace(/\s*\([^)]*máximo[^)]*\)\s*$/i, '');
+    for (const e of data) if (e.ratesAreMaximum) e.ratesAreMaximum = false;
+    const plain = build(data, readHtml()).html.match(new RegExp('<h3>' + q.replace(/[?¿]/g, '\\$&') + '[\\s\\S]*?</details>'))[0];
+    assert.doesNotMatch(plain.replace(/\s+/g, ' '), /«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor\. No hay tope legal/);
 });

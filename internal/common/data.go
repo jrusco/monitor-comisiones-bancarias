@@ -42,6 +42,8 @@ type Entity struct {
 	// jurisdictions, keyed by the name its fee pages use. Fees stay equal
 	// to the Buenos Aires rows so every other consumer keeps working.
 	RatesByProvince map[string][]Fee `json:"ratesByProvince,omitempty"`
+	// Cuotas is absent when the provider does not publish its financing cost.
+	Cuotas *Cuotas `json:"cuotas,omitempty"`
 }
 
 func LoadData() ([]Entity, error) {

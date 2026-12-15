@@ -15,6 +15,7 @@ import (
 const (
 	bnaID        = "bna"
 	paywayFeeURL = "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
+	cuotasURL    = "https://ayuda.payway.com.ar/cobros/cuotas/cuotas-payway"
 	captureTerm  = "Terminal / QR / Débito Automático / Vta Telef"
 )
 
@@ -292,6 +293,46 @@ func (r paywayRates) notes() []string {
 	return notes
 }
 
+var (
+	cuotasTermRE  = regexp.MustCompile(`(?i)se liquidan en 1 pago a las 24 h h[áa]biles`)
+	cuotasIVARE   = regexp.MustCompile(`(?i)IVA: 21% que se aplica sobre el costo financiero`)
+	cuotasSinceRE = regexp.MustCompile(`(?i)Vigencia: desde el (\d{1,2}/\d{1,2}/\d{2,4})`)
+)
+
+// scrapeCuotas reads the "Cuotas Payway" table: what the merchant pays on top
+// of the credit arancel to be paid in full the next business day. Cuotas
+// MiPyME is another plan whose rates are only published as an image.
+func scrapeCuotas(html string) (*common.Cuotas, error) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return nil, fmt.Errorf("parsing HTML: %w", err)
+	}
+	financing, err := common.CuotasTable(doc, "cuotas", "tasa directa")
+	if err != nil {
+		return nil, err
+	}
+	plans, err := common.CuotasPlans(financing, []int{2, 3, 6, 9, 12}, 0)
+	if err != nil {
+		return nil, err
+	}
+	text := cellText(doc.Text())
+	if !cuotasTermRE.MatchString(text) {
+		return nil, fmt.Errorf("payout term \"24 h hábiles\" not found")
+	}
+	if !cuotasIVARE.MatchString(text) {
+		return nil, fmt.Errorf("note on IVA over the financing cost not found")
+	}
+	since := cuotasSinceRE.FindStringSubmatch(text)
+	if since == nil {
+		return nil, fmt.Errorf("start date of the cuotas rates not found")
+	}
+	notes := []string{"Costos de cuotas vigentes desde el " + since[1] + "."}
+	if strings.Contains(text, "Cuotas MiPyME") {
+		notes = append(notes, "Payway también ofrece el programa Cuotas MiPyME, con otro costo.")
+	}
+	return &common.Cuotas{URL: cuotasURL, Term: "1 día hábil", Notes: notes, Plans: plans}, nil
+}
+
 func applyScrapedRates(entity *common.Entity, scraped paywayRates) (bool, error) {
 	if err := scraped.validate(); err != nil {
 		return false, fmt.Errorf("%v. Payway was not marked verified", err)
@@ -344,6 +385,18 @@ func main() {
 	debit, credit, qr := scraped.feeStrings()
 	fmt.Printf("   Débito: %s\n   Crédito: %s\n   QR: %s\n", debit, credit, qr)
 
+	fmt.Printf("\n2. Fetching cuotas from:\n   %s\n", cuotasURL)
+	cuotasHTML, err := common.FetchPage(cuotasURL)
+	if err != nil {
+		fmt.Printf("ERROR: %v\n", err)
+		os.Exit(1)
+	}
+	cuotas, err := scrapeCuotas(cuotasHTML)
+	if err != nil {
+		fmt.Printf("ERROR: cuotas: %v. Payway was not marked verified\n", err)
+		os.Exit(1)
+	}
+
 	data, err := common.LoadData()
 	if err != nil {
 		fmt.Printf("ERROR: %v\n", err)
@@ -359,6 +412,10 @@ func main() {
 	if err != nil {
 		fmt.Printf("ERROR: %v\n", err)
 		os.Exit(1)
+	}
+
+	if common.SetCuotas(entity, cuotas) {
+		updated = true
 	}
 
 	entity.LastUpdated = time.Now().UTC().Format(time.RFC3339)
