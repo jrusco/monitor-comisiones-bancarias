@@ -44,17 +44,21 @@ test('the cuotas picker sits 8 px (--space-2) under the Crédito chips, and wins
     assert.doesNotMatch(min, /cuotas-picker\{margin-top:var\(--space-4\)/);
 });
 
-test('the cuotas FAQ table gets tighter cells below 360 px only, in input.css and tailwind.min.css (PR #117)', () => {
+test('the cuotas FAQ table: 2 px cell padding at every width, 14 px font below 360 px, date stays 13 px (PR #117)', () => {
     const css = read('input.css');
-    const block = css.match(/@media \(max-width: 359px\) \{\s*\.faq-until \{([^}]*)\}\s*\.faq-table:has\(\.faq-until\) th, \.faq-table:has\(\.faq-until\) td \{ padding-right: 2px; \}\s*\}/);
-    assert.ok(block, 'the 320 px rules for the end date are missing');
-    // The date keeps the 13 px of .faq-sub: no font-size or line-height here.
-    assert.doesNotMatch(block[1], /font-size|line-height/);
+    // Padding applies outside any media query.
+    assert.match(css, /^\.faq-table:has\(\.faq-until\) th, \.faq-table:has\(\.faq-until\) td \{ padding-right: 2px; \}$/m);
+    const block = css.match(/@media \(max-width: 359px\) \{\s*\.faq-until \{([^}]*)\}\s*\.faq-table:has\(\.faq-until\) \{ font-size: 0\.875rem; \}\s*\}/);
+    assert.ok(block, 'the 320 px rules are missing');
     assert.match(block[1], /proportional-nums/);
-    assert.doesNotMatch(block[1], /word-break|overflow-wrap/, 'words are never broken');
-    assert.match(css, /\.faq-sub \{ display: block; font-weight: 400; font-size: var\(--text-meta\)/, 'the 13 px sub-line stays elsewhere');
+    assert.doesNotMatch(block[1], /font-size|line-height|word-break|overflow-wrap/);
+    // The date is .faq-sub, which sets 13 px on the span itself; nothing narrower overrides it.
+    assert.match(css, /\.faq-sub \{ display: block; font-weight: 400; font-size: var\(--text-meta\)/);
+    assert.match(css, /--text-meta: 0\.8125rem;/);
+    assert.doesNotMatch(css, /\.faq-until \{[^}]*font-size/);
     const min = read('tailwind.min.css');
-    assert.match(min, /@media \(max-width:359px\)\{\.faq-until\{font-variant-numeric:proportional-nums\}\.faq-table:has\(\.faq-until\) th,\.faq-table:has\(\.faq-until\) td\{padding-right:2px\}\}/);
+    assert.match(min, /\.faq-table:has\(\.faq-until\) th,\.faq-table:has\(\.faq-until\) td\{padding-right:2px\}@media \(max-width:359px\)\{\.faq-until\{font-variant-numeric:proportional-nums\}\.faq-table:has\(\.faq-until\)\{font-size:\.875rem\}\}/);
     assert.doesNotMatch(min, /\.faq-until\{font-size/);
     assert.match(read('index.html'), /<span class="faq-sub faq-until">\(vence el\u00a031\/12\/2026\)<\/span>/);
 });
+

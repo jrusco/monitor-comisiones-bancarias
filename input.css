@@ -389,14 +389,16 @@ a:hover { color: var(--color-ink); }
 @media (max-width: 359px) { .faq-table th, .faq-table td { padding-right: var(--space-1); } }
 .faq-table .term { overflow-wrap: break-word; word-break: normal; }
 .faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
-/* End date under a rate ("(vence el 31/12/2026)"). The date stays 13 px (.faq-sub).
-   Its longest unbreakable piece, "el 31/12/2026)", sits in two columns of the cuotas
-   table. Below 360 px only: proportional digits (narrower than the tabular ones) and
-   2 px instead of 4 px of cell padding in the table that has one. Words never break.
-   .faq-until is the hook for the :has() rule. */
+/* End date under a rate ("(vence el 31/12/2026)"). The date stays 13 px (.faq-sub sets
+   it on the span itself, so the table font size below never reaches it). Its longest
+   unbreakable piece, "el 31/12/2026)", sits in two columns of the cuotas table.
+   At every width: 2 px instead of 4 px of cell padding in the table that has one.
+   Below 360 px only: proportional digits and a 14 px table font (measured: 288 of 288
+   px at 320 px, 328 at 360 px). Words never break. .faq-until is the hook for :has(). */
+.faq-table:has(.faq-until) th, .faq-table:has(.faq-until) td { padding-right: 2px; }
 @media (max-width: 359px) {
     .faq-until { font-variant-numeric: proportional-nums; }
-    .faq-table:has(.faq-until) th, .faq-table:has(.faq-until) td { padding-right: 2px; }
+    .faq-table:has(.faq-until) { font-size: 0.875rem; }
 }
 .faq-points { list-style: disc; padding-left: var(--space-6); }
 .faq-points li + li { margin-top: var(--space-1); }
