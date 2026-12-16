@@ -116,9 +116,9 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
 
     const { html } = build(readData(), readHtml());
     const card = html.match(/<article class="provider" id="entidad-bna"[\s\S]*?<\/article>/)[0];
-    assert.match(card, /Arancel máximo \+ IVA/);
-    assert.match(card, /arancel máximo publicado/);
-    assert.match(card, /Son los aranceles máximos que publica la fuente/);
+    assert.match(card, /Comisión máxima \+ IVA/);
+    assert.match(card, /comisión máxima publicada/);
+    assert.match(card, /Son las comisiones máximas que publica la fuente/);
     assert.match(card, /American Express: hasta 2,8\s%/);
     assert.match(card, /Monotributistas: 0\s% en débito/);
     assert.doesNotMatch(html, /logos\/bna\.svg/);
@@ -154,6 +154,19 @@ function faqBodyPlain(htmlBody) {
         .trim()
         .replace(/\u0001/g, '\u00a0');
 }
+
+test('legacy fee terms appear only in the kept FAQ "Arancel máximo" headers (issue 119)', () => {
+    let html = readHtml().replace(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/, '');
+    html = html.replace(/https?:\/\/[^\s"<>]+/g, '');
+    const hits = [...html.matchAll(/\b(tasas?|arancel(es)?|tarifas?)\b/gi)].map((m) => m[0]);
+    const kept = hits.filter((w) => /^arancel$/i.test(w));
+    assert.equal(kept.length, 4, 'Payway and Getnet FAQ tables: visible copy and JSON-LD each say "Arancel máximo"');
+    assert.deepEqual(
+        hits.filter((w) => !/^arancel$/i.test(w)),
+        [],
+        'no other tasa/arancel/tarifa wording in published HTML except those headers'
+    );
+});
 
 test('every FAQ answer opens with a lead and JSON-LD text matches the visible body', () => {
     const { html } = build(readData(), readHtml());
@@ -234,7 +247,7 @@ test('Getnet and Galicia have FAQ entries with rates and sources (issue 62)', ()
     const galCard = html.match(/<article class="provider" id="entidad-galicia"[\s\S]*?<\/article>/)[0];
     assert.match(galCard, /<td role="cell" class="num"><span class="fee-num">hasta 0,8\s%<\/span><\/td>/);
     assert.doesNotMatch(galCard, /\(máximo publicado\)/);
-    assert.match(galCard, /«Hasta» es el arancel máximo/);
+    assert.match(galCard, /«Hasta» es la comisión máxima/);
     assert.match(answer(/Galicia o Mercado Pago/), /Banco Galicia \(Nave\)/);
     assert.match(answer(/Galicia o Mercado Pago/), /[\d,]+ % \+ IVA/);
 
@@ -339,7 +352,7 @@ test('a provider past the 14-day check is flagged in the page source, without JS
     const { html } = build(data, readHtml());
 
     const card = html.match(/<article class="provider" id="entidad-bapro"[\s\S]*?<\/article>/)[0];
-    assert.match(card, /<p class="provider-stale">No pudimos verificar estas tasas desde el \d{1,2} de [a-z]{3,4}\.? de \d{4}\. Confirmalas en la fuente oficial\.<\/p>/);
+    assert.match(card, /<p class="provider-stale">No pudimos verificar estas comisiones desde el \d{1,2} de [a-z]{3,4}\.? de \d{4}\. Confirmalas en la fuente oficial\.<\/p>/);
     const results = html.match(/<!-- build:results -->[\s\S]*?<!-- \/build:results -->/)[0];
     const row = results.match(/<li class="result-row[^"]*" data-entity="bapro">[\s\S]*?<\/li>/)[0];
     assert.match(row, /Sin verificar desde el/);
