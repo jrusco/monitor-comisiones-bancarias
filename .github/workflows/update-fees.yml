@@ -27,7 +27,10 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts
 
       - name: Test fee guards
         run: |
@@ -78,9 +81,7 @@ jobs:
         run: jq empty data.json
 
       - name: Build Tailwind CSS
-        run: |
-          npm install --no-save --no-package-lock tailwindcss@4.3.5 @tailwindcss/cli@4.3.5
-          npx @tailwindcss/cli -i input.css -o tailwind.min.css --minify
+        run: npm run build:css
 
       - name: Validate Tailwind CSS build
         run: |
