@@ -43,8 +43,8 @@
 
     function staleWarning(isoString) {
         const when = formatDate(isoString);
-        if (!when) return 'No pudimos verificar estas tasas. Confirmalas en la fuente oficial.';
-        return `No pudimos verificar estas tasas desde el ${when}. Confirmalas en la fuente oficial.`;
+        if (!when) return 'No pudimos verificar estas comisiones. Confirmalas en la fuente oficial.';
+        return `No pudimos verificar estas comisiones desde el ${when}. Confirmalas en la fuente oficial.`;
     }
 
     // The marker on a calculator row whose rates are past the check.

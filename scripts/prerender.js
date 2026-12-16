@@ -14,7 +14,7 @@ const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, mar
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
-const NO_IVA_NOTE = 'La fuente no publica IVA adicional para esta tasa.';
+const NO_IVA_NOTE = 'La fuente no publica IVA adicional para esta comisión.';
 const termEsc = (term) => esc(fees.termCell(term));
 
 // "<" inside a <script> element can close it; < keeps the JSON valid.
@@ -88,8 +88,8 @@ function embedProviderNamesInPlain(text, entities) {
 // say so first, from the flag, so the sentence cannot outlive it.
 function providerNotes(entity, entities) {
     const notes = [
-        ...(entity.ratesAreMaximum ? ['Son los aranceles máximos que publica la fuente. Tu contrato puede tener una tasa menor.'] : []),
-        ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es el arancel máximo que publica la fuente: tu contrato puede tener una tasa menor.'] : []),
+        ...(entity.ratesAreMaximum ? ['Son las comisiones máximas que publica la fuente. Tu contrato puede tener una comisión menor.'] : []),
+        ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es la comisión máxima que publica la fuente: tu contrato puede tener una comisión menor.'] : []),
         ...(entity.notes || [])
     ].map((n) => embedProviderNamesInPlain(n, entities));
     // Rates by province (Mercado Pago): the card shows the default province
@@ -212,7 +212,7 @@ function buildPage(entities, html) {
                 </header>
                 <table class="fee-table" role="table">
                     <caption class="sr-only">Comisiones de ${esc(fees.displayName(entity.name))}</caption>
-                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th><th scope="col" role="columnheader" class="term">Acreditación</th><th scope="col" role="columnheader" class="num">${entity.ratesAreMaximum ? 'Arancel máximo + IVA' : 'Comisión + IVA'}</th></tr></thead>
+                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th><th scope="col" role="columnheader" class="term">Acreditación</th><th scope="col" role="columnheader" class="num">${entity.ratesAreMaximum ? 'Comisión máxima + IVA' : 'Comisión + IVA'}</th></tr></thead>
                     <tbody role="rowgroup">${rows}
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
@@ -357,7 +357,7 @@ function buildPage(entities, html) {
                 head: ['Opción', 'Comisión', 'Te descuentan'],
                 rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
             },
-            note: `${creditRank.some((r) => /^hasta /i.test(r.rate)) ? '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor. ' : ''}No hay tope legal al arancel desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.`
+            note: `${creditRank.some((r) => /^hasta /i.test(r.rate)) ? '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor. ' : ''}No hay tope legal a la comisión desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.`
         },
         {
             // Ranking
@@ -376,7 +376,7 @@ function buildPage(entities, html) {
         {
             // Tasa (procesador)
             q: '¿Cuáles son las comisiones de Payway si adherís por Banco Nación?',
-            lead: `Payway cobra <strong>${rateHtml(bnaDebit)}</strong> en débito y <strong>${rateHtml(bnaCredit)}</strong> en crédito. Son sus aranceles máximos públicos.`,
+            lead: `Payway cobra <strong>${rateHtml(bnaDebit)}</strong> en débito y <strong>${rateHtml(bnaCredit)}</strong> en crédito. Son sus comisiones máximas públicas.`,
             table: {
                 head: ['Medio', 'Arancel máximo', 'Acreditación'],
                 rows: [
@@ -385,8 +385,8 @@ function buildPage(entities, html) {
                     ['QR con transferencias', rateHtml(bnaQR), termEsc(bnaQR.term)]
                 ]
             },
-            note: 'Banco Nación no publica un arancel propio: ofrece terminales Payway. Tu contrato puede tener otras condiciones.',
-            source: sourceLink(byId.bna, 'Tarifas públicas de Payway')
+            note: 'Banco Nación no publica una comisión propia: ofrece terminales Payway. Tu contrato puede tener otras condiciones.',
+            source: sourceLink(byId.bna, 'Comisiones públicas de Payway')
         },
         {
             // Tasa (adquirente, aranceles máximos)
@@ -402,8 +402,8 @@ function buildPage(entities, html) {
                     ['QR con dinero en cuenta', capHtml('getnet', getnetQR), termEsc(getnetQR.term)]
                 ]
             },
-            note: 'Son los aranceles máximos que publica Getnet: tu contrato puede tener una tasa menor. Getnet no publica una tasa aparte para link de pago.',
-            source: sourceLink(byId.getnet, 'Aranceles públicos de Getnet')
+            note: 'Son las comisiones máximas que publica Getnet: tu contrato puede tener una comisión menor. Getnet no publica una comisión aparte para link de pago.',
+            source: sourceLink(byId.getnet, 'Comisiones públicas de Getnet')
         },
         {
             // Comparación
@@ -436,7 +436,7 @@ function buildPage(entities, html) {
                     ['QR con dinero en cuenta', rateHtml(nxQR), termEsc(nxQR.term)]
                 ]
             },
-            note: 'Son las tasas para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta.',
+            note: 'Son las comisiones para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta.',
             source: sourceLink(byId.naranjax, 'Comisiones de Naranja X')
         },
         {
@@ -471,7 +471,7 @@ function buildPage(entities, html) {
                     ['QR con dinero en cuenta', rateHtml(galQR), termEsc(galQR.term)]
                 ]
             },
-            note: 'Nave es la plataforma de cobros de Galicia: las tasas valen para Nave Point, QR y link de pago. Necesitás una cuenta en Banco Galicia.',
+            note: 'Nave es la plataforma de cobros de Galicia: las comisiones valen para Nave Point, QR y link de pago. Necesitás una cuenta en Banco Galicia.',
             source: sourceLink(byId.galicia, 'Comisiones de Nave en Banco Galicia')
         },
         {
@@ -726,6 +726,10 @@ function buildPage(entities, html) {
         siteStale: staleCount > 0,
     }));
     fill('lead', `Compará las comisiones oficiales de ${entities.length} formas de cobro, actualizadas a ${esc(monthLabel)}.`);
+    fill(
+        'comparacion-lead',
+        'Comisiones publicadas por cada entidad; a cada una se le suma 21 % de IVA.',
+    );
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);

@@ -2,7 +2,7 @@
     {
         "id": "bna",
         "name": "Payway (vía BNA)",
-        "type": "Procesador · arancel máximo publicado",
+        "type": "Procesador · comisión máxima publicada",
         "ratesAreMaximum": true,
         "color": "bg-bna-primary",
         "textColor": "text-bna-dark",
@@ -754,7 +754,7 @@
     {
         "id": "getnet",
         "name": "Getnet",
-        "type": "Adquirente (Santander) · arancel máximo publicado",
+        "type": "Adquirente (Santander) · comisión máxima publicada",
         "ratesAreMaximum": true,
         "color": "bg-getnet-primary",
         "textColor": "text-getnet-dark",
