@@ -22,9 +22,15 @@ test('package.json pins puppeteer-core to the version CI expects', () => {
     assert.match(puppeteerPin, /^\d+\.\d+\.\d+$/, 'exact semver pin');
 });
 
+test('ci.yml uses Node 22 for puppeteer-core engine requirements', () => {
+    assert.match(ci, /node-version: '22'/);
+});
+
 test('ci.yml checks committed tailwind.min.css against a fresh build', () => {
     assert.match(ci, /committed="\$\(mktemp\)"/);
     assert.match(ci, /build:css/);
+    assert.match(ci, /cmp -s tailwind\.min\.css "\$committed"/);
+    assert.match(ci, /exit 1/);
 });
 
 test('ci.yml points the browser tests at the runner Chrome and makes a skip a failure', () => {
