@@ -21,11 +21,14 @@ test('the fee workflow builds Tailwind with the npm CLI', () => {
     const path = process.env.WORKFLOW_FILE || '.github/workflows/update-fees.yml';
     const yml = fs.readFileSync(path, 'utf8');
     assertNpmTailwind(path, yml);
-    if (!yml.includes('@tailwindcss/cli')) {
+    if (!yml.includes('npm run build:css') && !yml.includes('@tailwindcss/cli')) {
         throw new Error(
-            'Build Tailwind CSS must run @tailwindcss/cli from npm. ' +
+            'Build Tailwind CSS must run the Tailwind CLI from npm (npm run build:css). ' +
             'Do not curl https://github.com/tailwindlabs/tailwindcss/releases.'
         );
+    }
+    if (!yml.includes('npm ci --ignore-scripts')) {
+        throw new Error('Update Fees must install npm packages with npm ci --ignore-scripts from package-lock.json.');
     }
 });
 

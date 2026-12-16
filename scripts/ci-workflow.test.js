@@ -5,15 +5,32 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const ci = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+const root = path.join(__dirname, '..');
+const ci = fs.readFileSync(path.join(root, '.github', 'workflows', 'ci.yml'), 'utf8');
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const puppeteerPin = pkg.devDependencies['puppeteer-core'];
 
-test('ci.yml installs puppeteer-core without saving it, before the tests', () => {
-    const install = ci.indexOf('--no-save --no-package-lock --ignore-scripts puppeteer-core@');
-    assert.ok(install > 0, 'puppeteer-core install step missing');
-    assert.match(ci, /puppeteer-core@\d+\.\d+\.\d+\n/, 'pin an exact puppeteer-core version');
-    assert.match(ci, /npm install [^\n]*--ignore-scripts[^\n]*puppeteer-core@/, 'no install scripts run');
-    assert.match(ci, /npm install [^\n]*--no-package-lock/, 'no lockfile noise');
+test('ci.yml installs npm deps from the lockfile before the tests', () => {
+    const install = ci.indexOf('npm ci --ignore-scripts');
+    assert.ok(install > 0, 'npm ci --ignore-scripts step missing');
     assert.ok(install < ci.indexOf('node --test'), 'install before node --test');
+    assert.doesNotMatch(ci, /--no-package-lock/, 'install from package-lock.json');
+    assert.doesNotMatch(ci, /npm install/, 'use npm ci, not ad-hoc npm install');
+});
+
+test('package.json pins puppeteer-core to the version CI expects', () => {
+    assert.match(puppeteerPin, /^\d+\.\d+\.\d+$/, 'exact semver pin');
+});
+
+test('ci.yml uses Node 22 for puppeteer-core engine requirements', () => {
+    assert.match(ci, /node-version: '22'/);
+});
+
+test('ci.yml checks committed tailwind.min.css against a fresh build', () => {
+    assert.match(ci, /committed="\$\(mktemp\)"/);
+    assert.match(ci, /build:css/);
+    assert.match(ci, /cmp -s tailwind\.min\.css "\$committed"/);
+    assert.match(ci, /exit 1/);
 });
 
 test('ci.yml points the browser tests at the runner Chrome and makes a skip a failure', () => {

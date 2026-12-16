@@ -29,7 +29,7 @@ test('the province select keeps its label below the top edge after the jump (PR 
 test('the compiled stylesheet carries both rules (PR #117)', () => {
     const min = read('tailwind.min.css');
     assert.match(min, /\.segmented-options span\{[^}]*min-width:var\(--size-target\)/);
-    assert.match(min, /\.province-field select\{scroll-margin-top:calc\(var\(--text-meta--line-height\) \+ var\(--space-2\)\)/);
+    assert.match(min, /\.province-field select\{[^}]*scroll-margin-top:calc\(var\(--text-meta--line-height\) \+ var\(--space-2\)\)/);
 });
 
 test('the cuotas picker sits 8 px (--space-2) under the Crédito chips, and wins over the 16 px group gap (PR #117)', () => {

@@ -54,6 +54,8 @@ const KEPT_OUT = {
     'internal/': 'Go scraper code',
     'go.mod': 'Go module',
     'go.sum': 'Go module',
+    'package.json': 'dev dependencies for CI and fee-update builds',
+    'package-lock.json': 'locks dev dependency versions for reproducible CI',
     'input.css': 'Tailwind source of tailwind.min.css',
     'scripts/': 'build scripts and tests (except the three the page loads)'
 };
