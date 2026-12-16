@@ -117,9 +117,9 @@ test('labels published maximum tariffs in the results (issue 66)', () => {
     const capped = [{ ...entities[0], ratesAreMaximum: true }, entities[1]];
     const html = fees.resultsHtml(capped, 'debito', 10000, true);
     const [rowA, rowB] = html.split('</li>');
-    assert.match(rowA, /<p class="result-meta">Arancel máximo 1,4\sa\s1,6\s%\s\+\sIVA/);
+    assert.match(rowA, /<p class="result-meta">Hasta 1,4\sa\s1,6\s%\s\+\sIVA/);
     assert.equal(keepText(rowA), 'Te quedan como mínimo $9.806 a $9.831');
-    assert.doesNotMatch(rowB, /Arancel máximo|como mínimo/);
+    assert.doesNotMatch(rowB, /Hasta|como mínimo/);
 });
 
 test('explains Clave DNI under the QR results instead of ranking it (issue 68)', () => {
@@ -314,7 +314,7 @@ test('a row marked "(máximo publicado)" ranks as a ceiling without repeating th
     const [o] = fees.options(entities, 'debito');
     assert.equal(o.isMaximum, true);
     assert.equal(o.note, '');
-    assert.match(fees.resultsHtml(entities, 'debito', 10000, true), /Arancel máximo 0,8\s%/);
+    assert.match(fees.resultsHtml(entities, 'debito', 10000, true), /Hasta 0,8\s%/);
 });
 
 test('three or more tied winners read as a list, with exact rates before ceilings', () => {
@@ -804,12 +804,12 @@ test('every cap row shows "como mínimo" above its amount, and a screen reader h
     assert.match(fs.readFileSync(path.join(root, 'input.css'), 'utf8'), /\.result-min \{ display: block; font-size: var\(--text-meta\)/);
 });
 
-test('crédito caps read "Hasta", débito and QR keep "Arancel máximo" (PR #117)', () => {
+test('published ceilings read "Hasta" in every calculator tab (issues #117, #119)', () => {
     const mk = (concept) => [{ id: 'c', name: 'C', color: 'x', ratesAreMaximum: true, fees: [{ concept, term: 'Inmediata', rate: '2.8% + IVA' }] }];
     assert.match(spaces(fees.resultsHtml(mk('Crédito'), 'credito', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
-    assert.doesNotMatch(fees.resultsHtml(mk('Crédito'), 'credito', 10000, true), /Arancel máximo/);
-    assert.match(spaces(fees.resultsHtml(mk('Débito'), 'debito', 10000, true)), /Arancel máximo 2,8 %/);
-    assert.match(spaces(fees.resultsHtml(mk('QR'), 'qr', 10000, true)), /Arancel máximo 2,8 %/);
+    assert.match(spaces(fees.resultsHtml(mk('Crédito'), 'credito', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
+    assert.match(spaces(fees.resultsHtml(mk('Débito'), 'debito', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
+    assert.match(spaces(fees.resultsHtml(mk('QR'), 'qr', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
 });
 
 test('province labels say "Comisiones de", with a no-break space before the place (PR #117)', () => {

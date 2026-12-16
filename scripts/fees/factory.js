@@ -374,9 +374,9 @@ module.exports = (function () {
     // includeIVA false (the visitor turned IVA off) says "sin IVA", so a row
     // never claims IVA the amounts beside it leave out.
     function optionRateText(option, includeIVA = true) {
-        // A cuotas total or a crédito rate reads "hasta"; débito and QR keep "arancel máximo".
-        const ceiling = option.financing || option.type === 'credito' ? 'hasta ' : 'arancel máximo ';
-        return `${option.isMaximum ? ceiling : ''}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
+        // Published ceilings (Payway, Getnet, …) read "hasta" in every tab.
+        const ceiling = option.isMaximum ? 'hasta ' : '';
+        return `${ceiling}${rateText(option)} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
     }
 
     // "Comisión 2,7 % + costo financiero 6,1 %": the two parts of a cuotas total.
@@ -772,7 +772,7 @@ module.exports = (function () {
     }
 
     function answerRateHtml(option) {
-        const text = optionRateText(option, true).replace(/^arancel máximo /, '');
+        const text = optionRateText(option, true).replace(/^hasta /, '');
         return text.replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
     }
 
