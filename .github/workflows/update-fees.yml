@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts
+
       - name: Test fee guards
         run: |
           go test ./...
@@ -78,9 +81,7 @@ jobs:
         run: jq empty data.json
 
       - name: Build Tailwind CSS
-        run: |
-          npm install --no-save --no-package-lock tailwindcss@4.3.5 @tailwindcss/cli@4.3.5
-          npx @tailwindcss/cli -i input.css -o tailwind.min.css --minify
+        run: npm run build:css
 
       - name: Validate Tailwind CSS build
         run: |

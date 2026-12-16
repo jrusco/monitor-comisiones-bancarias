@@ -23,15 +23,24 @@ jobs:
         with:
           node-version: '20'
 
-      # The browser tests (scripts/page-width.test.js, scripts/faq-scroll.test.js)
-      # drive the runner's Google Chrome. puppeteer-core is a dev-only install:
-      # it is not saved to a manifest and never ships with the site.
-      # --ignore-scripts: puppeteer-core needs no install script, and none runs.
-      - name: Install puppeteer-core
-        run: npm install --no-save --no-package-lock --ignore-scripts puppeteer-core@24.10.0
+      # Dev dependencies (puppeteer-core for browser tests, Tailwind for the CSS
+      # freshness check) install from package-lock.json. --ignore-scripts: no
+      # package here needs its install script, and none runs.
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts
 
       - name: Show the Chrome version
         run: google-chrome --version
+
+      - name: Check tailwind.min.css matches a fresh build
+        run: |
+          cp tailwind.min.css tailwind.min.css.committed
+          npm run build:css
+          if ! cmp -s tailwind.min.css tailwind.min.css.committed; then
+            echo 'ERROR: committed tailwind.min.css is stale. Run npm run build:css and commit the result.'
+            diff -u tailwind.min.css.committed tailwind.min.css | head -80 || true
+            exit 1
+          fi
 
       - name: Test fee guards
         env:
