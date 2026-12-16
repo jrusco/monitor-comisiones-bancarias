@@ -728,7 +728,7 @@ function buildPage(entities, html) {
     fill('lead', `Compará las comisiones oficiales de ${entities.length} formas de cobro, actualizadas a ${esc(monthLabel)}.`);
     fill(
         'comparacion-lead',
-        'Comisiones publicadas por cada entidad; a cada una se le suma 21 % de IVA. Tu contrato puede tener otras condiciones.',
+        'Comisiones publicadas por cada entidad; a cada una se le suma 21 % de IVA.',
     );
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
