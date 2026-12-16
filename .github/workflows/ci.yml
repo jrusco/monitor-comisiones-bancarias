@@ -34,11 +34,12 @@ jobs:
 
       - name: Check tailwind.min.css matches a fresh build
         run: |
-          cp tailwind.min.css tailwind.min.css.committed
+          committed="$(mktemp)"
+          cp tailwind.min.css "$committed"
           npm run build:css
-          if ! cmp -s tailwind.min.css tailwind.min.css.committed; then
+          if ! cmp -s tailwind.min.css "$committed"; then
             echo 'ERROR: committed tailwind.min.css is stale. Run npm run build:css and commit the result.'
-            diff -u tailwind.min.css.committed tailwind.min.css | head -80 || true
+            diff -u "$committed" tailwind.min.css | head -80 || true
             exit 1
           fi
 

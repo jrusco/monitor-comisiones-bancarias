@@ -23,7 +23,7 @@ test('package.json pins puppeteer-core to the version CI expects', () => {
 });
 
 test('ci.yml checks committed tailwind.min.css against a fresh build', () => {
-    assert.match(ci, /tailwind\.min\.css\.committed/);
+    assert.match(ci, /committed="\$\(mktemp\)"/);
     assert.match(ci, /build:css/);
 });
 
