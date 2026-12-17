@@ -89,6 +89,30 @@ test('update-fees.yml has one node --test run between the scrapers and the commi
     assert.equal((between.match(/node --test/g) || []).length, 1);
 });
 
+test('update-fees.yml triggers the Cloudflare deploy hook after the commit and before the failure gate', () => {
+    const yml = read('.github', 'workflows', 'update-fees.yml');
+    const name = 'Trigger Cloudflare deploy hook';
+    const at = stepIndex(yml, name);
+    assert.ok(stepIndex(yml, 'Commit and push if changed') < at, 'hook must follow the commit step');
+    assert.ok(at < stepIndex(yml, 'Fail the job if a scraper failed'), 'hook must precede the failure gate');
+    assert.doesNotMatch(stepText(yml, name), /\n\s+if:/, 'hook must run whether or not rates changed or a scraper failed');
+});
+
+test('the Cloudflare deploy hook step reads the secret only from env and fails loudly', () => {
+    const yml = read('.github', 'workflows', 'update-fees.yml');
+    const step = stepText(yml, 'Trigger Cloudflare deploy hook');
+    assert.match(step, /\n\s+env:\n\s+CF_DEPLOY_HOOK_URL: \$\{\{ secrets\.CF_DEPLOY_HOOK_URL \}\}\n/);
+    const run = step.slice(step.indexOf('run: |'));
+    assert.ok(run.includes('run: |'), 'run block missing');
+    assert.doesNotMatch(run, /secrets\.CF_DEPLOY_HOOK_URL/, 'run script must not interpolate the secret');
+    const refs = yml.match(/secrets\.CF_DEPLOY_HOOK_URL/g) || [];
+    assert.equal(refs.length, 1, 'the secret is referenced once, in env');
+    assert.match(run, /curl --fail /);
+    assert.match(run, /-z "\$\{CF_DEPLOY_HOOK_URL:-\}"/, 'empty URL check');
+    assert.match(run, /::error[^\n]*\n\s+exit 1/, 'empty URL fails with an error');
+    assert.doesNotMatch(run, /(echo|printf)[^\n]*\$\{?CF_DEPLOY_HOOK_URL/, 'never print the URL value');
+});
+
 test('docs/SEO-STRATEGY.md builds CSS from the lockfile, not npx', () => {
     const doc = read('docs', 'SEO-STRATEGY.md');
     assert.doesNotMatch(doc, /npx @tailwindcss\/cli/);
