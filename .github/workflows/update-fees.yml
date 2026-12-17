@@ -121,6 +121,17 @@ jobs:
             console.log('JSON-LD valid. Types:', data['@graph'].map(i => i['@type']).join(', '));
           "
 
+      # The pre-scraper tests run on the old build. Run them again on the
+      # regenerated CSS, HTML and guide, so a broken build is never committed.
+      - name: Test after regenerating CSS, HTML and guide
+        env:
+          CHROME: /usr/bin/google-chrome
+          # A missing browser fails these tests here instead of skipping them.
+          REQUIRE_BROWSER_TESTS: '1'
+        run: |
+          go test ./...
+          node --test
+
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
