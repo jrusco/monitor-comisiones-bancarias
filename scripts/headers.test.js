@@ -49,6 +49,62 @@ test('every sha256 in _headers matches an inline block or attribute in a page', 
     for (const hash of used) assert.ok(present.has(hash), `${hash} matches nothing in index.html or 404.html`);
 });
 
+// Directive name -> source tokens, from one policy string.
+function parseCsp(policy) {
+    const directives = {};
+    for (const part of policy.split(';')) {
+        const [name, ...sources] = part.trim().split(/\s+/);
+        if (name) directives[name.toLowerCase()] = sources;
+    }
+    return directives;
+}
+
+// Inline code in `html` whose hash is missing from the directive that governs it.
+// A specific directive (script-src-elem, script-src-attr, style-src-elem) wins over
+// its parent, as in browsers. style="" attributes are skipped on purpose: the
+// policy covers them with style-src-attr 'unsafe-inline'.
+function unhashedInline(html, csp) {
+    const d = parseCsp(csp);
+    const governing = {
+        script: d['script-src-elem'] ?? d['script-src'] ?? [],
+        style: d['style-src-elem'] ?? d['style-src'] ?? [],
+        handler: d['script-src-attr'] ?? d['script-src'] ?? [],
+    };
+    const missing = [];
+    for (const h of inlineHashes(html)) {
+        const group = h.kind === 'script' ? 'script' : h.kind === 'style' ? 'style' : h.kind.startsWith('on') ? 'handler' : null;
+        if (group && !governing[group].includes(`'${h.hash}'`)) {
+            missing.push({ kind: group, excerpt: h.text.trim().replace(/\s+/g, ' ').slice(0, 60) });
+        }
+    }
+    return missing;
+}
+
+const cspReportOnly = headersText.match(/^\s+Content-Security-Policy-Report-Only: (.+)$/m)[1];
+
+test('every inline script, style block and event handler is hashed in its CSP directive', () => {
+    for (const page of ['index.html', '404.html']) {
+        const missing = unhashedInline(fs.readFileSync(path.join(root, page), 'utf8'), cspReportOnly);
+        assert.deepEqual(missing.map((m) => `${page}: unhashed inline ${m.kind}: ${m.excerpt}`), [],
+            'Add the hash to the matching directive in _headers (node scripts/inline-hashes.js <page> lists them)');
+    }
+});
+
+test('the unhashed-inline check catches new code and wrong-directive hashes', () => {
+    const csp = "script-src 'self' 'sha256-aaa'; style-src 'self' 'sha256-bbb'; style-src-attr 'unsafe-inline'";
+    const hashOf = (s) => require('./inline-hashes').sha256(s);
+    const ok = `<script>x()</script><style>p{}</style>`;
+    const goodCsp = `script-src '${hashOf('x()')}'; style-src '${hashOf('p{}')}'`;
+    assert.deepEqual(unhashedInline(ok, goodCsp), []);
+    assert.deepEqual(unhashedInline('<script>alert(1)</script>', csp), [{ kind: 'script', excerpt: 'alert(1)' }]);
+    assert.deepEqual(unhashedInline('<style>a{}</style>', csp), [{ kind: 'style', excerpt: 'a{}' }]);
+    assert.deepEqual(unhashedInline('<form onsubmit="go()"></form>', csp), [{ kind: 'handler', excerpt: 'go()' }]);
+    // A script hash listed only under style-src does not count.
+    assert.equal(unhashedInline('<script>x()</script>', `style-src '${hashOf('x()')}'`).length, 1);
+    // style="" attributes and JSON data blocks need no hash.
+    assert.deepEqual(unhashedInline('<p style="color:red"></p><script type="application/ld+json">{}</script>', csp), []);
+});
+
 test('CSP is Report-Only, HSTS is short, and nothing is immutable', () => {
     assert.match(headersText, /^\s+Content-Security-Policy-Report-Only: /m);
     assert.doesNotMatch(headersText, /^\s+Content-Security-Policy:/im);
