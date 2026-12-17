@@ -1,5 +1,6 @@
 // Copies the files the public site needs into _site/, which the Pages
-// workflow (.github/workflows/pages.yml) publishes. Everything else in the
+// workflow (.github/workflows/pages.yml) publishes and wrangler.jsonc serves
+// as Cloudflare Workers static assets. Everything else in the
 // repo (agent instructions, docs, scrapers, tests, notes) stays on GitHub
 // only. The list is an allowlist: a new file is private until it is added
 // here, and scripts/build-site.test.js makes every tracked file pick a side.
@@ -13,6 +14,8 @@ const PUBLISHED = [
     'index.html',
     '404.html',
     'CNAME',
+    '_headers',              // Cloudflare reads it from the asset root
+    '_redirects',            // Cloudflare reads it from the asset root
     'ads.txt',
     'robots.txt',
     'sitemap.xml',
@@ -56,6 +59,8 @@ const KEPT_OUT = {
     'go.sum': 'Go module',
     'package.json': 'dev dependencies for CI and fee-update builds',
     'package-lock.json': 'locks dev dependency versions for reproducible CI',
+    'wrangler.jsonc': 'Cloudflare Workers deploy config, not a page asset',
+    '.node-version': 'pins the Node version for Cloudflare builds',
     'input.css': 'Tailwind source of tailwind.min.css',
     'scripts/': 'build scripts and tests (except the three the page loads)'
 };
