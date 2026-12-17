@@ -869,18 +869,12 @@ This means:
 **Fix: Build a static CSS file.**
 
 ```bash
-# Install Tailwind CLI (no Node.js project needed)
-npx @tailwindcss/cli -i input.css -o dist/tailwind.min.css --minify
+# Install the locked dev dependencies, then build tailwind.min.css from input.css
+npm ci --ignore-scripts
+npm run build:css
 ```
 
-Or use the standalone Tailwind CLI binary (no npm required):
-
-```bash
-# Download standalone binary
-curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64
-chmod +x tailwindcss-linux-x64
-./tailwindcss-linux-x64 -i input.css -o tailwind.min.css --minify
-```
+The standalone Tailwind CLI binary is not an option here. GitHub Releases once returned HTML 504 pages that the fee job saved as the binary.
 
 The resulting CSS file will be ~15-30KB (vs. 115KB JS + runtime generation), loads as a `<link rel="stylesheet">`, is fully cacheable, and eliminates FOUC entirely.
 
@@ -888,7 +882,9 @@ The resulting CSS file will be ~15-30KB (vs. 115KB JS + runtime generation), loa
 
 ```yaml
 - name: Build Tailwind CSS
-  run: npx @tailwindcss/cli -i input.css -o tailwind.min.css --minify
+  run: |
+    npm ci --ignore-scripts
+    npm run build:css
 ```
 
 **Impact:** This single change could improve LCP by 300-800ms, which is the difference between a "Good" and "Poor" Core Web Vitals score.

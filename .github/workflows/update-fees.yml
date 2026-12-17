@@ -71,7 +71,7 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
           if [ "$failed" -ne 0 ]; then
-            echo "One or more scrapers failed. Successful updates stay in the workspace and are committed before the job is marked failed."
+            echo "One or more scrapers failed. Successful updates stay in the workspace. They are committed before the job is marked failed only if the post-regeneration tests pass."
           fi
 
       - name: Detect fee changes
@@ -121,6 +121,17 @@ jobs:
             console.log('JSON-LD valid. Types:', data['@graph'].map(i => i['@type']).join(', '));
           "
 
+      # The pre-scraper tests run on the old build. Run them again on the
+      # regenerated CSS, HTML and guide, so a broken build is never committed.
+      - name: Test after regenerating CSS, HTML and guide
+        env:
+          CHROME: /usr/bin/google-chrome
+          # A missing browser fails these tests here instead of skipping them.
+          REQUIRE_BROWSER_TESTS: '1'
+        run: |
+          go test ./...
+          node --test
+
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
@@ -136,7 +147,7 @@ jobs:
           {
             echo "## Scrapers fallidos"
             echo ""
-            echo "El job falla a propósito. Los scrapers que sí verificaron su fuente ya se commitearon. Una fuente rota no borra los datos de las demás."
+            echo "El job falla a propósito. Los scrapers que sí verificaron su fuente se commitean solo si pasan las pruebas posteriores a la regeneración. Una fuente rota no borra los datos de las demás."
             echo ""
             echo '```'
             echo "${{ steps.scrapers.outputs.failed_names }}"

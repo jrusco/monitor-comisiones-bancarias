@@ -35,6 +35,8 @@ jobs:
       - name: Check tailwind.min.css matches a fresh build
         run: |
           committed="$(mktemp)"
+          # Clean up on exit. A trap on EXIT keeps the script's exit status.
+          trap 'rm -f "$committed"' EXIT
           cp tailwind.min.css "$committed"
           npm run build:css
           if ! cmp -s tailwind.min.css "$committed"; then
