@@ -140,6 +140,18 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: update fees [automated]"
           git push
 
+      - name: Trigger Cloudflare deploy hook
+        env:
+          CF_DEPLOY_HOOK_URL: ${{ secrets.CF_DEPLOY_HOOK_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CF_DEPLOY_HOOK_URL:-}" ]; then
+            echo "::error title=Cloudflare deploy hook::Secret CF_DEPLOY_HOOK_URL is empty or missing."
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null -X POST "$CF_DEPLOY_HOOK_URL"
+          echo "Cloudflare deploy hook triggered"
+
       - name: Fail the job if a scraper failed
         if: steps.scrapers.outputs.failed == '1'
         run: |
