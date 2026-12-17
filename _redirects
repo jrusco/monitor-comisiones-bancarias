@@ -1,0 +1,3 @@
+# Cloudflare Workers static-assets redirects. No rules yet.
+# The www -> apex redirect is a Cloudflare Redirect Rule, not a line here.
+# Issue #95 adds a redirect from the old raw guide URL.
