@@ -71,7 +71,7 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
           if [ "$failed" -ne 0 ]; then
-            echo "One or more scrapers failed. Successful updates stay in the workspace and are committed before the job is marked failed."
+            echo "One or more scrapers failed. Successful updates stay in the workspace. They are committed before the job is marked failed only if the post-regeneration tests pass."
           fi
 
       - name: Detect fee changes
@@ -147,7 +147,7 @@ jobs:
           {
             echo "## Scrapers fallidos"
             echo ""
-            echo "El job falla a propósito. Los scrapers que sí verificaron su fuente ya se commitearon. Una fuente rota no borra los datos de las demás."
+            echo "El job falla a propósito. Los scrapers que sí verificaron su fuente se commitean solo si pasan las pruebas posteriores a la regeneración. Una fuente rota no borra los datos de las demás."
             echo ""
             echo '```'
             echo "${{ steps.scrapers.outputs.failed_names }}"
