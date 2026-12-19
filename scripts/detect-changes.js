@@ -63,6 +63,19 @@ function detectChanges(oldEntities, newEntities) {
                 feeChanges.push({ concept: newFee.concept, field: 'rate', from: oldFee.rate, to: newFee.rate });
             }
         }
+        for (const oldFee of oldEntity.fees) {
+            const stillThere = newEntity.fees.find(
+                f => f.concept === oldFee.concept && f.term === oldFee.term
+            );
+            if (!stillThere) {
+                feeChanges.push({
+                    concept: oldFee.concept,
+                    field: 'fee',
+                    from: `${oldFee.rate} (${oldFee.term})`,
+                    to: null,
+                });
+            }
+        }
 
         feeChanges.push(...provinceChanges(oldEntity.ratesByProvince, newEntity.ratesByProvince));
 
@@ -151,19 +164,13 @@ function cuotasChanges(oldCuotas, newCuotas) {
     return changes;
 }
 
-function appendChangelog(newChanges) {
+function appendChangelog(newChanges, changelogPath = CHANGELOG_PATH) {
     let changelog = [];
-    if (fs.existsSync(CHANGELOG_PATH)) {
-        changelog = JSON.parse(fs.readFileSync(CHANGELOG_PATH, 'utf-8'));
+    if (fs.existsSync(changelogPath)) {
+        changelog = JSON.parse(fs.readFileSync(changelogPath, 'utf-8'));
     }
     changelog.push(...newChanges);
-
-    // Keep last 100 entries to prevent unbounded growth
-    if (changelog.length > 100) {
-        changelog = changelog.slice(-100);
-    }
-
-    fs.writeFileSync(CHANGELOG_PATH, JSON.stringify(changelog, null, 2), 'utf-8');
+    fs.writeFileSync(changelogPath, JSON.stringify(changelog, null, 2), 'utf-8');
 }
 
 function main() {
@@ -191,5 +198,5 @@ function main() {
 if (require.main === module) {
     main();
 } else {
-    module.exports = { detectChanges };
+    module.exports = { detectChanges, appendChangelog };
 }
