@@ -56,6 +56,14 @@ test('index.html matches what prerender builds from data.json', () => {
     );
 });
 
+test('the Dataset spatialCoverage uses Place, not Country (issue 135)', () => {
+    const html = readHtml();
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const dataset = ld['@graph'].find((n) => n['@type'] === 'Dataset');
+    assert.equal(dataset.spatialCoverage['@type'], 'Place');
+    assert.equal(dataset.spatialCoverage.name, 'Argentina');
+});
+
 test('the home lead counts providers and uses the verification month (issue 104)', () => {
     const data = readData();
     const { html } = build(data, readHtml());
