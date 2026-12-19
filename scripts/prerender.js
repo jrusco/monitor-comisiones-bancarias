@@ -659,7 +659,7 @@ function buildPage(entities, html) {
                 license: 'https://www.apache.org/licenses/LICENSE-2.0',
                 creator: { '@type': 'Person', name: 'jrusco', url: 'https://github.com/jrusco' },
                 dateModified: summary.datetime || undefined,
-                spatialCoverage: { '@type': 'Country', name: 'Argentina' },
+                spatialCoverage: { '@type': 'Place', name: 'Argentina' },
                 distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE}data.json` }]
             },
             {
