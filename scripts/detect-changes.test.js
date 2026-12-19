@@ -1,6 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { detectChanges } = require('./detect-changes');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { detectChanges, appendChangelog } = require('./detect-changes');
 
 test('two rows with the same concept and different terms are not a rate change', () => {
     const entities = [{
@@ -83,4 +86,27 @@ test('adding or removing cuotas writes one entry (issue 91)', () => {
     const some = [{ id: 'x', name: 'X', fees: [], cuotas: { url: 'u', plans: [{ cuotas: 3, financing: 8 }, { cuotas: 6, financing: 12 }] } }];
     assert.deepEqual(detectChanges(none, some)[0].changes, [{ concept: 'Crédito en cuotas sin interés', field: 'cuotas', from: null, to: '3, 6 cuotas' }]);
     assert.deepEqual(detectChanges(some, none)[0].changes, [{ concept: 'Crédito en cuotas sin interés', field: 'cuotas', from: '3, 6 cuotas', to: null }]);
+});
+
+test('a removed row is recorded as removed (issue 96)', () => {
+    const before = [{ id: 'x', name: 'X', fees: [{ concept: 'Débito', term: 'En el momento', rate: '1.5% + IVA' }] }];
+    const after = [{ id: 'x', name: 'X', fees: [] }];
+    const [entry] = detectChanges(before, after);
+    assert.deepEqual(entry.changes, [{ concept: 'Débito', field: 'fee', from: '1.5% + IVA (En el momento)', to: null }]);
+});
+
+test('a new provider is recorded as a new entity (issue 96)', () => {
+    const provider = [{ id: 'clover', name: 'Clover (Fiserv)', fees: [] }];
+    const [entry] = detectChanges([], provider);
+    assert.equal(entry.entity, 'clover');
+    assert.deepEqual(entry.changes, [{ concept: 'Nueva entidad', field: 'entity', from: null, to: 'Clover (Fiserv)' }]);
+});
+
+test('the changelog keeps every entry past 100 (issue 96)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'changelog-'));
+    const file = path.join(dir, 'changelog.json');
+    const entry = (i) => ({ date: `2026-01-01T00:00:${String(i).padStart(2, '0')}.000Z`, entity: 'x', entityName: 'X', changes: [] });
+    appendChangelog(Array.from({ length: 100 }, (_, i) => entry(i)), file);
+    appendChangelog(Array.from({ length: 5 }, (_, i) => entry(i + 10)), file);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).length, 105);
 });
