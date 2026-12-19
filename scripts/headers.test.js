@@ -105,12 +105,16 @@ test('the unhashed-inline check catches new code and wrong-directive hashes', ()
     assert.deepEqual(unhashedInline('<p style="color:red"></p><script type="application/ld+json">{}</script>', csp), []);
 });
 
-test('CSP is Report-Only, HSTS is short, and nothing is immutable', () => {
+test('CSP is Report-Only, HSTS is one year, framing is denied, and nothing is immutable', () => {
     assert.match(headersText, /^\s+Content-Security-Policy-Report-Only: /m);
     assert.doesNotMatch(headersText, /^\s+Content-Security-Policy:/im);
     const hsts = headersText.match(/^\s+Strict-Transport-Security: (.+)$/m)?.[1];
-    assert.equal(hsts, 'max-age=300');
+    assert.equal(hsts, 'max-age=31536000');
     assert.doesNotMatch(hsts, /includeSubDomains|preload/i);
+    const deny = rules.filter((r) => r.headers.some(([n, v]) => n.toLowerCase() === 'x-frame-options' && v === 'DENY'));
+    for (const url of ['/', '/404.html', '/no-existe']) {
+        assert.ok(deny.some((r) => matches(r.pattern, url)), `X-Frame-Options DENY on ${url}`);
+    }
     assert.doesNotMatch(headersText, /immutable/i);
     const csp = headersText.match(/Content-Security-Policy-Report-Only: (.+)$/m)[1];
     const script = csp.match(/script-src ([^;]+)/)[1];
