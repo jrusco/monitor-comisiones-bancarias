@@ -112,7 +112,7 @@ function renderPage({
     extraJsonLd = [],
     mainHtml,
     updatedHtml,
-    ads = 'footer',
+    ads = 'none',
 }) {
     const canonical = pageUrl(slug);
     const socialDescription = ogDescription || description;
@@ -129,8 +129,10 @@ function renderPage({
         ? `    <script type="application/ld+json">\n${scriptJson({ '@context': 'https://schema.org', '@graph': graph }, 2)}\n    </script>`
         : '';
 
+    const showAds = ads === 'footer' || ads === 'both';
     const adUnits = ads === 'footer' ? 1 : ads === 'both' ? 2 : 0;
-    const adMain = ads === 'footer' || ads === 'both' ? `\n${adFooterBlock()}` : '';
+    const adMain = showAds ? `\n${adFooterBlock()}` : '';
+    const adHead = showAds ? `${adSlotStyles()}\n${adSenseLoader()}\n` : '';
 
     return `<!DOCTYPE html>
 <html lang="es-AR">
@@ -165,9 +167,7 @@ function renderPage({
     <meta name="twitter:image:alt" content="${esc(ogImageAlt || socialTitle)}">
 
 ${faviconTags()}
-${adSlotStyles()}
-${adSenseLoader()}
-${analyticsScripts()}
+${adHead}${analyticsScripts()}
 ${jsonLdBlock}
 </head>
 

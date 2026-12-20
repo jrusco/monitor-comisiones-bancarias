@@ -47,7 +47,7 @@ function buildPageHtml(page, context) {
         extraJsonLd: meta.extraJsonLd || [],
         mainHtml: page.renderBody(context),
         updatedHtml: updatedHeaderHtml(entities),
-        ads: meta.ads || 'footer',
+        ads: meta.ads ?? 'none',
     });
 }
 

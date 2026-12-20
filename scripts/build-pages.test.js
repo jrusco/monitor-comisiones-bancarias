@@ -11,8 +11,38 @@ const { generateSitemap, pageLastmod, pageLastmodIso } = require('./sitemap');
 const { PAGES, sitemapPages } = require('./page-registry');
 const { pageUrl } = require('./site-urls');
 const { toSitemapDate } = require('./sitemap');
+const { inlineHashes } = require('./inline-hashes');
 
 const root = path.join(__dirname, '..');
+const headersText = fs.readFileSync(path.join(root, '_headers'), 'utf8');
+
+function parseCsp(policy) {
+    const directives = {};
+    for (const part of policy.split(';')) {
+        const [name, ...sources] = part.trim().split(/\s+/);
+        if (name) directives[name.toLowerCase()] = sources;
+    }
+    return directives;
+}
+
+function unhashedInline(html, csp) {
+    const d = parseCsp(csp);
+    const governing = {
+        script: d['script-src-elem'] ?? d['script-src'] ?? [],
+        style: d['style-src-elem'] ?? d['style-src'] ?? [],
+        handler: d['script-src-attr'] ?? d['script-src'] ?? [],
+    };
+    const missing = [];
+    for (const h of inlineHashes(html)) {
+        const group = h.kind === 'script' ? 'script' : h.kind === 'style' ? 'style' : h.kind.startsWith('on') ? 'handler' : null;
+        if (group && !governing[group].includes(`'${h.hash}'`)) {
+            missing.push({ kind: group, excerpt: h.text.trim().replace(/\s+/g, ' ').slice(0, 60) });
+        }
+    }
+    return missing;
+}
+
+const cspPolicy = headersText.match(/Content-Security-Policy(?:-Report-Only)?: (.+)$/m)[1];
 const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
 const readChangelog = () => JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
 
@@ -101,4 +131,18 @@ test('secondary pages use directory index.html paths for force-trailing-slash UR
     assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/guia\/">/);
     assert.match(html, /"itemListElement"/);
     assert.doesNotMatch(html, /\/guia\/index\.html/);
+});
+
+test('secondary pages ship without ads and every inline block is hashed in _headers CSP', () => {
+    const html = renderPage({
+        slug: 'guia',
+        title: 'Guía · cobrocontarjeta.com.ar',
+        description: 'Guía de costos.',
+        breadcrumbNames: ['Guía'],
+        mainHtml: '        <section class="wrap section"><h1>Guía</h1></section>',
+        updatedHtml: updatedHeaderHtml(readData()),
+    });
+    assert.doesNotMatch(html, /adsbygoogle/);
+    assert.doesNotMatch(html, /pagead2\.googlesyndication/);
+    assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
