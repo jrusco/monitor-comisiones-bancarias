@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "./index.html";
+@source "./guia/index.html";
 @source "./404.html";
 @source "./scripts/fees.js";
 @source "./data.json";
@@ -133,6 +134,62 @@ a:hover { color: var(--color-ink); }
 @media (max-width: 389px) {
     .updated-short { display: inline; }
     .updated-long { @apply sr-only; }
+}
+
+.site-nav { display: none; }
+.site-nav ul { display: flex; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
+.site-nav a {
+    display: inline-flex; align-items: center; min-height: var(--size-target); padding-inline: var(--space-2);
+    font-size: var(--text-body); font-weight: 600; color: var(--color-ink-soft); text-decoration: none;
+}
+.site-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep); text-underline-offset: 6px; text-decoration-thickness: 2px; }
+@media (min-width: 1024px) {
+    .site-header-inner { flex-wrap: nowrap; }
+    .site-nav { display: block; margin-left: auto; margin-right: var(--space-8); }
+}
+@media (hover: hover) {
+    .site-nav a:hover { color: var(--color-ink); text-decoration: underline; }
+}
+
+.footer-nav { margin-block: var(--space-2) var(--space-4); }
+.footer-nav ul { list-style: none; margin: 0; padding: 0; }
+.footer-nav a {
+    display: flex; align-items: center; min-height: var(--size-target); color: var(--color-link); text-decoration: underline;
+    font-size: var(--text-body); font-weight: 400;
+}
+.footer-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: none; }
+.footer-nav-topics { margin-top: var(--space-4); }
+@media (min-width: 640px) {
+    .footer-nav ul { display: flex; flex-wrap: wrap; column-gap: var(--space-6); row-gap: 0; }
+}
+
+.results-guide { font-size: var(--text-meta); line-height: var(--text-meta--line-height); margin-top: var(--space-2); }
+@media (pointer: coarse) { .results-guide a { display: inline-block; padding-block: var(--space-3); } }
+
+.breadcrumb { margin-top: var(--space-4); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
+.breadcrumb a { min-height: var(--size-target); display: inline-flex; align-items: center; }
+.guide-page { max-width: 48rem; padding-block: var(--space-4) var(--space-8); }
+.guide-page h1 { font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; text-wrap: balance; margin-top: var(--space-2); }
+.guide-disclaimer { margin-top: var(--space-2); font-size: var(--text-body); color: var(--color-ink); }
+.guide-meta { margin-top: var(--space-2); font-size: var(--text-meta); color: var(--color-ink-muted); }
+.guide-body { margin-top: var(--space-6); font-size: var(--text-body); line-height: var(--text-body--line-height); }
+.guide-body > * + * { margin-top: var(--space-4); }
+.guide-h3 { font-size: var(--text-body); font-weight: 700; margin-top: var(--space-4); }
+.guide-list { padding-left: var(--space-6); list-style: disc; }
+.guide-index { list-style: decimal; padding-left: var(--space-6); }
+.guide-index a { display: flex; align-items: center; min-height: var(--size-target); }
+.guide-quote { border-left: 3px solid var(--color-line); padding-left: var(--space-4); color: var(--color-ink-soft); }
+.guide-footnotes { list-style: none; padding: 0; font-size: var(--text-meta); line-height: var(--text-body--line-height); }
+.guide-footnotes li + li { margin-top: var(--space-2); }
+.topic-cta { margin-top: var(--space-6); font-size: var(--text-body); font-weight: 600; }
+.topic-cta a { display: inline-flex; align-items: center; min-height: var(--size-target); }
+.topic-siblings { margin-top: var(--space-8); }
+.topic-links { list-style: none; padding: 0; }
+.topic-links a { display: flex; align-items: center; min-height: var(--size-target); }
+@media (min-width: 640px) {
+    .topic-links { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+    .guide-page h1 { font-size: var(--text-hero); line-height: var(--text-hero--line-height); }
+    .guide-body { font-size: var(--text-body); line-height: var(--text-title--line-height); }
 }
 
 /* ---------- Calculator ---------- */

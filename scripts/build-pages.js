@@ -7,6 +7,10 @@
 const fs = require('fs');
 const path = require('path');
 const { PAGES, publishedSecondaryPaths } = require('./page-registry');
+
+const PAGE_HANDLERS = {
+    guia: require('./pages/guia'),
+};
 const { generateSitemap } = require('./sitemap');
 const { renderPage } = require('./layout');
 const { formatDate, verificationSummary } = require('./verification-date');
@@ -30,22 +34,31 @@ function updatedHeaderHtml(entities) {
     return html;
 }
 
+function resolvePage(page) {
+    const handler = PAGE_HANDLERS[page.id];
+    if (!handler) return page;
+    return { ...page, ...handler };
+}
+
 function buildPageHtml(page, context) {
     const { entities } = context;
-    if (typeof page.pageMeta !== 'function' || typeof page.renderBody !== 'function') {
+    const resolved = resolvePage(page);
+    if (typeof resolved.pageMeta !== 'function' || typeof resolved.renderBody !== 'function') {
         throw new Error(`build-pages: page "${page.id}" is marked published but has no pageMeta/renderBody`);
     }
-    const meta = page.pageMeta(context);
+    const meta = resolved.pageMeta(context);
     return renderPage({
-        slug: page.slug,
+        slug: resolved.slug,
+        currentSlug: resolved.slug,
         title: meta.title,
         description: meta.description,
         ogTitle: meta.ogTitle,
         ogDescription: meta.ogDescription,
         ogImageAlt: meta.ogImageAlt,
+        ogType: meta.ogType || 'website',
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
-        mainHtml: page.renderBody(context),
+        mainHtml: resolved.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
     });

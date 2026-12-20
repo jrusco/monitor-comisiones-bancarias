@@ -2,11 +2,9 @@
 
 # Cuánto te cuesta de verdad cobrar con tarjeta y QR
 
-Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: aranceles, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
+Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: comisiones, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-**Datos al {{fecha_referencia}}.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las tarifas de las entidades que compara el monitor (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza el monitor cada semana. Si una cifra lleva ⚠️, pasaron más de {{dias_vencimiento}} días desde su última verificación.
-
-Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.
+**Datos al {{fecha_referencia}}.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza cobrocontarjeta.com.ar cada semana. Si una cifra lleva más de {{dias_vencimiento}} días sin verificar, lo indicamos en las notas al pie.
 
 ## Índice
 
@@ -18,30 +16,29 @@ Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con 
 6. [Cuotas: el costo que no se ve](#6-cuotas-el-costo-que-no-se-ve)
 7. [Cuánto pagás por mes según tu comercio](#7-cuánto-pagás-por-mes-según-tu-comercio)
 8. [Lo que no pudimos verificar](#8-lo-que-no-pudimos-verificar)
-9. [Cómo se mantiene esta guía](#9-cómo-se-mantiene-esta-guía)
 
 ## 1. Lo esencial
 
-- **No hay un tope legal de arancel.** El DNU 70/2023 reemplazó el artículo 15 de la Ley de Tarjetas de Crédito por un deber de informar la tasa de financiación{{ref:dnu70}}{{ref:ley25065}}. Hoy cada procesador y cada agregador publica su propio arancel, y las cifras de 0,8% en débito y 1,8% en crédito que circulan como «topes» no salen de la ley vigente. Como referencia histórica, {{src:ley25065_original}}.
-- **Si sos monotributista, el arancel de débito con terminal Payway es 0%** (pagás igual la conectividad de la terminal, ver sección 4). La Ley 27.253 prohíbe comisiones en las operaciones con débito que alcanza y manda al Poder Ejecutivo eliminar ese costo para los monotributistas{{ref:ley27253}}. Payway lo publica como arancel 0% en débito para monotributistas{{ref:payway_monotributo_debito}}. Mercado Pago y Ualá no publican esa excepción en sus tablas.
-- **Cobrar al instante tiene precio.** En la Provincia de Buenos Aires, Mercado Pago Point cobra {{fee:mercadopago|Point - Crédito|En el momento}} en crédito al instante y {{fee:mercadopago|Point - Crédito|10 días}} si esperás 10 días: {{calc:mp_diferencia_10d}} puntos de diferencia, bastante más que lo que te cuesta la inflación en esos días ({{calc:espera_100k_10d_pct}}, ver sección 3).
+- **No hay un tope legal de comisión.** El DNU 70/2023 reemplazó el artículo 15 de la Ley de Tarjetas de Crédito por un deber de informar la tasa de financiación{{ref:dnu70}}{{ref:ley25065}}. Hoy cada procesador y cada agregador publica su propia comisión, y las cifras de 0,8 % en débito y 1,8 % en crédito que circulan como «topes» no salen de la ley vigente. Como referencia histórica, {{src:ley25065_original}}.
+- **Si sos monotributista, la comisión de débito con terminal Payway es 0 %** (pagás igual la conectividad de la terminal, ver sección 4). La Ley 27.253 prohíbe comisiones en las operaciones con débito que alcanza y manda al Poder Ejecutivo eliminar ese costo para los monotributistas{{ref:ley27253}}. Payway lo publica como comisión 0 % en débito para monotributistas{{ref:payway_monotributo_debito}}. Mercado Pago y Ualá no publican esa excepción en sus tablas.
+- **Cobrar en el momento tiene precio.** En la Provincia de Buenos Aires, Mercado Pago Point cobra {{fee:mercadopago|Point - Crédito|En el momento}} en crédito en el momento y {{fee:mercadopago|Point - Crédito|10 días}} si esperás 10 días: {{calc:mp_diferencia_10d}} puntos de diferencia, bastante más que lo que te cuesta la inflación en esos días ({{calc:espera_100k_10d_pct}}, ver sección 3).
 - **El IVA de la comisión es costo si sos monotributista.** Un responsable inscripto lo recupera como crédito fiscal; un monotributista no{{ref:monotributo_iva}}.
 - **La terminal bancaria «gratis» dura 12 meses.** Getnet cobra {{src:getnet_terminal}}. Revisá qué pasa en el mes 13 antes de firmar.
 
 ## 2. Qué cobra cada uno
 
-### 2.1 Tarifas que sigue el monitor
+### 2.1 Comisiones que sigue cobrocontarjeta.com.ar
 
-Estas filas salen tal cual de `data.json`. Los aranceles de Mercado Pago son los de la Provincia de Buenos Aires: Mercado Pago cobra distinto según la provincia de tu domicilio.
+Estas filas salen tal cual de `data.json`. Las comisiones de Mercado Pago son las de la Provincia de Buenos Aires: Mercado Pago cobra distinto según la provincia de tu domicilio.
 
-{{table:aranceles_monitor}}
+{{table:comisiones_monitor}}
 
-### 2.2 Otras tarifas publicadas
+### 2.2 Otras comisiones publicadas
 
 - **Mercado Pago en otras provincias.** En CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán: {{src:mp_caba}}. En Buenos Aires también podés elegir {{src:mp_pba_plazos}}. Las tarjetas de crédito extranjeras suman {{src:mp_extranjeras}}. No hay plazos de 18 ni 35 días.
-- **Payway, tabla completa:** {{src:payway_aranceles}}. Son aranceles máximos: tu contrato puede tener uno menor.
-- **Banco Provincia.** Banco Provincia vende terminales de Payway y de Fiserv con aranceles distintos de los que publica Payway por su cuenta: {{src:bapro_aranceles}}. Clave DNI cuesta {{fee:bapro|Clave DNI (Token)|Inmediato}} con acreditación inmediata: la página del banco no le suma IVA.
-- **Getnet (Santander):** {{src:getnet_aranceles}}. Getnet publica tasas «hasta», así que tu arancel puede ser menor.
+- **Payway, tabla completa:** {{src:payway_aranceles}}. Son comisiones máximas: tu contrato puede tener una menor.
+- **Banco Provincia.** Banco Provincia vende terminales de Payway y de Fiserv con comisiones distintas de las que publica Payway por su cuenta: {{src:bapro_aranceles}}. Clave DNI cuesta {{fee:bapro|Clave DNI (Token)|Inmediato}} con acreditación inmediata: la página del banco no le suma IVA.
+- **Getnet (Santander):** {{src:getnet_aranceles}}. Getnet publica comisiones «hasta», así que la tuya puede ser menor.
 - **Pagos con transferencia (QR interoperable).** El BCRA fija un precio de {{src:pct_bcra}}.
 - **Débito en dólares:** {{src:usd_debito}}.
 
@@ -81,13 +78,13 @@ Payway publica dos valores que no coinciden: el aviso de conectividad de arriba 
 
 - **BNA Conecta** (banca electrónica para empresas) no es gratis: {{src:bna_conecta}}.
 - El cargo de «gestión» del tarifario de BNA es {{src:bna_gestion}}. No tiene relación con las terminales.
-- **Cómo se ve un arancel de QR en un comprobante real.** En un cobro con QR en BNA +Pagos Nación{{ref:bna_comprobante}}, de una venta de {{calc:bna_venta}} se descontaron una comisión de {{calc:bna_comision_pct}} más IVA y una «comisión por cuenta y orden de terceros» de {{calc:bna_terceros_pct}} más IVA. Llegaron {{calc:bna_neto}}, el {{calc:bna_neto_pct}} de la venta. Las dos comisiones suman 0,80% más IVA, el precio máximo que fija el BCRA para los pagos con transferencia{{ref:pct_bcra}}, y el IVA se descuenta aparte de cada una.
+- **Cómo se ve una comisión de QR en un comprobante real.** En un cobro con QR en BNA +Pagos Nación{{ref:bna_comprobante}}, de una venta de {{calc:bna_venta}} se descontaron una comisión de {{calc:bna_comision_pct}} más IVA y una «comisión por cuenta y orden de terceros» de {{calc:bna_terceros_pct}} más IVA. Llegaron {{calc:bna_neto}}, el {{calc:bna_neto_pct}} de la venta. Las dos comisiones suman 0,80 % más IVA, el precio máximo que fija el BCRA para los pagos con transferencia{{ref:pct_bcra}}, y el IVA se descuenta aparte de cada una.
 
 ## 5. Impuestos y retenciones
 
 ### 5.1 IVA sobre las comisiones
 
-Las comisiones llevan IVA del {{src:iva_general}}. Por cada 1% de arancel, un monotributista paga {{calc:iva_sobre_1pct}} extra que no recupera. Un responsable inscripto lo computa como crédito fiscal{{ref:monotributo_iva}}.
+Las comisiones llevan IVA del {{src:iva_general}}. Por cada 1 % de comisión, un monotributista paga {{calc:iva_sobre_1pct}} extra que no recupera. Un responsable inscripto lo computa como crédito fiscal{{ref:monotributo_iva}}.
 
 ### 5.2 Impuesto sobre los créditos y débitos («impuesto al cheque»)
 
@@ -109,7 +106,11 @@ La Ley 6.644 {{src:caba_sellos}}. Era un impuesto sobre los resúmenes del titul
 
 ## 6. Cuotas: el costo que no se ve
 
-Cuando vendés en cuotas, el procesador te descuenta un cargo financiero. El coeficiente es el número por el que multiplicás el precio de contado para cobrar lo mismo que en un pago. Si no lo aplicás y cobrás el precio de contado en cuotas, perdés:
+En cobrocontarjeta.com.ar, el **costo total al vendedor** en cuotas sin interés suma la comisión de crédito (la de 1 pago), el **costo financiero** del plan y, si sos monotributista, el IVA sobre ambas partes. Un responsable inscripto recupera ese IVA como crédito fiscal.
+
+{{table:cuotas_total_vendedor}}
+
+Cuando vendés en cuotas, el procesador también te descuenta un cargo financiero si no trasladás el costo al precio. El coeficiente es el número por el que multiplicás el precio de contado para cobrar lo mismo que en un pago. Si no lo aplicás y cobrás el precio de contado en cuotas, perdés:
 
 > costo de no trasladar = 1 − 1 / coeficiente
 
@@ -120,7 +121,7 @@ Cuando vendés en cuotas, el procesador te descuenta un cargo financiero. El coe
 | Getnet, 6 cuotas, emisor bancario | {{calc:getnet_coef_6}}{{ref:getnet_coef}} | {{calc:cuota_getnet_6}} |
 | Getnet, 12 cuotas, emisor bancario | {{calc:getnet_coef_12}}{{ref:getnet_coef}} | {{calc:cuota_getnet_12}} |
 
-Getnet también publica una «tasa directa» de {{calc:getnet_tasa_12}} para 12 cuotas{{ref:getnet_coef}}. Ese número no es lo que perdés: lo que perdés se deriva del coeficiente, que es lo que Getnet te dice que multipliques.
+Getnet también publica una «tasa de interés directa» de {{calc:getnet_tasa_12}} para 12 cuotas{{ref:getnet_coef}}. Ese número no es lo que perdés: lo que perdés se deriva del coeficiente, que es lo que Getnet te dice que multipliques.
 
 **Cuotas MiPyME (Payway):** {{src:cuotas_mipyme}}. Con IVA, un monotributista paga {{calc:cuota_mipyme_3_con_iva}} en 3 cuotas y {{calc:cuota_mipyme_6_con_iva}} en 6. Para cubrir el cargo, el precio en cuotas tiene que ser el de contado × {{calc:cuota_mipyme_3_coef_iva}} (3 cuotas) o × {{calc:cuota_mipyme_6_coef_iva}} (6 cuotas) si sos monotributista, o × {{calc:cuota_mipyme_3_coef}} y × {{calc:cuota_mipyme_6_coef}} si sos responsable inscripto y recuperás el IVA. Se acredita a 10 días hábiles{{ref:payway_plazos}}.
 
@@ -132,8 +133,8 @@ Getnet también publica una «tasa directa» de {{calc:getnet_tasa_12}} para 12 
 
 {{table:perfiles}}
 
-- **Arancel:** tasa × ventas. Para Payway en débito usamos {{calc:payway_debito_max}} (Mastercard, el más alto) salvo para monotributistas, que pagan 0%. Para Getnet usamos sus tasas «hasta» en plazo estándar.
-- **IVA:** lo sumamos a aranceles y costos fijos solo para monotributistas.
+- **Comisión:** porcentaje × ventas. Para Payway en débito usamos {{calc:payway_debito_max}} (Mastercard, el más alto) salvo para monotributistas, que pagan 0 %. Para Getnet usamos sus comisiones «hasta» en plazo estándar.
+- **IVA:** lo sumamos a comisiones y costos fijos solo para monotributistas.
 - **Costo de esperar:** la fórmula de la sección 3, con débito a 1 día hábil y crédito a 8 días hábiles en Payway, Getnet y Banco Provincia.
 - **Lo que no entra:** impuesto al cheque, Ingresos Brutos, cuotas, compra del lector de Mercado Pago o Ualá, y contracargos. Dependen de tu situación fiscal y de tu provincia (sección 5). El impuesto al cheque depende de en qué cuenta se acredite la plata (sección 5.2).
 - **Banco Provincia vía Fiserv:** el banco no publica el costo de la terminal, así que su total no lo incluye. Abajo calculamos cuánto podrías pagar de terminal antes de que deje de convenir.
@@ -174,7 +175,7 @@ Con 60% débito y 40% crédito, Payway (con {{calc:payway_fijo}} de conectividad
 
 > punto de equilibrio = costo fijo / (costo variable por peso vendido con Ualá − costo variable por peso vendido con la terminal)
 
-El costo variable incluye arancel, IVA si corresponde y costo de esperar.
+El costo variable incluye comisión, IVA si corresponde y costo de esperar.
 
 **Banco Provincia vía Fiserv.** Para que te convenga frente a Ualá siendo monotributista, la terminal no puede costar más de {{calc:terminal_bapro_kiosco}} + IVA por mes en el kiosco, {{calc:terminal_bapro_almacen}} + IVA en el almacén y {{calc:terminal_bapro_ferreteria}} + IVA en la ferretería.
 
@@ -184,18 +185,11 @@ Estas afirmaciones circulan pero no encontramos una fuente primaria, así que no
 
 - Los coeficientes de cuotas de Fiserv y los precios de terminales Posnet y Clover que vende Banco Provincia.
 - Las condiciones de Macro y BBVA, la lista de bancos de Modo y los programas de FECOBA.
-- Un arancel de 0,6% para el QR de Ualá.
+- Una comisión de 0,6 % para el QR de Ualá.
 - Contracargos de 0,1% a 0,5% de las ventas y una alícuota de Ingresos Brutos minorista de 0,5% a 1%.
 - Qué entidad recibe la «comisión por cuenta y orden de terceros» de los cobros con QR.
-- Que Clave DNI sea el arancel más bajo del mercado.
+- Que Clave DNI sea la comisión más baja del mercado.
 - Qué condiciones de renovación ofrecen los bancos al terminar la bonificación de 12 meses.
-
-## 9. Cómo se mantiene esta guía
-
-- Los aranceles de Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia se actualizan cuando el monitor actualiza `data.json`. Las demás cifras viven en `docs/guia-costos/fuentes.json`, cada una con su fuente, vigencia y fecha de verificación.
-- Regenerá la guía con `node scripts/build-guide.js`. La CI falla si la guía quedó desactualizada respecto de sus fuentes.
-- `node scripts/build-guide.js --links` revisa que ningún enlace devuelva error.
-- Revisá cada trimestre lo que más cambia: precios de terminales, coeficientes de cuotas, tasas de Mercado Pago, Payway y Getnet, fechas de promociones, la vigencia del mecanismo de la RG 5817/2026 (vence en diciembre de 2026), la situación de las billeteras ante el impuesto al cheque y las alícuotas de ARBA y SIRTAC.
 
 **Cifras con más de {{dias_vencimiento}} días sin verificar:**
 
