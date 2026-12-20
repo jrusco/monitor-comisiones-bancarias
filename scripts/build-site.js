@@ -13,6 +13,7 @@ const PUBLISHED = [
     'index.html',
     'guia/index.html',
     'cambios/index.html',
+    'posnet/index.html',
     '404.html',
     '_headers',              // Cloudflare reads it from the asset root
     '_redirects',            // Cloudflare reads it from the asset root
