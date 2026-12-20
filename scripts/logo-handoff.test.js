@@ -3,10 +3,14 @@ const assert = require('node:assert/strict');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { WORDMARK_MARK, OG_IMAGE_HOME, OG_IMAGE_DEFAULT, OG_DEFAULT_IMAGE_ALT, headerHtml, footerHtml } = require('./layout');
+const { WORDMARK_MARK, OG_IMAGE_HOME, OG_IMAGE_DEFAULT, OG_DEFAULT_IMAGE_ALT } = require('./layout');
 const { publishedSecondaryPaths } = require('./page-registry');
+const { extractPngFromIco } = require('./make-favicon-ico');
 
 const root = path.join(__dirname, '..');
+
+const BRIEF_WORDMARK_MARK =
+    '<svg class="wordmark-mark" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M6,6H26A4,4 0 0 1 30,10A4,4 0 0 1 26,14H6A4,4 0 0 1 2,10A4,4 0 0 1 6,6ZM6,18H14A4,4 0 0 1 18,22A4,4 0 0 1 14,26H6A4,4 0 0 1 2,22A4,4 0 0 1 6,18ZM22,22A4,4 0 1 0 30,22A4,4 0 1 0 22,22Z"/></svg>';
 
 const HANDOFF_SHA256 = {
     'favicon.svg': '7cf428014b8f1f9fe347dbd060fc0f6c3a37319d6be5cd30480149969314019d',
@@ -20,21 +24,39 @@ function fileSha256(file) {
     return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
+function countOccurrences(haystack, needle) {
+    let n = 0;
+    let i = 0;
+    while ((i = haystack.indexOf(needle, i)) !== -1) {
+        n += 1;
+        i += needle.length;
+    }
+    return n;
+}
+
 test('handoff image assets are byte-identical (issue 155)', () => {
     for (const [file, expected] of Object.entries(HANDOFF_SHA256)) {
         assert.equal(fileSha256(file), expected, file);
     }
 });
 
-const MARK_RE = /<svg class="wordmark-mark"[^>]*>[\s\S]*?<\/svg>/;
+test('WORDMARK_MARK matches the issue 155 brief inline SVG', () => {
+    assert.equal(WORDMARK_MARK, BRIEF_WORDMARK_MARK);
+});
 
-test('layout header and footer embed the Variant 3A mark', () => {
-    assert.match(headerHtml(''), MARK_RE);
-    assert.match(footerHtml(), MARK_RE);
-    assert.doesNotMatch(headerHtml(''), /<span class="wordmark-mark"/);
-    assert.match(headerHtml(''), /aria-hidden="true"/);
-    assert.match(headerHtml(''), /focusable="false"/);
-    assert.equal(WORDMARK_MARK.includes('style='), false);
+test('index.html and 404.html embed the brief mark in header and footer', () => {
+    for (const page of ['index.html', '404.html']) {
+        const html = fs.readFileSync(path.join(root, page), 'utf8');
+        assert.equal(countOccurrences(html, BRIEF_WORDMARK_MARK), 2, `${page} must contain the mark twice`);
+    }
+});
+
+test('favicon.ico embeds favicon-32x32.png without re-encoding', () => {
+    const png = fs.readFileSync(path.join(root, 'favicon-32x32.png'));
+    const ico = fs.readFileSync(path.join(root, 'favicon.ico'));
+    const embedded = extractPngFromIco(ico);
+    assert.equal(embedded.length, png.length);
+    assert.equal(Buffer.compare(embedded, png), 0);
 });
 
 test('home keeps og-image-v4; secondary pages and 404 use og-default.png', () => {
