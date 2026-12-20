@@ -2,6 +2,7 @@
 
 const fees = require('./fees/index.js');
 const { ORIGIN, SITE_NAME, pageUrl } = require('./site-urls');
+const { headerNavHtml, footerNavHtml } = require('./site-nav');
 
 const esc = fees.escapeHtml;
 
@@ -59,22 +60,26 @@ function breadcrumbJsonLd(items) {
     };
 }
 
-function headerHtml(updatedHtml) {
+function headerHtml(updatedHtml, pageId = '') {
     const updated = updatedHtml ?? '';
+    const nav = headerNavHtml(pageId);
     return `    <header class="site-header">
         <div class="wrap site-header-inner">
             <a href="/" class="wordmark" aria-label="${SITE_NAME}, inicio">
                 <span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
             </a>
+${nav}
             ${updated ? `<p class="site-updated">${updated}</p>` : ''}
         </div>
     </header>`;
 }
 
-function footerHtml() {
+function footerHtml(pageId = '') {
+    const nav = footerNavHtml(pageId);
     return `    <footer class="site-footer">
         <div class="wrap">
             <p class="wordmark"><span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
+${nav}
             <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
         </div>
@@ -102,6 +107,7 @@ function adPushScript(unitCount) {
 
 // Full HTML document for a secondary page (not the home calculator).
 function renderPage({
+    pageId = '',
     slug,
     title,
     description,
@@ -174,13 +180,13 @@ ${jsonLdBlock}
 <body>
     <a class="skip-link sr-only" href="#contenido">Saltar al contenido</a>
 
-${headerHtml(updatedHtml)}
+${headerHtml(updatedHtml, pageId)}
 
     <main id="contenido" tabindex="-1">
 ${mainHtml}${adMain}
     </main>
 
-${footerHtml()}
+${footerHtml(pageId)}
 ${adPushScript(adUnits)}
 </body>
 

@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { PAGES, publishedSecondaryPaths } = require('./page-registry');
+const pageModules = require('./pages');
 const { generateSitemap } = require('./sitemap');
 const { renderPage } = require('./layout');
 const { formatDate, verificationSummary } = require('./verification-date');
@@ -32,11 +33,13 @@ function updatedHeaderHtml(entities) {
 
 function buildPageHtml(page, context) {
     const { entities } = context;
-    if (typeof page.pageMeta !== 'function' || typeof page.renderBody !== 'function') {
-        throw new Error(`build-pages: page "${page.id}" is marked published but has no pageMeta/renderBody`);
+    const mod = pageModules[page.id];
+    if (!mod || typeof mod.pageMeta !== 'function' || typeof mod.renderBody !== 'function') {
+        throw new Error(`build-pages: page "${page.id}" is marked published but has no page module`);
     }
-    const meta = page.pageMeta(context);
+    const meta = mod.pageMeta(context);
     return renderPage({
+        pageId: page.id,
         slug: page.slug,
         title: meta.title,
         description: meta.description,
@@ -45,7 +48,7 @@ function buildPageHtml(page, context) {
         ogImageAlt: meta.ogImageAlt,
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
-        mainHtml: page.renderBody(context),
+        mainHtml: mod.renderBody(context),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
     });

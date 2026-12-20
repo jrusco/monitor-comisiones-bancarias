@@ -11,6 +11,7 @@ const ROOT = path.join(__dirname, '..');
 // Served at cobrocontarjeta.com.ar. A directory entry publishes every file in it.
 const PUBLISHED = [
     'index.html',
+    'posnet/index.html',
     '404.html',
     '_headers',              // Cloudflare reads it from the asset root
     '_redirects',            // Cloudflare reads it from the asset root
