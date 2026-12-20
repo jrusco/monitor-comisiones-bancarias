@@ -79,6 +79,18 @@ function parseTable(lines, start, fnNums, ctx) {
         i += 1;
     }
     if (rows.length < 2) return { html: `<p>${inlineMarkdown(lines[start], fnNums)}</p>`, next: start + 1 };
+    const custom = ctx.opts.tableHtml;
+    if (custom) {
+        const index = ctx.compactTableIndex;
+        ctx.compactTableIndex += 1;
+        const html = custom({
+            index,
+            head: rows[0],
+            rows: rows.slice(2),
+            inline: (text) => inlineMarkdown(text, fnNums),
+        });
+        if (html != null) return { html, next: i };
+    }
     const body = rows.slice(2).map((row) => `<tr>${row.map((cell, idx) => (idx === 0
         ? `<th scope="row">${inlineMarkdown(cell, fnNums)}</th>`
         : `<td>${inlineMarkdown(cell, fnNums)}</td>`)).join('')}</tr>`).join('');
@@ -140,6 +152,9 @@ function parseBlock(lines, start, fnNums, ctx) {
         ctx.subsectionLabel = subsectionLabelFromHeading(line);
         ctx.tableIndex = 0;
         ctx.tableHint = '';
+        if (ctx.opts.compact) {
+            return { html: `<h3 class="g-h3">${inlineMarkdown(ctx.subsectionLabel, fnNums)}</h3>`, next: start + 1 };
+        }
         return { html: `<h3 class="guide-h3">${inlineMarkdown(title, fnNums)}</h3>`, next: start + 1 };
     }
     if (isTableRow(line)) return parseTable(lines, start, fnNums, ctx);
@@ -150,6 +165,7 @@ function parseBlock(lines, start, fnNums, ctx) {
             parts.push(lines[i].slice(2));
             i += 1;
         }
+        if (ctx.opts.compact) return { html: `<p class="g-formula">${inlineMarkdown(parts.join(' '), fnNums)}</p>`, next: i };
         return { html: `<blockquote class="guide-quote"><p>${inlineMarkdown(parts.join(' '), fnNums)}</p></blockquote>`, next: i };
     }
     if (/^-\s+/.test(line)) {
@@ -160,7 +176,7 @@ function parseBlock(lines, start, fnNums, ctx) {
             i += 1;
         }
         return {
-            html: `<ul class="guide-list">${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
+            html: `<ul${ctx.opts.compact ? '' : ' class="guide-list"'}>${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
             next: i,
         };
     }
@@ -202,7 +218,10 @@ function parseBlock(lines, start, fnNums, ctx) {
     return { html: `<p>${inlineMarkdown(joined, fnNums)}</p>`, next: i };
 }
 
-function renderGuideMarkdown(markdown) {
+// opts.compact: section bodies for the drawer layout (plain lists, g-h3 headings,
+// formulas as a plain block). opts.tableHtml({ index, head, rows, inline }) may
+// return the HTML for a table, or null to keep the default markup.
+function renderGuideMarkdown(markdown, opts = {}) {
     const stripped = markdown.replace(/^<!--[\s\S]*?-->\s*/, '');
     const fnNums = footnoteOrder(stripped);
     const lines = stripped.split('\n');
@@ -213,7 +232,7 @@ function renderGuideMarkdown(markdown) {
         i = 1;
     }
     const chunks = [];
-    const ctx = { sectionLabel: '', subsectionLabel: '', tableHint: '', tableIndex: 0 };
+    const ctx = { sectionLabel: '', subsectionLabel: '', tableHint: '', tableIndex: 0, compactTableIndex: 0, opts };
     while (i < lines.length) {
         const block = parseBlock(lines, i, fnNums, ctx);
         if (block.html) chunks.push(block.html);

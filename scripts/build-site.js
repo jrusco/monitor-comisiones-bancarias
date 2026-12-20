@@ -42,6 +42,7 @@ const PUBLISHED = [
     'scripts/app.js',
     'scripts/fees.js',
     'scripts/faq-table-focus.js',
+    'scripts/guia-details.js',  // opens the drawer that holds a footnote or section target
     'scripts/verification-date.js'
 ];
 
@@ -69,7 +70,7 @@ const KEPT_OUT = {
     'wrangler.jsonc': 'Cloudflare Workers deploy config, not a page asset',
     '.node-version': 'pins the Node version for Cloudflare builds',
     'input.css': 'Tailwind source of tailwind.min.css',
-    'scripts/': 'build scripts and tests (except the four the page loads)'
+    'scripts/': 'build scripts and tests (except the five the pages load)'
 };
 
 function listFiles(entry) {

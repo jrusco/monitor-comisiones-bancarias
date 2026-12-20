@@ -12,9 +12,12 @@ let puppeteer;
 let AxePuppeteer;
 try {
     puppeteer = require('puppeteer-core');
-    AxePuppeteer = require('@axe-core/puppeteer').default;
 } catch {
     puppeteer = null;
+}
+try {
+    AxePuppeteer = require('@axe-core/puppeteer').default;
+} catch {
     AxePuppeteer = null;
 }
 
@@ -147,7 +150,7 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
                     waitUntil: 'networkidle0',
                     timeout: 120000,
                 });
-                if (rel === 'index.html') {
+                if (rel === 'index.html' || rel === 'guia/index.html') {
                     await page.evaluate(() => {
                         document.querySelectorAll('details.faq-item').forEach((d) => { d.open = true; });
                     });
@@ -199,4 +202,206 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
     assert.deepEqual(linkFailures, []);
     assert.deepEqual(axeFailures, []);
     assert.deepEqual(consoleFailures, []);
+});
+
+// ---- /guia/ numeric gates (issue 153). Same browser setup, no axe needed.
+
+const GUIA_WIDTHS = [320, 360, 390, 1440];
+const ALLOWED_SIZES = ['13px', '16px', '20px', '25px', '32px'];
+
+async function withGuia(t, fn) {
+    const required = process.env.REQUIRE_BROWSER_TESTS === '1';
+    if (!puppeteer) {
+        assert.ok(!required, 'puppeteer-core is required in CI');
+        t.skip('puppeteer not installed');
+        return;
+    }
+    if (!fs.existsSync(CHROME)) {
+        assert.ok(!required, `Chrome not found at ${CHROME}`);
+        t.skip('Chrome missing');
+        return;
+    }
+    const server = staticServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}/`;
+    const browser = await puppeteer.launch({
+        executablePath: CHROME,
+        headless: true,
+        args: ['--no-sandbox', '--font-render-hinting=none'],
+    });
+    const open = async (width, height = 900) => {
+        const page = await browser.newPage();
+        await page.setRequestInterception(true);
+        page.on('request', (req) => (req.url().startsWith(origin) || req.url().startsWith('data:') ? req.continue() : req.abort()));
+        await page.setViewport({ width, height, deviceScaleFactor: 1 });
+        await page.goto(`${origin}guia/`, { waitUntil: 'networkidle0', timeout: 120000 });
+        await page.evaluate(() => document.fonts.ready);
+        return page;
+    };
+    try {
+        await fn(open);
+    } finally {
+        await browser.close();
+        await new Promise((resolve) => server.close(resolve));
+    }
+}
+
+test('guia: at 390 px the closed page is at most 8,000 px tall and the first answer is above the fold', async (t) => {
+    await withGuia(t, async (open) => {
+        const page = await open(390, 844);
+        const m = await page.evaluate(() => {
+            const keep = document.querySelector('.g-receipt-keep strong');
+            return {
+                height: document.documentElement.scrollHeight,
+                keepText: keep.textContent,
+                keepBottom: keep.getBoundingClientRect().bottom,
+                h1Top: document.querySelector('h1').getBoundingClientRect().top,
+            };
+        });
+        assert.ok(m.height <= 8000, `closed page is ${m.height}px tall`);
+        assert.equal(m.keepText, '$92.389');
+        assert.ok(m.keepBottom <= 844, `"Te quedan $92.389" ends at y=${Math.round(m.keepBottom)}, below the 844px fold`);
+        assert.ok(m.h1Top < m.keepBottom);
+        await page.close();
+    });
+});
+
+test('guia: with every drawer open there is no overflow, no odd type size, no mid-word break and no wide table', async (t) => {
+    await withGuia(t, async (open) => {
+        for (const width of GUIA_WIDTHS) {
+            const page = await open(width);
+            await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+            const m = await page.evaluate(() => {
+                const de = document.documentElement;
+                const sizes = new Set();
+                const families = new Set();
+                for (const el of document.querySelectorAll('body *')) {
+                    if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue;
+                    const cs = getComputedStyle(el);
+                    if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('.sr-only') || !el.getBoundingClientRect().width) continue;
+                    sizes.add(cs.fontSize);
+                    families.add(cs.fontFamily.split(',')[0].replace(/["']/g, ''));
+                }
+                const breaks = [];
+                const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+                for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+                    const el = node.parentElement;
+                    if (!el || getComputedStyle(el).display === 'none' || !el.getClientRects().length) continue;
+                    for (const word of node.textContent.matchAll(/[A-Za-zÁÉÍÓÚáéíóúñÑ0-9.,%$]{4,}/g)) {
+                        const range = document.createRange();
+                        range.setStart(node, word.index);
+                        range.setEnd(node, word.index + word[0].length);
+                        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+                        if (rects.length > 1 && Math.abs(rects[0].top - rects[rects.length - 1].top) > 4) breaks.push(word[0]);
+                    }
+                }
+                const tables = [...document.querySelectorAll('main table')];
+                return {
+                    overflow: de.scrollWidth - de.clientWidth,
+                    sizes: [...sizes],
+                    families: [...families],
+                    breaks,
+                    maxColumns: Math.max(...tables.map((tb) => Math.max(...[...tb.rows].map((r) => [...r.cells].reduce((n, c) => n + c.colSpan, 0))))),
+                    tableOverflow: Math.max(...tables.map((tb) => tb.scrollWidth - tb.parentElement.clientWidth)),
+                    scrollRegions: document.querySelectorAll('.faq-table-scroll').length,
+                    styleAttrs: document.querySelectorAll('[style]').length,
+                    handlers: [...document.querySelectorAll('*')].filter((e) => [...e.attributes].some((a) => /^on/i.test(a.name))).length,
+                    tableCount: tables.length,
+                };
+            });
+            const at = `at ${width}px`;
+            assert.equal(m.overflow, 0, `horizontal overflow ${at}`);
+            assert.deepEqual(m.sizes.filter((s) => !ALLOWED_SIZES.includes(s)), [], `font sizes ${at}`);
+            assert.deepEqual(m.families, ['Figtree'], `font family ${at}`);
+            assert.deepEqual(m.breaks, [], `mid-word breaks ${at}`);
+            assert.equal(m.tableCount, 5);
+            assert.ok(m.maxColumns <= 3, `${m.maxColumns} columns ${at}`);
+            assert.ok(m.tableOverflow <= 0, `a table is ${m.tableOverflow}px wider than its box ${at}`);
+            assert.equal(m.scrollRegions, 0, `sideways-scroll region ${at}`);
+            assert.equal(m.styleAttrs, 0, `style attributes ${at}`);
+            assert.equal(m.handlers, 0, `inline handlers ${at}`);
+            await page.close();
+        }
+    });
+});
+
+test('guia: text contrast is 4.5:1 or more and the kept amounts are 7:1 or more', async (t) => {
+    await withGuia(t, async (open) => {
+        const page = await open(390);
+        await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+        const ratios = await page.evaluate(() => {
+            const parse = (c) => {
+                const a = c.match(/rgba?\(([^)]+)\)/)[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+                return { r: a[0], g: a[1], b: a[2], a: a.length > 3 ? a[3] : 1 };
+            };
+            const lin = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+            const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+            const bg = (el) => {
+                for (let x = el; x; x = x.parentElement) {
+                    const c = parse(getComputedStyle(x).backgroundColor);
+                    if (c.a === 1) return c;
+                }
+                return { r: 255, g: 255, b: 255 };
+            };
+            const out = [];
+            for (const el of document.querySelectorAll('main *')) {
+                if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+                if (getComputedStyle(el).display === 'none' || !el.getClientRects().length) continue;
+                const a = lum(parse(getComputedStyle(el).color));
+                const b = lum(bg(el));
+                out.push({ text: el.textContent.trim().slice(0, 30), keep: el.matches('.g-receipt-keep strong'), ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) });
+            }
+            return out;
+        });
+        assert.deepEqual(ratios.filter((r) => r.ratio < 4.5), [], 'text under 4.5:1');
+        const keeps = ratios.filter((r) => r.keep);
+        assert.equal(keeps.length, 2);
+        for (const k of keeps) assert.ok(k.ratio >= 7, `${k.text} is ${k.ratio.toFixed(2)}:1`);
+        await page.close();
+    });
+});
+
+test('guia: switcher shows one case, the contents list swaps at 1024 px, bars keep colours in forced-colors', async (t) => {
+    await withGuia(t, async (open) => {
+        const page = await open(390);
+        for (const sit of ['mono', 'ri']) {
+            for (const com of ['kiosco', 'almacen', 'ferreteria']) {
+                await page.click(`label:has(#sit-${sit})`);
+                await page.click(`label:has(#com-${com})`);
+                const visible = await page.evaluate(() => [...document.querySelectorAll('.g-case-out')]
+                    .filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.dataset.case));
+                assert.deepEqual(visible, [`${sit}-${com}`]);
+            }
+        }
+        const display = (sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).display, sel);
+        assert.equal(await display('.g-aside'), 'none');
+        assert.equal(await display('.g-toc-inline'), 'block');
+        const cdp = await page.createCDPSession();
+        await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+        const colours = await page.evaluate(() => ['.g-bar .seg-fee', '.key-fee', '.g-rank-bar span']
+            .map((s) => getComputedStyle(document.querySelector(s)).backgroundColor));
+        for (const c of colours) assert.notEqual(c, 'rgb(255, 255, 255)', 'a bar turned white in forced-colors');
+        await page.close();
+
+        const wide = await open(1440);
+        const style = (sel, prop) => wide.evaluate((s, p) => getComputedStyle(document.querySelector(s))[p], sel, prop);
+        assert.equal(await style('.g-aside', 'position'), 'sticky');
+        assert.equal(await style('.g-aside', 'display'), 'block');
+        assert.equal(await style('.g-toc-inline', 'display'), 'none');
+        await wide.close();
+    });
+});
+
+test('guia: guia-details.js opens the sources drawer for a footnote link', async (t) => {
+    await withGuia(t, async (open) => {
+        const page = await open(390);
+        const opened = await page.evaluate(() => {
+            document.querySelectorAll('details').forEach((d) => { d.open = false; });
+            history.replaceState(null, '', '#fn-dnu70');
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
+            return document.querySelector('#notas').open;
+        });
+        assert.equal(opened, true);
+        await page.close();
+    });
 });

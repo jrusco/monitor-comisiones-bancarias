@@ -118,6 +118,7 @@ function renderPage({
     updatedHtml,
     ads = 'none',
     ogType = 'website',
+    scripts = [],
 }) {
     const canonical = pageUrl(slug);
     const socialDescription = ogDescription || description;
@@ -188,7 +189,7 @@ ${mainHtml}${adMain}
 
 ${footerHtml({ currentId })}
     <script src="/scripts/faq-table-focus.js" defer></script>
-${adPushScript(adUnits)}
+${scripts.map((src) => `    <script src="${esc(src)}" defer></script>\n`).join('')}${adPushScript(adUnits)}
 </body>
 
 </html>
