@@ -10,9 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
-const { formatDate, formatMonth, verificationSummary, isStale, markStale, buildTime } = require('./verification-date');
+const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 const { rateHtml, providerCardArticle, sourceLink } = require('./render-provider-html');
-const { footerNavHtml, siteNavHtml } = require('./navigation');
+const { siteNavHtml, footerNavHtml } = require('./site-nav');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
@@ -467,7 +467,8 @@ function buildPage(entities, html) {
             points: [
                 'Un proceso automático revisa la página oficial de cada entidad y actualiza los datos si cambiaron.',
                 'Cada entidad muestra su fecha de verificación y el enlace a la fuente.',
-                'El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.'
+                'El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.',
+                'Mirá el <a href="/cambios/">registro de cambios</a>.',
             ]
         },
         {
@@ -609,13 +610,13 @@ function buildPage(entities, html) {
         ? `<span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}${staleSuffix}`
         : 'Sin fecha de verificación';
     fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
+    fill('site-nav', siteNavHtml({ currentId: 'home' }));
+    fill('footer-nav', footerNavHtml({ currentId: 'home' }));
     fill('results', resultsHtml);
     fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));
     fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
-    fill('site-nav', siteNavHtml('home'));
-    fill('footer-nav', footerNavHtml('home'));
     const provinceOptions = fees.provinces(entities).map((name) =>
         `<option value="${esc(name)}"${name === fees.DEFAULT_PROVINCE ? ' selected' : ''}>${esc(fees.provinceLabel(name))}</option>`).join('');
     fill('provinces', provinceOptions || `<option selected>${esc(fees.DEFAULT_PROVINCE)}</option>`);

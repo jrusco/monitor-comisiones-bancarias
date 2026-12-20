@@ -6,8 +6,7 @@
 // when their publish flag is true (#95–#97).
 const fs = require('fs');
 const path = require('path');
-const { PAGES, publishedSecondaryPaths } = require('./page-registry');
-const pageModules = require('./pages');
+const { publishedSecondaryPaths, publishedPageDefs } = require('./page-registry');
 const { generateSitemap } = require('./sitemap');
 const { renderPage } = require('./layout');
 const { formatDate, verificationSummary } = require('./verification-date');
@@ -33,14 +32,12 @@ function updatedHeaderHtml(entities) {
 
 function buildPageHtml(page, context) {
     const { entities } = context;
-    const mod = pageModules[page.id];
-    if (!mod || typeof mod.pageMeta !== 'function' || typeof mod.renderBody !== 'function') {
-        throw new Error(`build-pages: page "${page.id}" is marked published but has no page module`);
+    if (typeof page.pageMeta !== 'function' || typeof page.renderBody !== 'function') {
+        throw new Error(`build-pages: page "${page.id}" is marked published but has no pageMeta/renderBody`);
     }
-    const meta = mod.pageMeta(context);
+    const meta = page.pageMeta(context);
     return renderPage({
         slug: page.slug,
-        currentSlug: page.slug,
         title: meta.title,
         description: meta.description,
         ogTitle: meta.ogTitle,
@@ -49,7 +46,7 @@ function buildPageHtml(page, context) {
         ogType: meta.ogType || 'website',
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
-        mainHtml: mod.renderBody({ ...context, guideMeta: meta.guideMeta }),
+        mainHtml: page.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
     });
@@ -67,7 +64,7 @@ function build(context = {}, { write = true, root = ROOT } = {}) {
         fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemapXml, 'utf8');
     }
 
-    for (const page of PAGES.filter((p) => p.publish === true)) {
+    for (const page of publishedPageDefs()) {
         const html = buildPageHtml(page, { entities, changelog });
         outputs.pages[page.slug] = html;
         if (write) {

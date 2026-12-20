@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { build, buildPageHtml } = require('./build-pages');
-const { PAGES } = require('./page-registry');
+const { PAGES, publishedPageDefs } = require('./page-registry');
 const { inlineHashes } = require('./inline-hashes');
 const posnet = require('./pages/posnet');
 
@@ -43,7 +43,7 @@ const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 
 
 test('posnet page matches SEO title, description and WebPage JSON-LD', () => {
     const entities = readData();
-    const page = PAGES.find((p) => p.id === 'posnet');
+    const page = publishedPageDefs().find((p) => p.id === 'posnet');
     const html = buildPageHtml(page, { entities, changelog: [] });
     assert.match(html, new RegExp(`<title>${posnet.TITLE.replace(/[?]/g, '\\?')}</title>`));
     assert.match(html, new RegExp(`<meta name="description" content="${posnet.DESCRIPTION.replace(/"/g, '&quot;')}">`));
@@ -56,7 +56,7 @@ test('posnet page matches SEO title, description and WebPage JSON-LD', () => {
 
 test('posnet topic section order: answer, verification, table, then facts (no duplicate table notes)', () => {
     const entities = readData();
-    const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
     const answerPos = main.indexOf('class="topic-answer"');
     const footPos = main.indexOf('class="provider-foot"');
@@ -71,14 +71,14 @@ test('posnet links to /guia/ when the guide page is published', () => {
     const entities = readData();
     const guiaPage = PAGES.find((p) => p.id === 'guia');
     assert.equal(guiaPage?.publish, true, 'registry must mark guia published for this check');
-    const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
     assert.match(html, /class="topic-guide"/);
     assert.match(html, /href="\/guia\/"/);
 });
 
 test('posnet direct answer uses feminine acreditación inmediata', () => {
     const entities = readData();
-    const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
     assert.match(html, /acreditación inmediata/);
     assert.doesNotMatch(html, /acreditación inmediato/);
 });
@@ -86,7 +86,7 @@ test('posnet direct answer uses feminine acreditación inmediata', () => {
 test('posnet page is ad-free, states terminal fee gap, and matches data.json rates', () => {
     const entities = readData();
     const clover = entities.find((e) => e.id === 'clover');
-    const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
     assert.doesNotMatch(html, /adsbygoogle/);
     assert.match(html, /Fiserv no publica la comisión de la terminal/);
     for (const fee of clover.fees) {
