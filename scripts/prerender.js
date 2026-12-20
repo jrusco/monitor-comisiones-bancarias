@@ -338,7 +338,7 @@ function buildPage(entities, html) {
                     ['QR con dinero en cuenta', rateHtml(nxQR), termEsc(nxQR.term)]
                 ]
             },
-            note: 'Son las comisiones para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta.',
+            note: 'Son las comisiones para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta. <a href="/naranja-x/">Más sobre Naranja X</a>.',
             source: sourceLink(byId.naranjax, 'Comisiones de Naranja X')
         },
         {
