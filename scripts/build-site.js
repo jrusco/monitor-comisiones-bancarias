@@ -14,6 +14,7 @@ const PUBLISHED = [
     'guia/index.html',
     'cambios/index.html',
     'posnet/index.html',
+    'mercado-pago/index.html',
     'getnet/index.html',
     '404.html',
     '_headers',              // Cloudflare reads it from the asset root

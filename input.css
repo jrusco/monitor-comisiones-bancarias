@@ -4,6 +4,7 @@
 @source "./404.html";
 @source "./cambios/index.html";
 @source "./posnet/index.html";
+@source "./mercado-pago/index.html";
 @source "./getnet/index.html";
 @source "./scripts/fees.js";
 @source "./data.json";
@@ -195,6 +196,9 @@ a:hover { color: var(--color-ink); }
 .topic-answer { color: var(--color-ink); margin-top: var(--space-2); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 60ch; }
 .topic-table { margin-top: var(--space-6); }
 .topic-cuotas { margin-top: var(--space-6); }
+.topic-table-title { font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; margin-top: var(--space-6); }
+.topic-table-title:first-child { margin-top: 0; }
+.topic-table .faq-table-scroll + .topic-table-title { margin-top: var(--space-8); }
 .topic-facts { margin-top: var(--space-8); }
 .topic-guide { margin-top: var(--space-4); font-size: var(--text-body); }
 .breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }

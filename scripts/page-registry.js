@@ -34,7 +34,7 @@ const PAGES = [
         id: 'mercado-pago',
         slug: 'mercado-pago',
         inSitemap: true,
-        publish: false,
+        publish: true,
         lastmod: { kind: 'entities', ids: ['mercadopago'] },
         priority: '0.7',
         changefreq: 'weekly',
@@ -104,6 +104,7 @@ function pageModule(id) {
     if (id === 'cambios') return require('./pages/cambios');
     if (id === 'guia') return require('./pages/guia');
     if (id === 'posnet') return require('./pages/posnet');
+    if (id === 'mercado-pago') return require('./pages/mercado-pago');
     if (id === 'getnet') return require('./pages/getnet');
     return null;
 }

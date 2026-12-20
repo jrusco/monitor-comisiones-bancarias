@@ -65,7 +65,7 @@ test('home header gets the same desktop nav as secondary pages (#94)', () => {
 });
 
 test('the Dataset spatialCoverage uses Place, not Country (issue 135)', () => {
-    const html = readHtml();
+    const { html } = build(readData(), readHtml());
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const dataset = ld['@graph'].find((n) => n['@type'] === 'Dataset');
     assert.equal(dataset.spatialCoverage['@type'], 'Place');
@@ -79,7 +79,7 @@ test('the home lead counts providers and uses the verification month (issue 104)
     const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
     const lead = html.match(/<p class="lead"><!-- build:lead -->([\s\S]*?)<!-- \/build:lead -->/)?.[1] ?? '';
     assert.match(lead, new RegExp(
-        `^Compará las comisiones oficiales de ${data.length} formas de cobro, actualizadas a ${monthLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$`
+        `^Compará las comisiones oficiales de ${data.length} formas de cobro, incluidas las terminales <a href="/posnet/">posnet</a>, actualizadas a ${monthLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$`
     ));
     assert.doesNotMatch(lead, /Payway|Mercado|tasas oficiales/);
 });
@@ -407,6 +407,9 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.match(select[1], /<option value="Chubut">Chubut<\/option><option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option><option value="Córdoba">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Comisiones de la provincia de\u00a0Buenos Aires/);
+    assert.match(faq, /href="\/mercado-pago\/">Ver comisiones por provincia<\/a>/);
+    const debitFaq = ldFaq.find((q) => q.name === '¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?');
+    assert.match(debitFaq.acceptedAnswer.text, /Ver comisiones por provincia/);
 });
 
 test('the calculator offers 1 pago, 3, 6 and 12 cuotas, with no Cuotas payment type (issue 91)', () => {
