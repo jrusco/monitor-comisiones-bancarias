@@ -53,11 +53,11 @@ test('ci.yml removes the mktemp copy on exit without hiding the exit code', () =
     assert.match(step, /\n\s+exit 1\n/, 'stale CSS still fails the step');
 });
 
-test('every workflow uses Node 22', () => {
+test('every workflow uses Node 24', () => {
     const dir = path.join(root, '.github', 'workflows');
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
         const versions = [...read('.github', 'workflows', file).matchAll(/node-version: '?(\d+)'?/g)].map((m) => m[1]);
-        for (const v of versions) assert.equal(v, '22', `${file} node-version`);
+        for (const v of versions) assert.equal(v, '24', `${file} node-version`);
     }
 });
 
