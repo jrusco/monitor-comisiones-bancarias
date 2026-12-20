@@ -11,44 +11,15 @@ const path = require('path');
 const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
+const { rateHtml, providerCardArticle, sourceLink } = require('./render-provider-html');
 const { siteNavHtml, footerNavHtml } = require('./site-nav');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
-const NO_IVA_NOTE = 'La fuente no publica IVA adicional para esta comisión.';
 const termEsc = (term) => esc(fees.termCell(term));
 
 // "<" inside a <script> element can close it; < keeps the JSON valid.
 const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
-
-const { lacksIVA, NO_IVA_PHRASE } = fees;
-
-// Rate as escaped HTML for prose: flags a rate published without IVA.
-function rateHtml(fee, withIVA = true) {
-    const label = esc(fees.rateLabel(fee, withIVA));
-    return lacksIVA(fee) ? `${label} (${NO_IVA_PHRASE})` : label;
-}
-
-// Rate for a table cell under "Comisión + IVA": a short asterisk, explained
-// under the table, keeps the column narrow on phones.
-// A row whose rate ends in "(máximo publicado)" reads "hasta 0,8 %": the
-// note would otherwise wrap the narrow rate column into three lines.
-const MAX_NOTE = /\s*\([^)]*máximo[^)]*\)\s*$/i;
-function isMaxRow(fee) {
-    return MAX_NOTE.test(fee.rate);
-}
-
-// A trailing note such as "(según marca)" goes on its own smaller line, so
-// the number never wraps in the middle.
-function rateCell(fee) {
-    const rate = isMaxRow(fee) ? fee.rate.replace(MAX_NOTE, '') : fee.rate;
-    const note = fees.rateNote(rate);
-    const bare = esc(fees.rateLabel({ ...fee, rate: note ? rate.replace(/\s*\([^)]*\)\s*$/, '') : rate }, false));
-    const label = `<span class="fee-num">${isMaxRow(fee) ? 'hasta ' : ''}${bare}${lacksIVA(fee)
-        ? `<span aria-hidden="true">*</span><span class="sr-only"> (${NO_IVA_PHRASE})</span>`
-        : ''}</span>`;
-    return note ? `${label}<span class="fee-sub">${esc(note)}</span>` : label;
-}
 
 function nameReplacements(entities) {
     const reps = [];
@@ -85,36 +56,6 @@ function embedProviderNamesInPlain(text, entities) {
     return applyNameReplacements(esc(text), nameReplacements(entities));
 }
 
-// Conditions under a provider's table. Rates flagged as published ceilings
-// say so first, from the flag, so the sentence cannot outlive it.
-function providerNotes(entity, entities) {
-    const notes = [
-        ...(entity.ratesAreMaximum ? ['Son las comisiones máximas que publica la fuente. Tu contrato puede tener una comisión menor.'] : []),
-        ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es la comisión máxima que publica la fuente: tu contrato puede tener una comisión menor.'] : []),
-        ...(entity.notes || [])
-    ].map((n) => embedProviderNamesInPlain(n, entities));
-    // Rates by province (Mercado Pago): the card shows the default province
-    // and links to the calculator's select. Already HTML.
-    if (entity.ratesByProvince) {
-        notes.unshift(`Comisiones de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
-    }
-    if (entity.cuotas) notes.push(...[cuotasNote(entity)].filter(Boolean), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
-    return notes.length ? `
-                <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : '';
-}
-
-// "Crédito en cuotas sin interés, comisión + costo financiero: 3 cuotas, 2,7 % + 6,1 %;
-// …": the two rates the calculator adds up, with the page they come from.
-function cuotasNote(entity) {
-    const plans = fees.CUOTAS.map((count) => {
-        const row = fees.options([entity], `credito-${count}`)[0];
-        return row && `${count} cuotas, ${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row.arancel)} + ${fees.pct(row.financing)}`.replace(/ (%|cuotas)/g, '\u00a0$1');
-    }).filter(Boolean);
-    // An offer past its validUntil has no plans left to list.
-    if (!plans.length) return '';
-    return `Crédito en cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
-}
-
 // MODO sets no fee of its own, so it has a FAQ entry and no data.json row (issue 93).
 const MODO_FEES_URL = 'https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO';
 
@@ -140,10 +81,6 @@ function build(entities, html) {
 
 function buildPage(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
-
-    function displayConcept(concept) {
-        return concept === 'Link de Pago' ? 'Link de pago' : concept;
-    }
 
     const reps = nameReplacements(entities);
     const repsPlain = nameReplacementsPlain(entities);
@@ -174,12 +111,6 @@ function buildPage(entities, html) {
         return fee;
     }
 
-    function sourceLink(entity, text) {
-        return entity.feeUrl
-            ? `<a href="${esc(entity.feeUrl)}" rel="noopener" target="_blank">${esc(text)}</a>`
-            : esc(text);
-    }
-
     // ---------- Verification ----------
     // Stale means 14 days behind the newest verification in data.json, not
     // behind the clock, so the same data.json always builds the same page.
@@ -191,37 +122,7 @@ function buildPage(entities, html) {
     const resultsHtml = fees.resultsHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true);
 
     // ---------- Full fee table ----------
-    const tableHtml = entities.map((entity) => {
-        const verified = entity.lastUpdated ? `Verificado el ${formatDate(entity.lastUpdated)}` : 'Sin verificación';
-        const logo = entity.logoUrl
-            ? `<img src="${esc(entity.logoUrl)}" alt="" width="40" height="40" class="provider-logo ${esc(entity.color)}" loading="lazy">`
-            : `<span class="provider-logo logo-fallback ${esc(entity.color)}" aria-hidden="true">${esc(entity.logo || '')}</span>`;
-        const rows = entity.fees.map((fee) => `
-                    <tr role="row">
-                        <th scope="row" role="rowheader">${esc(displayConcept(fee.concept))}</th>
-                        <td role="cell" class="term">${esc(fees.termCell(fee.term))}</td>
-                        <td role="cell" class="num">${rateCell(fee)}</td>
-                    </tr>`).join('');
-        return `
-            <article class="provider" id="entidad-${esc(entity.id)}" data-entity="${esc(entity.id)}" data-updated="${esc(entity.lastUpdated || '')}">
-                <header class="provider-head">
-                    ${logo}
-                    <div>
-                        <h3 class="provider-name">${fees.nameHtml(entity.name)}</h3>
-                        <p class="provider-type">${esc(entity.type)}</p>
-                    </div>
-                </header>
-                <table class="fee-table" role="table">
-                    <caption class="sr-only">Comisiones de ${esc(fees.displayName(entity.name))}</caption>
-                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th><th scope="col" role="columnheader" class="term">Acreditación</th><th scope="col" role="columnheader" class="num">${entity.ratesAreMaximum ? 'Comisión máxima + IVA' : 'Comisión + IVA'}</th></tr></thead>
-                    <tbody role="rowgroup">${rows}
-                    </tbody>
-                </table>${entity.fees.some(lacksIVA) ? `
-                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${providerNotes(entity, entities)}
-                <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente'}</p>${isStale(entity.lastUpdated, now) ? `
-                <p class="provider-stale">${esc(staleWarning(entity.lastUpdated))}</p>` : ''}
-            </article>`;
-    }).join('');
+    const tableHtml = entities.map((entity) => providerCardArticle(entity, entities, now)).join('');
 
     // ---------- FAQ (visible + JSON-LD from the same text) ----------
     const mpDebit = need('mercadopago', 'Point débito', (c) => /Point/.test(c) && /Débito/.test(c));
@@ -506,7 +407,7 @@ function buildPage(entities, html) {
                 ]
             },
             points: (byId.clover.notes || []).filter((n) => /^(Monotributistas|QR)/.test(n)).map(esc),
-            note: 'Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). La tabla tiene las comisiones para comercios que no son monotributistas.',
+            note: 'Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). La tabla tiene las comisiones para comercios que no son monotributistas. <a href="/posnet/">Compará los posnet</a>.',
             source: sourceLink(byId.clover, 'Comisiones de Clover')
         },
         {

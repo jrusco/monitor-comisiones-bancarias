@@ -30,12 +30,21 @@ function updatedHeaderHtml(entities) {
     return html;
 }
 
-function buildPageHtml(page, context) {
-    const { entities } = context;
-    if (typeof page.pageMeta !== 'function' || typeof page.renderBody !== 'function') {
+function resolvePublishedPage(page) {
+    if (typeof page.pageMeta === 'function' && typeof page.renderBody === 'function') {
+        return page;
+    }
+    const resolved = publishedPageDefs().find((p) => p.id === page.id);
+    if (!resolved) {
         throw new Error(`build-pages: page "${page.id}" is marked published but has no pageMeta/renderBody`);
     }
-    const meta = page.pageMeta(context);
+    return resolved;
+}
+
+function buildPageHtml(page, context) {
+    const { entities } = context;
+    const impl = resolvePublishedPage(page);
+    const meta = impl.pageMeta(context);
     return renderPage({
         slug: page.slug,
         title: meta.title,
@@ -46,7 +55,7 @@ function buildPageHtml(page, context) {
         ogType: meta.ogType || 'website',
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
-        mainHtml: page.renderBody({ ...context, guideMeta: meta.guideMeta }),
+        mainHtml: impl.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
     });

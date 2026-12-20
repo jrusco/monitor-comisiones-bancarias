@@ -2,6 +2,7 @@
 
 const fees = require('./fees/index.js');
 const { PAGES } = require('./page-registry');
+const { pageUrl } = require('./site-urls');
 
 const esc = fees.escapeHtml;
 
@@ -80,11 +81,34 @@ function footerNavHtml({ currentId = 'home' } = {}) {
             </nav>`;
 }
 
+function siblingTopicLinks(currentId) {
+    return topicNavItems()
+        .filter((item) => item.id !== currentId)
+        .map((item) => {
+            const page = PAGES.find((p) => p.id === item.id);
+            return { href: navHref(page.slug), label: item.label };
+        });
+}
+
+function publishedGuideAndChangelog() {
+    const out = [];
+    if (isPublishedPage('guia')) {
+        out.push({ href: navHref('guia'), label: 'Guía de costos' });
+    }
+    if (isPublishedPage('cambios')) {
+        out.push({ href: navHref('cambios'), label: 'Registro de cambios' });
+    }
+    return out;
+}
+
 module.exports = {
     MAIN_NAV,
     TOPIC_NAV,
     mainNavItems,
     topicNavItems,
+    isPublishedPage,
+    siblingTopicLinks,
+    publishedGuideAndChangelog,
     siteNavHtml,
     footerNavHtml,
     navHref,

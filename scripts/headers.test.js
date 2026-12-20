@@ -41,10 +41,13 @@ test('the published site ships _headers and _redirects, not deploy config (issue
     }
 });
 
-const htmlPages = () => ['index.html', '404.html', 'guia/index.html', 'cambios/index.html'].filter((p) => fs.existsSync(path.join(root, p)));
+const publishedHtmlPages = () => {
+    const { publishedSecondaryPaths } = require('./page-registry');
+    return ['index.html', '404.html', ...publishedSecondaryPaths()].filter((p) => fs.existsSync(path.join(root, p)));
+};
 
 test('every sha256 in _headers matches an inline block or attribute in a page', () => {
-    const present = new Set(htmlPages().flatMap((page) =>
+    const present = new Set(publishedHtmlPages().flatMap((page) =>
         inlineHashes(fs.readFileSync(path.join(root, page), 'utf8')).map((h) => h.hash)));
     const used = [...headersText.matchAll(/'(sha256-[A-Za-z0-9+/=]+)'/g)].map((m) => m[1]);
     assert.ok(used.length >= 5, 'expected the inline script, style and handler hashes');
@@ -85,7 +88,7 @@ function unhashedInline(html, csp) {
 const cspPolicy = headersText.match(/^\s+Content-Security-Policy: (.+)$/m)[1];
 
 test('every inline script, style block and event handler is hashed in its CSP directive', () => {
-    for (const page of htmlPages()) {
+    for (const page of publishedHtmlPages()) {
         const missing = unhashedInline(fs.readFileSync(path.join(root, page), 'utf8'), cspPolicy);
         assert.deepEqual(missing.map((m) => `${page}: unhashed inline ${m.kind}: ${m.excerpt}`), [],
             'Add the hash to the matching directive in _headers (node scripts/inline-hashes.js <page> lists them)');
@@ -140,7 +143,7 @@ test('HTML and data revalidate; hashed-name-free assets cache for one day', () =
         const hit = cacheRules.filter((r) => matches(r.pattern, url));
         return hit.length ? hit[0].headers.find(([n]) => n.toLowerCase() === 'cache-control')[1] : null;
     };
-    for (const url of ['/', '/index.html', '/404.html', '/cambios/', '/data.json']) {
+    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/cambios/', '/posnet/', '/data.json']) {
         assert.equal(cache(url), 'public, max-age=0, must-revalidate', url);
     }
     for (const url of ['/tailwind.min.css', '/scripts/app.js', '/scripts/fees.js', '/assets/fonts/x.woff2',

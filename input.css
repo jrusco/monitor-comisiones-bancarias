@@ -3,6 +3,7 @@
 @source "./guia/index.html";
 @source "./404.html";
 @source "./cambios/index.html";
+@source "./posnet/index.html";
 @source "./scripts/fees.js";
 @source "./data.json";
 @source not "./cmd";
@@ -118,7 +119,7 @@ a:hover { color: var(--color-ink); }
 .site-nav { display: none; }
 .site-nav ul { display: flex; align-items: center; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
 @media (min-width: 1024px) {
-    .site-header-inner { gap: 0; }
+    .site-header-inner { gap: 0; flex-wrap: nowrap; }
     .site-nav { display: block; margin-left: auto; margin-right: var(--space-8); }
     .site-nav a {
         display: inline-flex; align-items: center; min-height: var(--size-target); padding-inline: var(--space-2);
@@ -149,21 +150,6 @@ a:hover { color: var(--color-ink); }
 @media (max-width: 389px) {
     .updated-short { display: inline; }
     .updated-long { @apply sr-only; }
-}
-
-.site-nav { display: none; }
-.site-nav ul { display: flex; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
-.site-nav a {
-    display: inline-flex; align-items: center; min-height: var(--size-target); padding-inline: var(--space-2);
-    font-size: var(--text-body); font-weight: 600; color: var(--color-ink-soft); text-decoration: none;
-}
-.site-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep); text-underline-offset: 6px; text-decoration-thickness: 2px; }
-@media (min-width: 1024px) {
-    .site-header-inner { flex-wrap: nowrap; }
-    .site-nav { display: block; margin-left: auto; margin-right: var(--space-4); }
-}
-@media (hover: hover) {
-    .site-nav a:hover { color: var(--color-ink); text-decoration: underline; }
 }
 
 .footer-nav { margin-block: var(--space-2) var(--space-4); }
@@ -203,10 +189,23 @@ a:hover { color: var(--color-ink); }
 .topic-siblings { margin-top: var(--space-8); }
 .topic-links { list-style: none; padding: 0; }
 .topic-links a { display: flex; align-items: center; min-height: var(--size-target); }
+.topic-page { max-width: 48rem; width: 100%; margin-inline: 0; padding-top: var(--space-4); padding-bottom: var(--space-8); }
+.topic-page h1 { margin-top: var(--space-2); font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; text-wrap: balance; }
+.topic-answer { color: var(--color-ink); margin-top: var(--space-2); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 60ch; }
+.topic-table { margin-top: var(--space-6); }
+.topic-facts { margin-top: var(--space-8); }
+.topic-guide { margin-top: var(--space-4); font-size: var(--text-body); }
+.breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.breadcrumb a { color: var(--color-link); }
 @media (min-width: 640px) {
     .topic-links { display: flex; flex-wrap: wrap; gap: var(--space-6); }
     .guide-page h1 { font-size: var(--text-hero); line-height: var(--text-hero--line-height); }
     .guide-body { font-size: var(--text-body); line-height: var(--text-title--line-height); }
+}
+@media (min-width: 768px) {
+    .topic-page h1 { font-size: var(--text-hero); line-height: var(--text-hero--line-height); }
+    .topic-answer { font-size: var(--text-title); line-height: var(--text-title--line-height); }
+    .topic-facts, .topic-siblings { margin-top: var(--space-12); }
 }
 
 /* ---------- Calculator ---------- */
@@ -517,16 +516,6 @@ a:hover { color: var(--color-ink); }
 .site-footer { border-top: 1px solid var(--color-line); margin-top: var(--space-4); padding-block: var(--space-8); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
 .site-footer p + p { margin-top: var(--space-2); }
 .site-footer .wordmark { margin-bottom: var(--space-1); }
-.footer-nav { margin-block: var(--space-2) var(--space-4); }
-.footer-nav ul { list-style: none; margin: 0; padding: 0; }
-.footer-nav a {
-    display: flex; align-items: center; min-height: var(--size-target); color: var(--color-link); text-decoration: underline;
-    font-size: var(--text-body); font-weight: 400;
-}
-.footer-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: none; }
-@media (min-width: 640px) {
-    .footer-nav ul { display: flex; flex-wrap: wrap; column-gap: var(--space-6); row-gap: 0; }
-}
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
