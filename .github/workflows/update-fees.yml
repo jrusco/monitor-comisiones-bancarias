@@ -108,6 +108,9 @@ jobs:
       - name: Pre-render content into HTML
         run: node scripts/prerender.js
 
+      - name: Build secondary pages and sitemap
+        run: node scripts/build-pages.js
+
       - name: Regenerate the hidden-costs guide from data.json
         run: node scripts/build-guide.js
 

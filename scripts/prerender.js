@@ -763,11 +763,4 @@ if (require.main === module) {
     fs.writeFileSync(htmlPath, out.html, 'utf8');
     console.log(`✓ index.html: ${out.debitCount} débito results, ${entities.length} providers, ${out.faqCount} FAQ entries, month "${out.monthLabel}"`);
 
-    const sitemapPath = path.join(root, 'sitemap.xml');
-    if (fs.existsSync(sitemapPath)) {
-        const today = new Date().toISOString().split('T')[0];
-        const sitemap = fs.readFileSync(sitemapPath, 'utf8').replace(/<lastmod>.*?<\/lastmod>/, `<lastmod>${today}</lastmod>`);
-        fs.writeFileSync(sitemapPath, sitemap, 'utf8');
-        console.log('✓ sitemap.xml lastmod', today);
-    }
 }

@@ -1,0 +1,70 @@
+'use strict';
+
+// Registry of public pages. Slugs are decided by SEO sign-off; secondary pages
+// use directory URLs (slug/index.html) until publish is flipped in #95–#97.
+const PAGES = [
+    {
+        id: 'home',
+        slug: '',
+        inSitemap: true,
+        publish: 'index',
+        lastmod: { kind: 'entities', ids: 'all' },
+        priority: '1.0',
+        changefreq: 'weekly',
+    },
+    {
+        id: 'guia',
+        slug: 'guia',
+        inSitemap: true,
+        publish: false,
+        lastmod: { kind: 'entities', ids: 'all' },
+        priority: '0.8',
+        changefreq: 'weekly',
+    },
+    {
+        id: 'cambios',
+        slug: 'cambios',
+        inSitemap: true,
+        publish: false,
+        lastmod: { kind: 'changelog' },
+        priority: '0.6',
+        changefreq: 'weekly',
+    },
+    {
+        id: 'mercado-pago',
+        slug: 'mercado-pago',
+        inSitemap: true,
+        publish: false,
+        lastmod: { kind: 'entities', ids: ['mercadopago'] },
+        priority: '0.7',
+        changefreq: 'weekly',
+    },
+    {
+        id: 'posnet',
+        slug: 'posnet',
+        inSitemap: true,
+        publish: false,
+        lastmod: { kind: 'entities', ids: ['clover', 'bna'] },
+        priority: '0.7',
+        changefreq: 'weekly',
+    },
+    {
+        id: 'uala-bis',
+        slug: 'uala-bis',
+        inSitemap: true,
+        publish: false,
+        lastmod: { kind: 'entities', ids: ['uala'] },
+        priority: '0.7',
+        changefreq: 'weekly',
+    },
+];
+
+function sitemapPages() {
+    return PAGES.filter((p) => p.inSitemap && (p.publish === 'index' || p.publish === true));
+}
+
+function publishedSecondaryPaths() {
+    return PAGES.filter((p) => p.publish === true).map((p) => `${p.slug}/index.html`);
+}
+
+module.exports = { PAGES, sitemapPages, publishedSecondaryPaths };
