@@ -145,7 +145,7 @@ a:hover { color: var(--color-ink); }
 .site-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep); text-underline-offset: 6px; text-decoration-thickness: 2px; }
 @media (min-width: 1024px) {
     .site-header-inner { flex-wrap: nowrap; }
-    .site-nav { display: block; margin-left: auto; margin-right: var(--space-8); }
+    .site-nav { display: block; margin-left: auto; margin-right: var(--space-4); }
 }
 @media (hover: hover) {
     .site-nav a:hover { color: var(--color-ink); text-decoration: underline; }
@@ -168,7 +168,9 @@ a:hover { color: var(--color-ink); }
 
 .breadcrumb { margin-top: var(--space-4); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
 .breadcrumb a { min-height: var(--size-target); display: inline-flex; align-items: center; }
-.guide-page { max-width: 48rem; padding-block: var(--space-4) var(--space-8); }
+.guide-page { max-width: 48rem; margin-inline: 0; padding-block: var(--space-4) var(--space-8); }
+.guide-body sup { font-size: var(--text-meta); }
+.guide-footnotes li { overflow-wrap: break-word; }
 .guide-page h1 { font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; text-wrap: balance; margin-top: var(--space-2); }
 .guide-disclaimer { margin-top: var(--space-2); font-size: var(--text-body); color: var(--color-ink); }
 .guide-meta { margin-top: var(--space-2); font-size: var(--text-meta); color: var(--color-ink-muted); }

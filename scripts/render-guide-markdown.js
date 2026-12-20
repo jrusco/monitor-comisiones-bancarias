@@ -33,15 +33,35 @@ function footnoteOrder(markdown) {
     return nums;
 }
 
+function linkLabelForUrl(url) {
+    try {
+        return new URL(url).hostname.replace(/^www\./i, '');
+    } catch {
+        return url;
+    }
+}
+
+function autolinkHtml(url) {
+    const href = esc(url);
+    const label = esc(linkLabelForUrl(url));
+    return `<a href="${href}" rel="noopener noreferrer" target="_blank">${label}</a>`;
+}
+
 function inlineMarkdown(text, fnNums = new Map()) {
-    let out = esc(text);
+    const urlSlots = [];
+    let raw = text.replace(/<((?:https?:\/\/)[^>]+)>/g, (_, url) => {
+        const slot = urlSlots.length;
+        urlSlots.push(url);
+        return `\x00LINK${slot}\x00`;
+    });
+    let out = esc(raw);
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    out = out.replace(/`([^`]+)`/g, (_, code) => (code === 'data.json' ? 'data.json' : `<code>${code}</code>`));
     out = out.replace(/\[\^([^\]]+)\]/g, (_, id) => {
         const num = fnNums.get(id) ?? id;
         return `<sup><a href="#fn-${id}" id="ref-${id}">${num}</a></sup>`;
     });
-    out = out.replace(/<((?:https?:\/\/)[^>]+)>/g, '<a href="$1" rel="noopener" target="_blank">$1</a>');
+    out = out.replace(/\x00LINK(\d+)\x00/g, (_, n) => autolinkHtml(urlSlots[Number(n)]));
     return out;
 }
 
@@ -49,7 +69,7 @@ function isTableRow(line) {
     return /^\|/.test(line.trim());
 }
 
-function parseTable(lines, start, fnNums) {
+function parseTable(lines, start, fnNums, sectionLabel) {
     const rows = [];
     let i = start;
     while (i < lines.length && isTableRow(lines[i])) {
@@ -62,7 +82,8 @@ function parseTable(lines, start, fnNums) {
         ? `<th scope="row">${inlineMarkdown(cell, fnNums)}</th>`
         : `<td>${inlineMarkdown(cell, fnNums)}</td>`)).join('')}</tr>`).join('');
     const head = `<tr>${rows[0].map((cell) => `<th scope="col">${inlineMarkdown(cell, fnNums)}</th>`).join('')}</tr>`;
-    const html = `<div class="faq-table-scroll" tabindex="0" role="region" aria-label="Tabla">
+    const label = sectionLabel ? `Tabla: ${sectionLabel}` : 'Tabla';
+    const html = `<div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(label)}">
             <table class="faq-table">
                 <thead>${head}</thead>
                 <tbody>${body}</tbody>
@@ -71,7 +92,12 @@ function parseTable(lines, start, fnNums) {
     return { html, next: i };
 }
 
-function parseBlock(lines, start, fnNums) {
+function sectionLabelFromHeading(line) {
+    const title = line.replace(/^##\s+/, '').trim();
+    return title.replace(/^\d+\.\s+/, '');
+}
+
+function parseBlock(lines, start, fnNums, sectionLabel) {
     const line = lines[start];
     if (!line.trim()) return { html: '', next: start + 1 };
     if (line.startsWith('<!--')) {
@@ -88,13 +114,14 @@ function parseBlock(lines, start, fnNums) {
         return {
             html: `<h2 class="section-title" id="${esc(id)}">${inlineMarkdown(title, fnNums)}</h2>`,
             next: start + 1,
+            sectionLabel: sectionLabelFromHeading(line),
         };
     }
     if (line.startsWith('### ')) {
         const title = line.replace(/^###\s+/, '');
         return { html: `<h3 class="guide-h3">${inlineMarkdown(title, fnNums)}</h3>`, next: start + 1 };
     }
-    if (isTableRow(line)) return parseTable(lines, start, fnNums);
+    if (isTableRow(line)) return parseTable(lines, start, fnNums, sectionLabel);
     if (line.startsWith('> ')) {
         const parts = [line.slice(2)];
         let i = start + 1;
@@ -162,12 +189,14 @@ function renderGuideMarkdown(markdown) {
         i = 1;
     }
     const chunks = [];
+    let sectionLabel = '';
     while (i < lines.length) {
-        const block = parseBlock(lines, i, fnNums);
+        const block = parseBlock(lines, i, fnNums, sectionLabel);
         if (block.html) chunks.push(block.html);
+        if (block.sectionLabel) sectionLabel = block.sectionLabel;
         i = block.next;
     }
     return { h1, bodyHtml: chunks.join('\n            ') };
 }
 
-module.exports = { renderGuideMarkdown, inlineMarkdown, headingId };
+module.exports = { renderGuideMarkdown, inlineMarkdown, headingId, linkLabelForUrl, autolinkHtml };

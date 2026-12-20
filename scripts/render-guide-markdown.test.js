@@ -29,4 +29,25 @@ Párrafo con nota[^uno].
     assert.match(bodyHtml, /href="#1-seccion"/);
     assert.match(bodyHtml, /href="#fn-uno"/);
     assert.match(bodyHtml, /id="fn-uno"/);
+    assert.match(bodyHtml, /<a href="https:\/\/example\.com" rel="noopener noreferrer"/);
+    assert.doesNotMatch(bodyHtml, /&lt;https:\/\//);
+});
+
+test('table scroll regions use the current section heading in aria-label', () => {
+    const md = `## 2. Qué cobra cada uno
+
+| A | B |
+| --- | --- |
+| 1 | 2 |
+`;
+    const { bodyHtml } = renderGuideMarkdown(md);
+    assert.match(bodyHtml, /aria-label="Tabla: Qué cobra cada uno"/);
+    assert.doesNotMatch(bodyHtml, /aria-label="Tabla"/);
+});
+
+test('data.json is not wrapped in code and footnote refs use meta font size class', () => {
+    const md = 'Las comisiones salen de `data.json`[^dj-mp].\n\n[^dj-mp]: de data.json. <https://example.com/a>';
+    const { bodyHtml } = renderGuideMarkdown(md);
+    assert.match(bodyHtml, /salen de data\.json/);
+    assert.doesNotMatch(bodyHtml, /<code>data\.json<\/code>/);
 });

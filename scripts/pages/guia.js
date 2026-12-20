@@ -30,7 +30,7 @@ function guideMeta() {
 function pageMeta() {
     const meta = guideMeta();
     return {
-        title: `${SEO_TITLE} · cobrocontarjeta.com.ar`,
+        title: SEO_TITLE,
         description: META_DESCRIPTION,
         ogTitle: SEO_TITLE,
         ogDescription: META_DESCRIPTION,

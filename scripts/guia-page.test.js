@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { build } = require('./build-pages');
-const { guideMarkdown } = require('./pages/guia');
+const { guideMarkdown, SEO_TITLE, pageMeta } = require('./pages/guia');
 
 const root = path.join(__dirname, '..');
 
@@ -27,6 +27,21 @@ test('published guia HTML matches guide markdown figures', () => {
     assert.match(html, /application\/ld\+json/);
     assert.match(html, /"@type":\s*"Article"/);
     assert.doesNotMatch(html, /FAQPage/);
+    assert.doesNotMatch(html, /&lt;https:\/\//);
+    assert.doesNotMatch(html, /<code>data\.json<\/code>/);
+    assert.doesNotMatch(html, /aria-label="Tabla"/);
+    assert.doesNotMatch(html, /<title>[^<]+ · cobrocontarjeta\.com\.ar<\/title>/);
+    assert.doesNotMatch(html, /Vigente: 20\d{2}-\d{2}-\d{2}/);
+    assert.doesNotMatch(html, /<td>20\d{2}-\d{2}-\d{2}<\/td>/);
+    const datosAl = html.match(/class="guide-meta">Datos al/g) || [];
+    assert.equal(datosAl.length, 1, 'guide date line should appear once near the top');
+    assert.doesNotMatch(html, /<p><strong>Datos al /);
+});
+
+test('guide page title omits the domain suffix', () => {
+    const meta = pageMeta();
+    assert.equal(meta.title, SEO_TITLE);
+    assert.doesNotMatch(meta.title, /cobrocontarjeta\.com\.ar/);
 });
 
 test('whole-word banned terms do not appear in the published guide prose', () => {

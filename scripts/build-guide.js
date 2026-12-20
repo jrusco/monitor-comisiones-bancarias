@@ -256,7 +256,8 @@ function tables(ctx) {
             for (const f of e.fees) {
                 // Published ceilings (Payway, Getnet) must not read as the exact fee.
                 const cap = e.ratesAreMaximum ? 'Hasta ' : '';
-                lines.push(`| ${e.name} [^dj-${e.id}] | ${f.concept} | ${f.term} | ${cap}${spanishRate(f.rate)} | ${e.lastUpdated.slice(0, 10)} |`);
+                const verified = formatGuideDate(e.lastUpdated);
+                lines.push(`| ${e.name} [^dj-${e.id}] | ${f.concept} | ${f.term} | ${cap}${spanishRate(f.rate)} | ${verified} |`);
             }
         }
         return lines.join('\n');
@@ -295,19 +296,30 @@ function isStale(dateString, referenceTime) {
     return Number.isNaN(t) || referenceTime - t > STALE_DAYS * DAY_MS;
 }
 
+function formatGuideDate(isoOrDate) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(isoOrDate)) {
+        return formatDate(`${isoOrDate}T12:00:00Z`) || isoOrDate;
+    }
+    return formatDate(isoOrDate) || isoOrDate;
+}
+
+function formatVigente(vigente) {
+    return String(vigente).replace(/\b20\d{2}-\d{2}-\d{2}\b/g, (iso) => formatGuideDate(iso));
+}
+
 function footnotes(ctx) {
     const lines = [];
     for (const e of ctx.data) {
         if (!ctx.used.has('dj:' + e.id)) continue;
         const stale = isStale(e.lastUpdated, ctx.referenceTime) ? ` Verificación con más de ${STALE_DAYS} días.` : '';
-        const when = formatDate(e.lastUpdated) || e.lastUpdated.slice(0, 10);
-        lines.push(`[^dj-${e.id}]: ${e.name}: comisiones de \`data.json\`, verificadas por cobrocontarjeta.com.ar el ${when}. Fuente: <${e.feeUrl}>.${stale}`);
+        const when = formatGuideDate(e.lastUpdated);
+        lines.push(`[^dj-${e.id}]: ${e.name}: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el ${when}. Fuente: <${e.feeUrl}>.${stale}`);
     }
     for (const [key, s] of Object.entries(ctx.sources)) {
         if (!ctx.used.has(key)) continue;
         const stale = isStale(s.verificado, ctx.referenceTime) ? ` Verificación con más de ${STALE_DAYS} días.` : '';
-        const when = formatDate(s.verificado) || s.verificado;
-        lines.push(`[^${key}]: ${s.fuente}. Vigente: ${s.vigente}. Verificado: ${when}. <${s.url}>${stale}`);
+        const when = formatGuideDate(s.verificado);
+        lines.push(`[^${key}]: ${s.fuente}. Vigente: ${formatVigente(s.vigente)}. Verificado: ${when}. <${s.url}>${stale}`);
     }
     return lines.join('\n');
 }

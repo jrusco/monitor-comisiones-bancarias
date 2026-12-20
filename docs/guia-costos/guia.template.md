@@ -4,7 +4,7 @@
 
 Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: comisiones, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-**Datos al {{fecha_referencia}}.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza cobrocontarjeta.com.ar cada semana. Si una cifra lleva más de {{dias_vencimiento}} días sin verificar, lo indicamos en las notas al pie.
+Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de data.json, el mismo archivo que actualiza cobrocontarjeta.com.ar cada semana. Si una cifra lleva más de {{dias_vencimiento}} días sin verificar, lo indicamos en las notas al pie.
 
 ## Índice
 

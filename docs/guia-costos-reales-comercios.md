@@ -4,7 +4,7 @@
 
 Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: comisiones, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-**Datos al 20 de dic de 2026.** Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de `data.json`, el mismo archivo que actualiza cobrocontarjeta.com.ar cada semana. Si una cifra lleva más de 90 días sin verificar, lo indicamos en las notas al pie.
+Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de data.json, el mismo archivo que actualiza cobrocontarjeta.com.ar cada semana. Si una cifra lleva más de 90 días sin verificar, lo indicamos en las notas al pie.
 
 ## Índice
 
@@ -33,36 +33,36 @@ Estas filas salen tal cual de `data.json`. Las comisiones de Mercado Pago son la
 
 | Entidad | Concepto | Plazo | Comisión | Verificado por cobrocontarjeta.com.ar |
 | --- | --- | --- | --- | --- |
-| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4 % - 1,6 % + IVA (según marca) | 2026-12-20 |
-| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2 % + IVA | 2026-12-20 |
-| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8 % + IVA | 2026-12-20 |
-| Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8 % + IVA | 2026-12-20 |
-| Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8 % + IVA | 2026-12-20 |
-| Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6 % | 2026-12-20 |
-| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | Inmediato | 0,8 % + IVA | 2026-12-20 |
-| Mercado Pago [^dj-mercadopago] | Point - Débito | En el momento | 3,14 % + IVA | 2026-12-20 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | En el momento | 6,29 % + IVA | 2026-12-20 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | 10 días | 4,40 % + IVA | 2026-12-20 |
-| Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80 % - 6,29 % + IVA (según medio) | 2026-12-20 |
-| Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9 % + IVA | 2026-12-20 |
-| Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9 % + IVA | 2026-12-20 |
-| Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9 % + IVA | 2026-12-20 |
-| Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1 % + IVA | 2026-12-20 |
-| Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | Hasta 1,53 % + IVA | 2026-12-20 |
-| Getnet [^dj-getnet] | Crédito | 8 días hábiles | Hasta 2 % + IVA | 2026-12-20 |
-| Getnet [^dj-getnet] | Crédito | Inmediata (cuenta Santander) | Hasta 7,28 % + IVA | 2026-12-20 |
-| Getnet [^dj-getnet] | QR (Dinero en cuenta) | Inmediata | Hasta 0,8 % + IVA | 2026-12-20 |
-| Naranja X [^dj-naranjax] | Débito (Tap/QR) | Inmediata | 1,2 % + IVA | 2026-12-20 |
-| Naranja X [^dj-naranjax] | Crédito (Tap/QR) | Inmediata | 4,5 % + IVA | 2026-12-20 |
-| Naranja X [^dj-naranjax] | QR (Dinero en cuenta) | Inmediata | 0,8 % + IVA | 2026-12-20 |
-| Banco Galicia (Nave) [^dj-galicia] | Débito | Inmediata | 1,6 % + IVA | 2026-12-20 |
-| Banco Galicia (Nave) [^dj-galicia] | Débito | 1 día | 0,8 % + IVA (máximo publicado) | 2026-12-20 |
-| Banco Galicia (Nave) [^dj-galicia] | Crédito | Inmediata | 5,8 % + IVA | 2026-12-20 |
-| Banco Galicia (Nave) [^dj-galicia] | Crédito | Hasta 18 días hábiles | 1,8 % + IVA (máximo publicado) | 2026-12-20 |
-| Banco Galicia (Nave) [^dj-galicia] | QR (Dinero en cuenta) | Inmediata | 0,8 % + IVA | 2026-12-20 |
-| Clover [^dj-clover] | Débito | 1 día hábil | 1 % + IVA | 2026-12-20 |
-| Clover [^dj-clover] | Crédito | 8 días hábiles (persona física o pequeña empresa) | 1,8 % + IVA | 2026-12-20 |
-| Clover [^dj-clover] | QR (Transferencias) | Inmediato | 0,8 % + IVA | 2026-12-20 |
+| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4 % - 1,6 % + IVA (según marca) | 20 de dic de 2026 |
+| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2 % + IVA | 20 de dic de 2026 |
+| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8 % + IVA | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8 % + IVA | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8 % + IVA | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6 % | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | Inmediato | 0,8 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Point - Débito | En el momento | 3,14 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Point - Crédito | En el momento | 6,29 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Point - Crédito | 10 días | 4,40 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80 % - 6,29 % + IVA (según medio) | 20 de dic de 2026 |
+| Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9 % + IVA | 20 de dic de 2026 |
+| Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
+| Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | Hasta 1,53 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | Crédito | 8 días hábiles | Hasta 2 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | Crédito | Inmediata (cuenta Santander) | Hasta 7,28 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | QR (Dinero en cuenta) | Inmediata | Hasta 0,8 % + IVA | 20 de dic de 2026 |
+| Naranja X [^dj-naranjax] | Débito (Tap/QR) | Inmediata | 1,2 % + IVA | 20 de dic de 2026 |
+| Naranja X [^dj-naranjax] | Crédito (Tap/QR) | Inmediata | 4,5 % + IVA | 20 de dic de 2026 |
+| Naranja X [^dj-naranjax] | QR (Dinero en cuenta) | Inmediata | 0,8 % + IVA | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | Débito | Inmediata | 1,6 % + IVA | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | Débito | 1 día | 0,8 % + IVA (máximo publicado) | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | Crédito | Inmediata | 5,8 % + IVA | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | Crédito | Hasta 18 días hábiles | 1,8 % + IVA (máximo publicado) | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | QR (Dinero en cuenta) | Inmediata | 0,8 % + IVA | 20 de dic de 2026 |
+| Clover [^dj-clover] | Débito | 1 día hábil | 1 % + IVA | 20 de dic de 2026 |
+| Clover [^dj-clover] | Crédito | 8 días hábiles (persona física o pequeña empresa) | 1,8 % + IVA | 20 de dic de 2026 |
+| Clover [^dj-clover] | QR (Transferencias) | Inmediato | 0,8 % + IVA | 20 de dic de 2026 |
 
 ### 2.2 Otras comisiones publicadas
 
@@ -287,51 +287,51 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 
 ## Fuentes
 
-[^dj-bna]: Payway (vía BNA): comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
-[^dj-bapro]: Banco Provincia: comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
-[^dj-mercadopago]: Mercado Pago: comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
-[^dj-uala]: Ualá (Bis): comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.ualabis.com.ar/lectores>.
-[^dj-getnet]: Getnet: comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.getnet.net/ar/aranceles>.
-[^dj-naranjax]: Naranja X: comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.naranjax.com/codigo-qr-comercios>.
-[^dj-galicia]: Banco Galicia (Nave): comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
-[^dj-clover]: Clover: comisiones de `data.json`, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://ar.clover.com/clover-app/>.
-[^mp_caba]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán). Vigente: 2026-03-06. Verificado: 9 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
-[^mp_pba_plazos]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla Buenos Aires, Chubut, Córdoba y Entre Ríos). Vigente: 2026-03-06. Verificado: 9 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
-[^mp_extranjeras]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (nota sobre tarjetas de crédito extranjeras y Sucrédito). Vigente: 2026-03-06. Verificado: 9 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
-[^payway_aranceles]: Payway, página oficial de plazos y comisiones de una venta. Vigente: sin fecha publicada. Verificado: 9 de dic de 2026. <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>
-[^payway_monotributo_debito]: Payway, nota al pie de la tabla («Para Monotributistas, la comisión percibida para productos de débito es 0 %»). Vigente: sin fecha publicada. Verificado: 9 de dic de 2026. <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>
-[^payway_plazos]: Payway, página oficial de plazos y comisiones de una venta. Vigente: sin fecha publicada. Verificado: 9 de dic de 2026. <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>
-[^bcra_a7305]: BCRA, «Sobre la reducción de plazos para la liquidación de ventas con tarjeta de crédito» (Comunicación A 7305). Vigente: 2021-07-01. Verificado: 9 de dic de 2026. <https://www.bcra.gob.ar/noticias/sobre-la-reduccion-de-plazos-para-la-liquidacion-de-ventas-con-tarjeta-de-credito/>
-[^payway_conectividad]: Payway, «Nuevos términos y condiciones y valores del servicio». Vigente: desde agosto (el aviso no publica el año). Verificado: 9 de dic de 2026. <https://ayuda.payway.com.ar/novedades/nuevos-terminos-y-condiciones-y-valores-del-servicio>
-[^payway_contracargos]: Payway, «Nuevos términos y condiciones y valores del servicio». Vigente: desde el 1 de agosto (el aviso no publica el año). Verificado: 9 de dic de 2026. <https://ayuda.payway.com.ar/novedades/nuevos-terminos-y-condiciones-y-valores-del-servicio>
-[^payway_pdf_precios]: Payway, «Precios vigentes según tu modalidad de venta» (PDF). Vigente: PDF sin fecha; el servidor informa última modificación 2025-08-04. Verificado: 9 de dic de 2026. <https://payway-com-ar.s3.us-east-1.amazonaws.com/PDF-PRECIOS.pdf>
-[^bapro_aranceles]: Banco Provincia, «Potenciá los ingresos de tu comercio», sección de comisiones y plazos vigentes. Vigente: sin fecha publicada. Verificado: 9 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
-[^bapro_promo_terminal]: Banco Provincia, «Potenciá los ingresos de tu comercio», legales de la bonificación. Vigente: 2026-08-01 a 2026-09-30. Verificado: 9 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
-[^bapro_inactividad]: Banco Provincia, «Potenciá los ingresos de tu comercio», legales de la bonificación. Vigente: 2026-08-01 a 2026-09-30 (legales de la promoción). Verificado: 9 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
-[^bapro_coef_3]: Banco Provincia, «Potenciá los ingresos de tu comercio», ejemplo de 3 cuotas. Vigente: sin fecha publicada (ejemplo del banco). Verificado: 9 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
-[^getnet_aranceles]: Getnet Argentina, página de comisiones y costos de cobro. Vigente: sin fecha publicada. Verificado: 9 de dic de 2026. <https://www.getnet.net/ar/aranceles>
-[^getnet_coef]: Getnet Argentina, página de comisiones y costos de cobro, tabla de tasas por financiamiento. Vigente: sin fecha publicada. Verificado: 9 de dic de 2026. <https://www.getnet.net/ar/aranceles>
-[^getnet_terminal]: Getnet Argentina, página principal, legales (***). Vigente: altas hasta 2026-12-31. Verificado: 9 de dic de 2026. <https://www.getnet.net/ar/>
-[^bna_conecta]: Banco Nación, «Comisiones y cargos, cartera comercial» (PDF). Vigente: sin fecha única publicada para este cargo. Verificado: 9 de dic de 2026. <https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf>
-[^bna_gestion]: Banco Nación, «Comisiones y cargos, cartera comercial» (PDF), sección cobranzas de comercio exterior. Vigente: sin fecha única publicada para este cargo. Verificado: 9 de dic de 2026. <https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf>
-[^bna_comprobante]: comprobante de un cobro con QR en BNA +Pagos Nación, aportado al proyecto en el PR 26. No es una comisión publicada. Vigente: 2026-02-23 (fecha del comprobante). Verificado: 1 de dic de 2026. <https://github.com/jrusco/monitor-comisiones-bancarias/pull/26>
-[^pct_bcra]: BCRA, texto ordenado «Sistema Nacional de Pagos – Transferencias – Normas complementarias», secciones 5.1.2.2 y 6.3.1. Vigente: texto ordenado actualizado al 2026-09-08 (Com. A 8477). Verificado: 9 de dic de 2026. <https://www.bcra.gob.ar/archivos/Pdfs/Texord/t-snp-tr-nc.pdf>
-[^usd_debito]: BCRA, Comunicación A 8180. Vigente: 2025-02-28. Verificado: 9 de dic de 2026. <https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8180.pdf>
-[^ley25065]: Ley 25.065 de Tarjetas de Crédito, texto actualizado. Vigente: texto según DNU 70/2023, art. 19 (BO 2023-12-21). Verificado: 9 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>
-[^dnu70]: DNU 70/2023. Vigente: BO 2023-12-21. Verificado: 9 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-395521/texto>
-[^ley25065_original]: Ley 25.065, texto actualizado con la nota de sustitución del art. 15 por la Ley 26.010 (BO 11/1/2005) y luego por el DNU 70/2023. Vigente: BO 2005-01-11 a 2023-12. Verificado: 9 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>
-[^ley27253]: Ley 27.253, art. 10. Vigente: 2016-06. Verificado: 9 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-262612/texto>
-[^iva_general]: Getnet Argentina, página oficial de comisiones y costos de cobro: su ejemplo cobra $1.210 de comisión por $50.000 al 2 % + IVA, es decir IVA del 21 % sobre la comisión. Vigente: alícuota general vigente. Verificado: 9 de dic de 2026. <https://www.getnet.net/ar/aranceles>
-[^monotributo_iva]: ARCA, Monotributo. Vigente: régimen vigente. Verificado: 9 de dic de 2026. <https://www.arca.gob.ar/monotributo/>
-[^icyd_alicuota]: Ley 25.413, art. 1 (máximo de 6 por mil); la alícuota general de 6 por mil la fija el Decreto 380/2001. Vigente: Ley 25.413, vigente. Verificado: 9 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-66533/texto>
-[^icyd_registro]: ARCA, «Impuesto sobre los créditos y débitos en cuentas bancarias y otras operatorias». Vigente: régimen vigente. Verificado: 9 de dic de 2026. <https://www.arca.gob.ar/creditosyDebitos/>
-[^icyd_computo]: ARCA, «Cómputo en Ganancias». Vigente: régimen vigente. Verificado: 9 de dic de 2026. <https://www.arca.gob.ar/creditosyDebitos/casos-especiales/computo-en-ganancias.asp>
-[^icyd_billeteras_2025]: iProUP (prensa), «ARCA da marcha atrás: Mercado Pago y billeteras exentas de un impuesto clave». ARCA no publicó una norma sobre la marcha atrás. Vigente: 2025-12-31. Verificado: 9 de dic de 2026. <https://www.iproup.com/finanzas/63582-arca-excluye-de-impuesto-clave-a-mercado-pago-app-ypf-y-otras-billeteras>
-[^decreto475]: Decreto 475/2026. Vigente: 2026-06-18. Verificado: 9 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-426788/texto>
-[^rg5817]: ARCA, RG 5817/2026 (modifica la RG 5405 según RG 5632/2024). Vigente: 2026-01-01 a 2026-12-31. Verificado: 9 de dic de 2026. <https://www.boletinoficial.gob.ar/detalleAviso/primera/337607/20260121>
-[^sircreb_sirtac]: Argentina.gob.ar, «Sistemas administrados por la Comisión Arbitral (COMARB)», con la tabla de adhesión por jurisdicción. Vigente: sistemas vigentes. Verificado: 9 de dic de 2026. <https://www.argentina.gob.ar/node/201085>
-[^arba_billeteras]: ARBA, Resolución Normativa 25/2025. Vigente: 2025-10-01 (agentes ya inscriptos en SIRCUPA) y 2025-11-01 (resto). Verificado: 9 de dic de 2026. <https://normas.gba.gob.ar/ar-b/resolucion/2025/25/534395>
-[^caba_sellos]: CABA, Ley 6.644. Vigente: 2023-05-20. Verificado: 9 de dic de 2026. <https://boletinoficial.buenosaires.gob.ar/normativaba/norma/662868>
-[^cuotas_mipyme]: Cámara Argentina de Comercio, «Payway presentó en la CAC el nuevo Plan Cuotas MiPyME». Vigente: 2025-07-01. Verificado: 9 de dic de 2026. <https://www.cac.com.ar/noticias/pay-way-presento-en-la-cac-el-nuevo-plan-cuotas-mipyme>
-[^cuota_simple]: Ministerio de Economía, Resolución 7/2024. Vigente: BO 2024-01-24. Verificado: 9 de dic de 2026. <https://www.boletinoficial.gob.ar/detalleAviso/primera/302063/20240124>
-[^indec_ipc]: INDEC, Índice de precios al consumidor (variación mensual); la variación interanual de 33,1% la publicó la prensa con el informe del 12/11/2026. Vigente: 2026-10. Verificado: 9 de dic de 2026. <https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31>
+[^dj-bna]: Payway (vía BNA): comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
+[^dj-bapro]: Banco Provincia: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
+[^dj-mercadopago]: Mercado Pago: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
+[^dj-uala]: Ualá (Bis): comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.ualabis.com.ar/lectores>.
+[^dj-getnet]: Getnet: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.getnet.net/ar/aranceles>.
+[^dj-naranjax]: Naranja X: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.naranjax.com/codigo-qr-comercios>.
+[^dj-galicia]: Banco Galicia (Nave): comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
+[^dj-clover]: Clover: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://ar.clover.com/clover-app/>.
+[^mp_caba]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán). Vigente: 6 de mar de 2026. Verificado: 10 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
+[^mp_pba_plazos]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla Buenos Aires, Chubut, Córdoba y Entre Ríos). Vigente: 6 de mar de 2026. Verificado: 10 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
+[^mp_extranjeras]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (nota sobre tarjetas de crédito extranjeras y Sucrédito). Vigente: 6 de mar de 2026. Verificado: 10 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
+[^payway_aranceles]: Payway, página oficial de plazos y comisiones de una venta. Vigente: sin fecha publicada. Verificado: 10 de dic de 2026. <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>
+[^payway_monotributo_debito]: Payway, nota al pie de la tabla («Para Monotributistas, la comisión percibida para productos de débito es 0 %»). Vigente: sin fecha publicada. Verificado: 10 de dic de 2026. <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>
+[^payway_plazos]: Payway, página oficial de plazos y comisiones de una venta. Vigente: sin fecha publicada. Verificado: 10 de dic de 2026. <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>
+[^bcra_a7305]: BCRA, «Sobre la reducción de plazos para la liquidación de ventas con tarjeta de crédito» (Comunicación A 7305). Vigente: 1 de jul de 2021. Verificado: 10 de dic de 2026. <https://www.bcra.gob.ar/noticias/sobre-la-reduccion-de-plazos-para-la-liquidacion-de-ventas-con-tarjeta-de-credito/>
+[^payway_conectividad]: Payway, «Nuevos términos y condiciones y valores del servicio». Vigente: desde agosto (el aviso no publica el año). Verificado: 10 de dic de 2026. <https://ayuda.payway.com.ar/novedades/nuevos-terminos-y-condiciones-y-valores-del-servicio>
+[^payway_contracargos]: Payway, «Nuevos términos y condiciones y valores del servicio». Vigente: desde el 1 de agosto (el aviso no publica el año). Verificado: 10 de dic de 2026. <https://ayuda.payway.com.ar/novedades/nuevos-terminos-y-condiciones-y-valores-del-servicio>
+[^payway_pdf_precios]: Payway, «Precios vigentes según tu modalidad de venta» (PDF). Vigente: PDF sin fecha; el servidor informa última modificación 4 de ago de 2025. Verificado: 10 de dic de 2026. <https://payway-com-ar.s3.us-east-1.amazonaws.com/PDF-PRECIOS.pdf>
+[^bapro_aranceles]: Banco Provincia, «Potenciá los ingresos de tu comercio», sección de comisiones y plazos vigentes. Vigente: sin fecha publicada. Verificado: 10 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
+[^bapro_promo_terminal]: Banco Provincia, «Potenciá los ingresos de tu comercio», legales de la bonificación. Vigente: 1 de ago de 2026 a 30 de sept de 2026. Verificado: 10 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
+[^bapro_inactividad]: Banco Provincia, «Potenciá los ingresos de tu comercio», legales de la bonificación. Vigente: 1 de ago de 2026 a 30 de sept de 2026 (legales de la promoción). Verificado: 10 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
+[^bapro_coef_3]: Banco Provincia, «Potenciá los ingresos de tu comercio», ejemplo de 3 cuotas. Vigente: sin fecha publicada (ejemplo del banco). Verificado: 10 de dic de 2026. <https://www.bancoprovincia.com.ar/web/adhesion_comercios>
+[^getnet_aranceles]: Getnet Argentina, página de comisiones y costos de cobro. Vigente: sin fecha publicada. Verificado: 10 de dic de 2026. <https://www.getnet.net/ar/aranceles>
+[^getnet_coef]: Getnet Argentina, página de comisiones y costos de cobro, tabla de tasas por financiamiento. Vigente: sin fecha publicada. Verificado: 10 de dic de 2026. <https://www.getnet.net/ar/aranceles>
+[^getnet_terminal]: Getnet Argentina, página principal, legales (***). Vigente: altas hasta 31 de dic de 2026. Verificado: 10 de dic de 2026. <https://www.getnet.net/ar/>
+[^bna_conecta]: Banco Nación, «Comisiones y cargos, cartera comercial» (PDF). Vigente: sin fecha única publicada para este cargo. Verificado: 10 de dic de 2026. <https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf>
+[^bna_gestion]: Banco Nación, «Comisiones y cargos, cartera comercial» (PDF), sección cobranzas de comercio exterior. Vigente: sin fecha única publicada para este cargo. Verificado: 10 de dic de 2026. <https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf>
+[^bna_comprobante]: comprobante de un cobro con QR en BNA +Pagos Nación, aportado al proyecto en el PR 26. No es una comisión publicada. Vigente: 23 de feb de 2026 (fecha del comprobante). Verificado: 2 de dic de 2026. <https://github.com/jrusco/monitor-comisiones-bancarias/pull/26>
+[^pct_bcra]: BCRA, texto ordenado «Sistema Nacional de Pagos – Transferencias – Normas complementarias», secciones 5.1.2.2 y 6.3.1. Vigente: texto ordenado actualizado al 8 de sept de 2026 (Com. A 8477). Verificado: 10 de dic de 2026. <https://www.bcra.gob.ar/archivos/Pdfs/Texord/t-snp-tr-nc.pdf>
+[^usd_debito]: BCRA, Comunicación A 8180. Vigente: 28 de feb de 2025. Verificado: 10 de dic de 2026. <https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8180.pdf>
+[^ley25065]: Ley 25.065 de Tarjetas de Crédito, texto actualizado. Vigente: texto según DNU 70/2023, art. 19 (BO 21 de dic de 2023). Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>
+[^dnu70]: DNU 70/2023. Vigente: BO 21 de dic de 2023. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-395521/texto>
+[^ley25065_original]: Ley 25.065, texto actualizado con la nota de sustitución del art. 15 por la Ley 26.010 (BO 11/1/2005) y luego por el DNU 70/2023. Vigente: BO 11 de ene de 2005 a 2023-12. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>
+[^ley27253]: Ley 27.253, art. 10. Vigente: 2016-06. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-262612/texto>
+[^iva_general]: Getnet Argentina, página oficial de comisiones y costos de cobro: su ejemplo cobra $1.210 de comisión por $50.000 al 2 % + IVA, es decir IVA del 21 % sobre la comisión. Vigente: alícuota general vigente. Verificado: 10 de dic de 2026. <https://www.getnet.net/ar/aranceles>
+[^monotributo_iva]: ARCA, Monotributo. Vigente: régimen vigente. Verificado: 10 de dic de 2026. <https://www.arca.gob.ar/monotributo/>
+[^icyd_alicuota]: Ley 25.413, art. 1 (máximo de 6 por mil); la alícuota general de 6 por mil la fija el Decreto 380/2001. Vigente: Ley 25.413, vigente. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-66533/texto>
+[^icyd_registro]: ARCA, «Impuesto sobre los créditos y débitos en cuentas bancarias y otras operatorias». Vigente: régimen vigente. Verificado: 10 de dic de 2026. <https://www.arca.gob.ar/creditosyDebitos/>
+[^icyd_computo]: ARCA, «Cómputo en Ganancias». Vigente: régimen vigente. Verificado: 10 de dic de 2026. <https://www.arca.gob.ar/creditosyDebitos/casos-especiales/computo-en-ganancias.asp>
+[^icyd_billeteras_2025]: iProUP (prensa), «ARCA da marcha atrás: Mercado Pago y billeteras exentas de un impuesto clave». ARCA no publicó una norma sobre la marcha atrás. Vigente: 31 de dic de 2025. Verificado: 10 de dic de 2026. <https://www.iproup.com/finanzas/63582-arca-excluye-de-impuesto-clave-a-mercado-pago-app-ypf-y-otras-billeteras>
+[^decreto475]: Decreto 475/2026. Vigente: 18 de jun de 2026. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-426788/texto>
+[^rg5817]: ARCA, RG 5817/2026 (modifica la RG 5405 según RG 5632/2024). Vigente: 1 de ene de 2026 a 31 de dic de 2026. Verificado: 10 de dic de 2026. <https://www.boletinoficial.gob.ar/detalleAviso/primera/337607/20260121>
+[^sircreb_sirtac]: Argentina.gob.ar, «Sistemas administrados por la Comisión Arbitral (COMARB)», con la tabla de adhesión por jurisdicción. Vigente: sistemas vigentes. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/node/201085>
+[^arba_billeteras]: ARBA, Resolución Normativa 25/2025. Vigente: 1 de oct de 2025 (agentes ya inscriptos en SIRCUPA) y 1 de nov de 2025 (resto). Verificado: 10 de dic de 2026. <https://normas.gba.gob.ar/ar-b/resolucion/2025/25/534395>
+[^caba_sellos]: CABA, Ley 6.644. Vigente: 20 de may de 2023. Verificado: 10 de dic de 2026. <https://boletinoficial.buenosaires.gob.ar/normativaba/norma/662868>
+[^cuotas_mipyme]: Cámara Argentina de Comercio, «Payway presentó en la CAC el nuevo Plan Cuotas MiPyME». Vigente: 1 de jul de 2025. Verificado: 10 de dic de 2026. <https://www.cac.com.ar/noticias/pay-way-presento-en-la-cac-el-nuevo-plan-cuotas-mipyme>
+[^cuota_simple]: Ministerio de Economía, Resolución 7/2024. Vigente: BO 24 de ene de 2024. Verificado: 10 de dic de 2026. <https://www.boletinoficial.gob.ar/detalleAviso/primera/302063/20240124>
+[^indec_ipc]: INDEC, Índice de precios al consumidor (variación mensual); la variación interanual de 33,1% la publicó la prensa con el informe del 12/11/2026. Vigente: 2026-10. Verificado: 10 de dic de 2026. <https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31>

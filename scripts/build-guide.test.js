@@ -65,6 +65,15 @@ test('mp_caba sigue mostrando las comisiones de CABA publicadas en data.json', (
     assert.match(render().markdown, new RegExp(pct.replace('.', '\\,')));
 });
 
+test('guide tables and footnotes show Argentine dates, not bare ISO', () => {
+    const { markdown } = render();
+    assert.match(markdown, /\| [^|\n]+ \| [^|\n]+ \| [^|\n]+ \| [^|\n]+ \| \d{1,2} de [a-z]{3} de 20\d{2} \|/);
+    assert.doesNotMatch(markdown, /\| 20\d{2}-\d{2}-\d{2} \|/);
+    assert.match(markdown, /Vigente:.*\d{1,2} de [a-z]{3} de 20\d{2}/);
+    assert.doesNotMatch(markdown, /Vigente: 20\d{2}-\d{2}-\d{2}/);
+    assert.doesNotMatch(markdown, /comisiones de `data\.json`/);
+});
+
 test('rate strings parse to every percentage they contain', () => {
     const round = (xs) => xs.map((x) => Math.round(x * 1e6) / 1e6);
     assert.deepStrictEqual(round(ratePercents('1.4% - 1.6% + IVA (según marca)')), [0.014, 0.016]);
