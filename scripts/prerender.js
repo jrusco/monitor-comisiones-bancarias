@@ -249,7 +249,7 @@ function buildPage(entities, html) {
                 'Si necesitás la plata en el momento, Ualá Bis cobra menos en débito y en crédito.',
                 `Si podés esperar ${lower(mpCredit10.term)}, Mercado Pago baja el crédito a ${rateHtml(mpCredit10)}.`
             ],
-            note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
+            note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto. <a href="/uala-bis/">Más sobre Ualá Bis</a>.'
         },
         creditRank.length && {
             // Ranking
