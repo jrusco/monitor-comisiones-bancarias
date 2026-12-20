@@ -121,6 +121,37 @@ function renderProviderFeeTable(entity, entities, now, { includeNotes = true, in
                 <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${includeNotes ? providerNotes(entity, entities) : ''}${includeFoot ? providerFootHtml(entity, now) : ''}`;
 }
 
+function renderProviderCuotasTable(entity, entities) {
+    if (!entity.cuotas?.plans?.length) return '';
+    const plans = [...entity.cuotas.plans].sort((a, b) => a.cuotas - b.cuotas);
+    const rows = plans.map((plan) => {
+        const opt = fees.options([entity], `credito-${plan.cuotas}`)[0];
+        if (!opt) throw new Error(`renderProviderCuotasTable: no published cost for ${entity.id} ${plan.cuotas} cuotas`);
+        const arancel = esc(fees.rateText(opt.arancel));
+        const financing = esc(fees.pct(opt.financing));
+        return `
+                    <tr>
+                        <th scope="row">${plan.cuotas} cuotas</th>
+                        <td>${arancel}</td>
+                        <td>${financing}</td>
+                    </tr>`;
+    }).join('');
+    const label = `Cuotas sin interés de ${fees.displayName(entity.name)}`;
+    const source = entity.cuotas.url
+        ? ` <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`
+        : '';
+    return `
+                <div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(label)}">
+                    <table class="faq-table">
+                        <caption class="sr-only">${esc(label)}</caption>
+                        <thead><tr><th scope="col">Cuotas</th><th scope="col">Comisión</th><th scope="col">Costo financiero</th></tr></thead>
+                        <tbody>${rows}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="provider-notes">Crédito en cuotas sin interés: comisión más costo financiero, más 21 % de IVA.${source}</p>`;
+}
+
 function providerCardArticle(entity, entities, now) {
     const logo = entity.logoUrl
         ? `<img src="${esc(entity.logoUrl)}" alt="" width="40" height="40" class="provider-logo ${esc(entity.color)}" loading="lazy">`
@@ -141,6 +172,7 @@ module.exports = {
     rateHtml,
     rateCell,
     renderProviderFeeTable,
+    renderProviderCuotasTable,
     providerCardArticle,
     providerNoteItems,
     providerFootHtml,

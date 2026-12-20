@@ -3,7 +3,13 @@
 const fees = require('./fees/index.js');
 const { pageUrl, ORIGIN } = require('./site-urls');
 const { siblingTopicLinks, publishedGuideAndChangelog, isPublishedPage } = require('./site-nav');
-const { renderProviderFeeTable, providerFootHtml, providerNoteItems, buildTime } = require('./render-provider-html');
+const {
+    renderProviderFeeTable,
+    renderProviderCuotasTable,
+    providerFootHtml,
+    providerNoteItems,
+    buildTime,
+} = require('./render-provider-html');
 const { markStale } = require('./verification-date');
 
 const esc = fees.escapeHtml;
@@ -107,6 +113,7 @@ module.exports = {
     topicSectionHtml,
     entityById,
     renderEntitySurfaceTable,
+    renderProviderCuotasTable,
     webPageJsonLd,
     breadcrumbVisible,
 };

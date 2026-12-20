@@ -9,6 +9,7 @@ const { PAGES, publishedPageDefs } = require('./page-registry');
 const { inlineHashes } = require('./inline-hashes');
 const posnet = require('./pages/posnet');
 const mercadoPago = require('./pages/mercado-pago');
+const ualaBis = require('./pages/uala-bis');
 
 const root = path.join(__dirname, '..');
 const headersText = fs.readFileSync(path.join(root, '_headers'), 'utf8');
@@ -250,4 +251,54 @@ test('build-pages writes mercado-pago/index.html and sitemap entry', () => {
     assert.ok(fs.existsSync(path.join(root, 'mercado-pago', 'index.html')));
     const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/mercado-pago\/<\/loc>/);
+});
+
+test('uala-bis page matches SEO title, description and WebPage JSON-LD', () => {
+    const entities = readData();
+    const page = publishedPageDefs().find((p) => p.id === 'uala-bis');
+    const html = buildPageHtml(page, { entities, changelog: [] });
+    assert.match(html, new RegExp(`<title>${ualaBis.TITLE.replace(/[()]/g, '\\$&')}</title>`));
+    assert.match(html, new RegExp(`<meta name="description" content="${ualaBis.DESCRIPTION.replace(/"/g, '&quot;')}">`));
+    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/uala-bis\/">/);
+    assert.match(html, /"@type": "WebPage"/);
+    assert.match(html, /"@type": "BreadcrumbList"/);
+    assert.doesNotMatch(html, /FAQPage/);
+    assert.match(html, new RegExp(`<h1>${ualaBis.H1.replace(/:/g, ':')}</h1>`));
+});
+
+test('uala-bis topic section order and cuotas table', () => {
+    const entities = readData();
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'uala-bis'), { entities, changelog: [] });
+    const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
+    const answerPos = main.indexOf('class="topic-answer"');
+    const footPos = main.indexOf('class="provider-foot"');
+    const tablePos = main.indexOf('class="topic-table"');
+    const ctaPos = main.indexOf('class="topic-cta"');
+    const factsPos = main.indexOf('class="topic-facts"');
+    assert.ok(answerPos >= 0 && footPos > answerPos && tablePos > footPos && ctaPos > tablePos);
+    if (factsPos >= 0) assert.ok(factsPos > tablePos && ctaPos > factsPos);
+    assert.match(main, /faq-table/);
+    assert.match(main, /2 cuotas/);
+    assert.match(main, /12 cuotas/);
+    assert.doesNotMatch(html, /adsbygoogle/);
+    assert.deepEqual(unhashedInline(html, cspPolicy), []);
+});
+
+test('uala-bis rates match data.json', () => {
+    const entities = readData();
+    const uala = entities.find((e) => e.id === 'uala');
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'uala-bis'), { entities, changelog: [] });
+    for (const fee of uala.fees) {
+        const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
+        if (pct) assert.match(html, new RegExp(`${pct.replace('.', '\\.')}.*%`));
+    }
+});
+
+test('build-pages writes uala-bis/index.html and updates sitemap', () => {
+    const entities = readData();
+    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
+    build({ entities, changelog }, { write: true, root });
+    assert.ok(fs.existsSync(path.join(root, 'uala-bis', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/uala-bis\/<\/loc>/);
 });
