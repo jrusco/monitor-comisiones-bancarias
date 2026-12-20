@@ -41,14 +41,14 @@ test('the published site ships _headers and _redirects, not deploy config (issue
     }
 });
 
-const htmlPages = () => ['index.html', '404.html', 'guia/index.html'].filter((p) => fs.existsSync(path.join(root, p)));
+const htmlPages = () => ['index.html', '404.html', 'guia/index.html', 'cambios/index.html'].filter((p) => fs.existsSync(path.join(root, p)));
 
 test('every sha256 in _headers matches an inline block or attribute in a page', () => {
     const present = new Set(htmlPages().flatMap((page) =>
         inlineHashes(fs.readFileSync(path.join(root, page), 'utf8')).map((h) => h.hash)));
     const used = [...headersText.matchAll(/'(sha256-[A-Za-z0-9+/=]+)'/g)].map((m) => m[1]);
     assert.ok(used.length >= 5, 'expected the inline script, style and handler hashes');
-    for (const hash of used) assert.ok(present.has(hash), `${hash} matches nothing in index.html or 404.html`);
+    for (const hash of used) assert.ok(present.has(hash), `${hash} matches nothing in a published HTML page`);
 });
 
 // Directive name -> source tokens, from one policy string.
@@ -140,7 +140,7 @@ test('HTML and data revalidate; hashed-name-free assets cache for one day', () =
         const hit = cacheRules.filter((r) => matches(r.pattern, url));
         return hit.length ? hit[0].headers.find(([n]) => n.toLowerCase() === 'cache-control')[1] : null;
     };
-    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/data.json']) {
+    for (const url of ['/', '/index.html', '/404.html', '/cambios/', '/data.json']) {
         assert.equal(cache(url), 'public, max-age=0, must-revalidate', url);
     }
     for (const url of ['/tailwind.min.css', '/scripts/app.js', '/scripts/fees.js', '/assets/fonts/x.woff2',

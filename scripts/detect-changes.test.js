@@ -53,7 +53,7 @@ test('adding ratesByProvince writes one entry, not one per province (issue 92)',
     const before = mpWith(undefined);
     const after = mpWith({ 'Buenos Aires': [], Chaco: [] });
     const [entry] = detectChanges(before, after);
-    assert.deepEqual(entry.changes, [{ concept: 'Tasas por provincia', field: 'ratesByProvince', from: null, to: '2 jurisdicciones' }]);
+    assert.deepEqual(entry.changes, [{ concept: 'Comisiones por provincia', field: 'ratesByProvince', from: null, to: '2 jurisdicciones' }]);
 });
 
 test('unchanged province rates record nothing (issue 92)', () => {
