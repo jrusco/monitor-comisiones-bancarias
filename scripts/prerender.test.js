@@ -5,7 +5,7 @@ const path = require('path');
 const { build } = require('./prerender');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary } = require('./verification-date');
-const { faqPlainTextFromHtml } = require('./faq-plain-text');
+const { faqPlainTextFromHtml, FAQ_FORBIDDEN_NBSP_IN_HTML_RE } = require('./faq-plain-text');
 
 const root = path.join(__dirname, '..');
 const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
@@ -196,12 +196,14 @@ test('Home FAQ: 34/34 visible Q&A fields match FAQPage JSON-LD character-for-cha
     assert.equal(faqLd.length, 17);
 
     for (let i = 0; i < 17; i++) {
-        const visibleQ = faqPlainTextFromHtml(questions[i]);
-        const visibleA = faqPlainTextFromHtml(bodies[i]);
+        const rawQ = questions[i];
+        const rawA = bodies[i];
+        assert.doesNotMatch(rawQ, FAQ_FORBIDDEN_NBSP_IN_HTML_RE, `FAQ question ${i} HTML must not contain nbsp`);
+        assert.doesNotMatch(rawA, FAQ_FORBIDDEN_NBSP_IN_HTML_RE, `FAQ answer ${i} HTML must not contain nbsp`);
+        const visibleQ = faqPlainTextFromHtml(rawQ);
+        const visibleA = faqPlainTextFromHtml(rawA);
         assert.equal(faqLd[i].name, visibleQ, `FAQ question ${i}`);
         assert.equal(faqLd[i].acceptedAnswer.text, visibleA, `FAQ answer ${i}`);
-        assert.doesNotMatch(visibleQ, /\u00a0/, `FAQ question ${i} must not contain U+00A0`);
-        assert.doesNotMatch(visibleA, /\u00a0/, `FAQ answer ${i} must not contain U+00A0`);
         assert.doesNotMatch(faqLd[i].name, /\u00a0/);
         assert.doesNotMatch(faqLd[i].acceptedAnswer.text, /\u00a0/);
     }
