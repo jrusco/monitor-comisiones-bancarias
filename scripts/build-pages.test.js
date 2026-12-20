@@ -133,6 +133,18 @@ test('secondary pages use directory index.html paths for force-trailing-slash UR
     assert.doesNotMatch(html, /\/guia\/index\.html/);
 });
 
+test('the published /cambios/ page matches SEO sign-off and passes CSP', () => {
+    const page = require('./page-registry').publishedPageDefs().find((p) => p.id === 'cambios');
+    const entities = readData();
+    const changelog = readChangelog();
+    const html = require('./build-pages').buildPageHtml(page, { entities, changelog });
+    assert.match(html, /<title>Registro de cambios en las comisiones por cobrar con tarjeta<\/title>/);
+    assert.match(html, /<meta name="description" content="Mirá qué comisiones por cobrar con tarjeta cambiaron/);
+    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/cambios\/">/);
+    assert.match(html, /href="\/cambios\/" aria-current="page"/);
+    assert.deepEqual(unhashedInline(html, cspPolicy), []);
+});
+
 test('secondary pages ship without ads and every inline block is hashed in _headers CSP', () => {
     const html = renderPage({
         slug: 'guia',

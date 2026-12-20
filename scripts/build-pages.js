@@ -6,7 +6,7 @@
 // when their publish flag is true (#95–#97).
 const fs = require('fs');
 const path = require('path');
-const { PAGES, publishedSecondaryPaths } = require('./page-registry');
+const { publishedSecondaryPaths, publishedPageDefs } = require('./page-registry');
 const { generateSitemap } = require('./sitemap');
 const { renderPage } = require('./layout');
 const { formatDate, verificationSummary } = require('./verification-date');
@@ -63,7 +63,7 @@ function build(context = {}, { write = true, root = ROOT } = {}) {
         fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemapXml, 'utf8');
     }
 
-    for (const page of PAGES.filter((p) => p.publish === true)) {
+    for (const page of publishedPageDefs()) {
         const html = buildPageHtml(page, { entities, changelog });
         outputs.pages[page.slug] = html;
         if (write) {

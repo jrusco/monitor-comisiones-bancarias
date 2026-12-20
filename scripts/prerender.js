@@ -11,6 +11,7 @@ const path = require('path');
 const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
+const { siteNavHtml, footerNavHtml } = require('./site-nav');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
@@ -565,7 +566,8 @@ function buildPage(entities, html) {
             points: [
                 'Un proceso automático revisa la página oficial de cada entidad y actualiza los datos si cambiaron.',
                 'Cada entidad muestra su fecha de verificación y el enlace a la fuente.',
-                'El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.'
+                'El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.',
+                'Mirá el <a href="/cambios/">registro de cambios</a>.',
             ]
         },
         {
@@ -707,6 +709,8 @@ function buildPage(entities, html) {
         ? `<span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}${staleSuffix}`
         : 'Sin fecha de verificación';
     fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
+    fill('site-nav', siteNavHtml({ currentId: 'home' }));
+    fill('footer-nav', footerNavHtml({ currentId: 'home' }));
     fill('results', resultsHtml);
     fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));
     fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));

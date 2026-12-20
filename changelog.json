@@ -1,6 +1,131 @@
 [
   {
-    "date": "2026-12-02T22:13:11.197Z",
+    "date": "2026-01-15T10:30:05-03:00",
+    "entity": "mercadopago",
+    "entityName": "Mercado Pago",
+    "changes": [
+      {
+        "concept": "QR",
+        "field": "rate",
+        "from": "0.8% - 5.99% (según medio)",
+        "to": "0,80% - 6,29% + IVA (según medio)"
+      }
+    ]
+  },
+  {
+    "date": "2026-01-16T09:46:44-03:00",
+    "entity": "bna",
+    "entityName": "Banco Nación",
+    "changes": [
+      {
+        "concept": "Débito",
+        "field": "fee",
+        "from": null,
+        "to": "0.8% + IVA (24 hs)"
+      },
+      {
+        "concept": "Crédito",
+        "field": "rate",
+        "from": "1.8% (Regulado)",
+        "to": "1.8% + IVA"
+      },
+      {
+        "concept": "Débito",
+        "field": "fee",
+        "from": "0.8% (Regulado) (48 hs)",
+        "to": null
+      }
+    ]
+  },
+  {
+    "date": "2026-01-16T09:46:44-03:00",
+    "entity": "mercadopago",
+    "entityName": "Mercado Pago",
+    "changes": [
+      {
+        "concept": "Point - Débito",
+        "field": "rate",
+        "from": "3,25% + IVA",
+        "to": "3.25% + IVA"
+      },
+      {
+        "concept": "Point - Crédito",
+        "field": "rate",
+        "from": "6,29% + IVA",
+        "to": "6.29% + IVA"
+      },
+      {
+        "concept": "Point - Crédito",
+        "field": "rate",
+        "from": "4,39% + IVA",
+        "to": "4.39% + IVA"
+      },
+      {
+        "concept": "QR",
+        "field": "rate",
+        "from": "0,80% - 6,29% + IVA (según medio)",
+        "to": "0.80% - 6.29% + IVA (según medio)"
+      }
+    ]
+  },
+  {
+    "date": "2026-01-16T19:26:58-03:00",
+    "entity": "bapro",
+    "entityName": "Banco Provincia",
+    "changes": [
+      {
+        "concept": "Débito",
+        "field": "rate",
+        "from": "0.8% (Regulado)",
+        "to": "0.8% + IVA"
+      },
+      {
+        "concept": "Crédito",
+        "field": "rate",
+        "from": "1.8% (Regulado)",
+        "to": "1.8% + IVA"
+      },
+      {
+        "concept": "Clave DNI (Token)",
+        "field": "fee",
+        "from": null,
+        "to": "0.6% + IVA (Inmediato)"
+      },
+      {
+        "concept": "QR (Saldo en Cuenta)",
+        "field": "fee",
+        "from": null,
+        "to": "0.8% + IVA (Inmediato)"
+      },
+      {
+        "concept": "Cuenta DNI (QR)",
+        "field": "fee",
+        "from": "0.6% - 0.8% (Inmediato)",
+        "to": null
+      }
+    ]
+  },
+  {
+    "date": "2026-01-29T17:13:50-03:00",
+    "entity": "mercadopago",
+    "entityName": "Mercado Pago",
+    "changes": [
+      {
+        "concept": "Point - Crédito",
+        "field": "fee",
+        "from": null,
+        "to": "4.39% + IVA (10 días)"
+      },
+      {
+        "concept": "Point - Crédito",
+        "field": "fee",
+        "from": "4.39% + IVA (14 días)",
+        "to": null
+      }
+    ]
+  },
+  {
+    "date": "2026-12-02T22:13:14+00:00",
     "entity": "mercadopago",
     "entityName": "Mercado Pago",
     "changes": [
@@ -19,7 +144,7 @@
     ]
   },
   {
-    "date": "2026-12-02T22:13:11.197Z",
+    "date": "2026-12-02T22:13:14+00:00",
     "entity": "uala",
     "entityName": "Ualá (Bis)",
     "changes": [
@@ -34,6 +159,217 @@
         "field": "rate",
         "from": "4.4% + IVA",
         "to": "4.9% + IVA"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-09T07:14:20-03:00",
+    "entity": "bna",
+    "entityName": "Payway (vía BNA)",
+    "changes": [
+      {
+        "concept": "Débito (Terminal/QR)",
+        "field": "fee",
+        "from": null,
+        "to": "1.4% - 1.6% + IVA (según marca) (1 día hábil)"
+      },
+      {
+        "concept": "Crédito (Terminal/QR)",
+        "field": "fee",
+        "from": null,
+        "to": "2% + IVA (8 días hábiles (micro/pequeña))"
+      },
+      {
+        "concept": "QR (Transferencias)",
+        "field": "fee",
+        "from": null,
+        "to": "0.8% + IVA (Inmediato)"
+      },
+      {
+        "concept": "Débito",
+        "field": "fee",
+        "from": "0.8% + IVA (24 hs)",
+        "to": null
+      },
+      {
+        "concept": "Crédito",
+        "field": "fee",
+        "from": "1.8% + IVA (8-10 días hábiles)",
+        "to": null
+      },
+      {
+        "concept": "Mantenimiento Terminal",
+        "field": "fee",
+        "from": "Bonificado o Variable (Mensual)",
+        "to": null
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10T13:57:43-03:00",
+    "entity": "bapro",
+    "entityName": "Banco Provincia",
+    "changes": [
+      {
+        "concept": "Débito",
+        "field": "fee",
+        "from": null,
+        "to": "0.8% + IVA (24 hs hábiles)"
+      },
+      {
+        "concept": "Clave DNI (Token)",
+        "field": "rate",
+        "from": "0.6% + IVA",
+        "to": "0.6%"
+      },
+      {
+        "concept": "Débito",
+        "field": "fee",
+        "from": "0.8% + IVA (48 hs)",
+        "to": null
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11T16:14:27-03:00",
+    "entity": "getnet",
+    "entityName": "Getnet",
+    "changes": [
+      {
+        "concept": "Nueva entidad",
+        "field": "entity",
+        "from": null,
+        "to": "Getnet"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11T16:14:27-03:00",
+    "entity": "galicia",
+    "entityName": "Banco Galicia (Nave)",
+    "changes": [
+      {
+        "concept": "Nueva entidad",
+        "field": "entity",
+        "from": null,
+        "to": "Banco Galicia (Nave)"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12T09:08:18-03:00",
+    "entity": "naranjax",
+    "entityName": "Naranja X",
+    "changes": [
+      {
+        "concept": "Nueva entidad",
+        "field": "entity",
+        "from": null,
+        "to": "Naranja X"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T11:47:16-03:00",
+    "entity": "mercadopago",
+    "entityName": "Mercado Pago",
+    "changes": [
+      {
+        "concept": "Tasas por provincia",
+        "field": "ratesByProvince",
+        "from": null,
+        "to": "24 jurisdicciones"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T14:51:58-03:00",
+    "entity": "clover",
+    "entityName": "Clover",
+    "changes": [
+      {
+        "concept": "Nueva entidad",
+        "field": "entity",
+        "from": null,
+        "to": "Clover"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T20:33:51-03:00",
+    "entity": "bna",
+    "entityName": "Payway (vía BNA)",
+    "changes": [
+      {
+        "concept": "Crédito en cuotas sin interés",
+        "field": "cuotas",
+        "from": null,
+        "to": "2, 3, 6, 9, 12 cuotas"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T20:33:51-03:00",
+    "entity": "mercadopago",
+    "entityName": "Mercado Pago",
+    "changes": [
+      {
+        "concept": "Crédito en cuotas sin interés",
+        "field": "cuotas",
+        "from": null,
+        "to": "2, 3, 6, 9, 12 cuotas"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T20:33:51-03:00",
+    "entity": "uala",
+    "entityName": "Ualá (Bis)",
+    "changes": [
+      {
+        "concept": "Crédito en cuotas sin interés",
+        "field": "cuotas",
+        "from": null,
+        "to": "2, 3, 6, 9, 12 cuotas"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T20:33:51-03:00",
+    "entity": "getnet",
+    "entityName": "Getnet",
+    "changes": [
+      {
+        "concept": "Crédito en cuotas sin interés",
+        "field": "cuotas",
+        "from": null,
+        "to": "2, 3, 6, 9, 12 cuotas"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T20:33:51-03:00",
+    "entity": "galicia",
+    "entityName": "Banco Galicia (Nave)",
+    "changes": [
+      {
+        "concept": "Crédito en cuotas sin interés",
+        "field": "cuotas",
+        "from": null,
+        "to": "3, 6 cuotas"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-15T20:33:51-03:00",
+    "entity": "clover",
+    "entityName": "Clover",
+    "changes": [
+      {
+        "concept": "Crédito en cuotas sin interés",
+        "field": "cuotas",
+        "from": null,
+        "to": "3, 6, 9, 12 cuotas"
       }
     ]
   }

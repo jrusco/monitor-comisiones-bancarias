@@ -2,6 +2,8 @@
 
 const fees = require('./fees/index.js');
 const { ORIGIN, SITE_NAME, pageUrl } = require('./site-urls');
+const { pageIdFromSlug } = require('./page-registry');
+const { siteNavHtml, footerNavHtml } = require('./site-nav');
 
 const esc = fees.escapeHtml;
 
@@ -59,23 +61,25 @@ function breadcrumbJsonLd(items) {
     };
 }
 
-function headerHtml(updatedHtml) {
+function headerHtml(updatedHtml, { currentId } = {}) {
     const updated = updatedHtml ?? '';
+    const nav = siteNavHtml({ currentId });
     return `    <header class="site-header">
         <div class="wrap site-header-inner">
             <a href="/" class="wordmark" aria-label="${SITE_NAME}, inicio">
                 <span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
             </a>
-            ${updated ? `<p class="site-updated">${updated}</p>` : ''}
+${nav ? `${nav}\n` : ''}            ${updated ? `<p class="site-updated">${updated}</p>` : ''}
         </div>
     </header>`;
 }
 
-function footerHtml() {
+function footerHtml({ currentId = 'home' } = {}) {
+    const nav = footerNavHtml({ currentId });
     return `    <footer class="site-footer">
         <div class="wrap">
             <p class="wordmark"><span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
-            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
+${nav ? `${nav}\n` : ''}            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
         </div>
     </footer>`;
@@ -133,6 +137,7 @@ function renderPage({
     const adUnits = ads === 'footer' ? 1 : ads === 'both' ? 2 : 0;
     const adMain = showAds ? `\n${adFooterBlock()}` : '';
     const adHead = showAds ? `${adSlotStyles()}\n${adSenseLoader()}\n` : '';
+    const currentId = pageIdFromSlug(slug);
 
     return `<!DOCTYPE html>
 <html lang="es-AR">
@@ -174,13 +179,13 @@ ${jsonLdBlock}
 <body>
     <a class="skip-link sr-only" href="#contenido">Saltar al contenido</a>
 
-${headerHtml(updatedHtml)}
+${headerHtml(updatedHtml, { currentId })}
 
     <main id="contenido" tabindex="-1">
 ${mainHtml}${adMain}
     </main>
 
-${footerHtml()}
+${footerHtml({ currentId })}
 ${adPushScript(adUnits)}
 </body>
 

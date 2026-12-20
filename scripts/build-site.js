@@ -11,6 +11,7 @@ const ROOT = path.join(__dirname, '..');
 // Served at cobrocontarjeta.com.ar. A directory entry publishes every file in it.
 const PUBLISHED = [
     'index.html',
+    'cambios/index.html',
     '404.html',
     '_headers',              // Cloudflare reads it from the asset root
     '_redirects',            // Cloudflare reads it from the asset root
@@ -48,7 +49,7 @@ const KEPT_OUT = {
     'LICENSE': 'read on GitHub; the footer names the license',
     'adsense-further-improvements.md': 'internal notes',
     'sprint-1-completion-summary.md': 'internal notes',
-    'changelog.json': 'fee change log the update job writes; not used by the page',
+    'changelog.json': 'fee change log the update job writes; rendered into /cambios/ at build time, not served',
     'docs/': 'internal docs and the guide source, read on GitHub',
     'design/': 'design bias list for reviews',
     'cmd/': 'Go scrapers',
