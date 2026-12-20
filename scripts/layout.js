@@ -1,0 +1,197 @@
+'use strict';
+
+const fees = require('./fees/index.js');
+const { ORIGIN, SITE_NAME, pageUrl } = require('./site-urls');
+
+const esc = fees.escapeHtml;
+
+const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
+
+const ADSENSE_CLIENT = 'ca-pub-9911542239640489';
+const GA_ID = 'G-P3TXD7HDBH';
+const OG_IMAGE = `${ORIGIN}/og-image-v4.png`;
+
+// Shared head, header, footer and ad slots — same tokens as index.html.
+function adSlotStyles() {
+    return `    <style>
+        /* Per-unit sizes (AdSense responsive units with a set size). Without a
+           class per unit, the footer unit falls back to 728px wide on phones. */
+        .adslot_hero, .adslot_footer { display: block; width: 100%; height: 100px; }
+        @media (min-width: 800px) { .adslot_hero, .adslot_footer { width: 728px; height: 90px; } }
+    </style>`;
+}
+
+function adSenseLoader() {
+    return `    <link rel="preconnect" href="https://pagead2.googlesyndication.com">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}"
+         crossorigin="anonymous" onerror="document.documentElement.classList.add('ads-blocked')"></script>`;
+}
+
+function analyticsScripts() {
+    return `    <script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '${GA_ID}');
+    </script>`;
+}
+
+function faviconTags() {
+    return `    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta name="theme-color" content="#fffdf8">
+    <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/tailwind.min.css">`;
+}
+
+function breadcrumbJsonLd(items) {
+    return {
+        '@type': 'BreadcrumbList',
+        itemListElement: items.map((item, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: item.name,
+            item: item.url,
+        })),
+    };
+}
+
+function headerHtml(updatedHtml) {
+    const updated = updatedHtml ?? '';
+    return `    <header class="site-header">
+        <div class="wrap site-header-inner">
+            <a href="/" class="wordmark" aria-label="${SITE_NAME}, inicio">
+                <span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
+            </a>
+            ${updated ? `<p class="site-updated">${updated}</p>` : ''}
+        </div>
+    </header>`;
+}
+
+function footerHtml() {
+    return `    <footer class="site-footer">
+        <div class="wrap">
+            <p class="wordmark"><span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
+            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
+            <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
+        </div>
+    </footer>`;
+}
+
+function adFooterBlock() {
+    return `        <aside class="wrap ad-block" aria-label="Publicidad">
+            <p class="ad-label">Publicidad</p>
+            <div class="ad-slot ad-slot-bottom">
+                <ins class="adsbygoogle adslot_footer"
+                     style="display:block"
+                     data-ad-client="${ADSENSE_CLIENT}"
+                     data-ad-slot="7743250186"></ins>
+            </div>
+        </aside>`;
+}
+
+function adPushScript(unitCount) {
+    if (!unitCount) return '';
+    return `    <script>
+        ${Array.from({ length: unitCount }, () => '(adsbygoogle = window.adsbygoogle || []).push({});').join('\n        ')}
+    </script>`;
+}
+
+// Full HTML document for a secondary page (not the home calculator).
+function renderPage({
+    slug,
+    title,
+    description,
+    ogTitle,
+    ogDescription,
+    ogImageAlt,
+    breadcrumbNames,
+    extraJsonLd = [],
+    mainHtml,
+    updatedHtml,
+    ads = 'footer',
+}) {
+    const canonical = pageUrl(slug);
+    const socialDescription = ogDescription || description;
+    const socialTitle = ogTitle || title;
+    const crumbs = [{ name: 'Inicio', url: pageUrl('') }];
+    for (const name of breadcrumbNames) {
+        crumbs.push({ name, url: canonical });
+    }
+    const graph = [
+        breadcrumbJsonLd(crumbs),
+        ...extraJsonLd,
+    ];
+    const jsonLdBlock = graph.length
+        ? `    <script type="application/ld+json">\n${scriptJson({ '@context': 'https://schema.org', '@graph': graph }, 2)}\n    </script>`
+        : '';
+
+    const adUnits = ads === 'footer' ? 1 : ads === 'both' ? 2 : 0;
+    const adMain = ads === 'footer' || ads === 'both' ? `\n${adFooterBlock()}` : '';
+
+    return `<!DOCTYPE html>
+<html lang="es-AR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>${esc(title)}</title>
+    <meta name="description" content="${esc(description)}">
+    <link rel="canonical" href="${esc(canonical)}">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <link rel="alternate" href="${esc(canonical)}" hreflang="es-AR">
+    <link rel="alternate" href="${esc(canonical)}" hreflang="x-default">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="${esc(socialTitle)}">
+    <meta property="og:description" content="${esc(socialDescription)}">
+    <meta property="og:url" content="${esc(canonical)}">
+    <meta property="og:locale" content="es_AR">
+    <meta property="og:site_name" content="${esc(SITE_NAME)}">
+    <meta property="og:image" content="${OG_IMAGE}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="${esc(ogImageAlt || socialTitle)}">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="${esc(socialTitle)}">
+    <meta name="twitter:description" content="${esc(socialDescription)}">
+    <meta name="twitter:image" content="${OG_IMAGE}">
+    <meta name="twitter:image:alt" content="${esc(ogImageAlt || socialTitle)}">
+
+${faviconTags()}
+${adSlotStyles()}
+${adSenseLoader()}
+${analyticsScripts()}
+${jsonLdBlock}
+</head>
+
+<body>
+    <a class="skip-link sr-only" href="#contenido">Saltar al contenido</a>
+
+${headerHtml(updatedHtml)}
+
+    <main id="contenido" tabindex="-1">
+${mainHtml}${adMain}
+    </main>
+
+${footerHtml()}
+${adPushScript(adUnits)}
+</body>
+
+</html>
+`;
+}
+
+module.exports = {
+    renderPage,
+    headerHtml,
+    footerHtml,
+    breadcrumbJsonLd,
+    adSlotStyles,
+};
