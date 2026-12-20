@@ -275,7 +275,7 @@
     "entityName": "Mercado Pago",
     "changes": [
       {
-        "concept": "Tasas por provincia",
+        "concept": "Comisiones por provincia",
         "field": "ratesByProvince",
         "from": null,
         "to": "24 jurisdicciones"
