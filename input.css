@@ -6,6 +6,7 @@
 @source "./posnet/index.html";
 @source "./mercado-pago/index.html";
 @source "./uala-bis/index.html";
+@source "./getnet/index.html";
 @source "./scripts/fees.js";
 @source "./data.json";
 @source not "./cmd";
@@ -195,6 +196,7 @@ a:hover { color: var(--color-ink); }
 .topic-page h1 { margin-top: var(--space-2); font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; text-wrap: balance; }
 .topic-answer { color: var(--color-ink); margin-top: var(--space-2); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 60ch; }
 .topic-table { margin-top: var(--space-6); }
+.topic-cuotas { margin-top: var(--space-6); }
 .topic-table-title { font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; margin-top: var(--space-6); }
 .topic-table-title:first-child { margin-top: 0; }
 .topic-table .faq-table-scroll + .topic-table-title { margin-top: var(--space-8); }
