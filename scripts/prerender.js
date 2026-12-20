@@ -13,6 +13,7 @@ const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 const { rateHtml, providerCardArticle, sourceLink } = require('./render-provider-html');
 const { faqTableScrollOpen, faqTableScrollClose } = require('./faq-table-scroll');
+const { faqPlainTextFromHtml } = require('./faq-plain-text');
 const { siteNavHtml, footerNavHtml } = require('./site-nav');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
@@ -96,9 +97,14 @@ function buildPage(entities, html) {
         return applyNameReplacements(fragment, repsPlain);
     }
 
+    // Home FAQ visible copy and FAQPage JSON-LD share ASCII spaces only (no U+00A0).
+    function faqAsciiHtml(fragment) {
+        return embedProviderNamesInFaqTable(String(fragment)).replace(/\u00a0/g, ' ');
+    }
+
     function faqHeadCell(h) {
         if (String(h).includes('<')) return `<th scope="col">${h}</th>`;
-        return `<th scope="col">${embedProviderNames(esc(h))}</th>`;
+        return `<th scope="col">${faqAsciiHtml(esc(h))}</th>`;
     }
 
     // Every FAQ answer depends on these fees. A selector that stops matching
@@ -205,7 +211,7 @@ function buildPage(entities, html) {
         if (!row) return '—';
         const until = byId[entityId].cuotas.validUntil;
         const rate = esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`);
-        return until ? `${rate} <span class="faq-sub faq-until">(vence el\u00a0${esc(dmy(until))})</span>` : rate;
+        return until ? `${rate} <span class="faq-sub faq-until">(vence el ${esc(dmy(until))})</span>` : rate;
     };
     const cuotasTable = cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))]);
     const cuotasHasDash = cuotasTable.some((row) => row.includes('—'));
@@ -494,44 +500,31 @@ function buildPage(entities, html) {
     ].filter(Boolean);
 
     function answerHtml(item) {
-        const parts = [`<p class="faq-lead">${embedProviderNames(item.lead)}</p>`];
+        const parts = [`<p class="faq-lead">${faqAsciiHtml(item.lead)}</p>`];
         if (item.table) {
             const head = item.table.head.map((h) => faqHeadCell(h)).join('');
             const rows = item.table.rows.map(([th, ...cells]) => {
-                const rowHead = String(th).includes('<') ? embedProviderNamesInFaqTable(th) : embedProviderNamesInFaqTable(esc(th));
-                return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${embedProviderNamesInFaqTable(c)}</td>`).join('')}</tr>`;
+                const rowHead = String(th).includes('<') ? faqAsciiHtml(th) : faqAsciiHtml(esc(th));
+                return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${faqAsciiHtml(c)}</td>`).join('')}</tr>`;
             }).join('');
             const tableLabel = `Tabla: ${item.q}`;
             parts.push(`${faqTableScrollOpen(tableLabel)}<table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>${faqTableScrollClose}`);
         }
-        if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${embedProviderNames(p)}</li>`).join('')}</ul>`);
+        if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${faqAsciiHtml(p)}</li>`).join('')}</ul>`);
         const fine = [item.note, item.source].filter(Boolean).join(' ');
-        if (fine) parts.push(`<p class="faq-note">${embedProviderNames(fine)}</p>`);
+        if (fine) parts.push(`<p class="faq-note">${faqAsciiHtml(fine)}</p>`);
         return parts.join('');
     }
 
-    // Plain-text answer for JSON-LD: same words as the visible FAQ body.
-    function answerText(item) {
-        // \s also matches U+00A0, so the one nbsp kept on purpose ("vence el 31/12/2026",
-        // which keeps "el" off its own line) is set aside while the rest collapses.
-        return stripTags(answerHtml(item)).replace(/(vence el)\u00a0/g, '$1\u0001').replace(/\s+/g, ' ').trim().replace(/\u0001/g, '\u00a0');
-    }
-
-    const faqHtml = faq.map((item, i) => `
+    const faqHtml = faq.map((item, i) => {
+        const questionHtml = faqAsciiHtml(esc(item.q));
+        const bodyHtml = answerHtml(item);
+        return `
             <details class="faq-item"${i === 0 ? ' open' : ''}>
-                <summary><h3>${embedProviderNames(esc(item.q))}</h3></summary>
-                <div class="faq-body">${answerHtml(item)}</div>
-            </details>`).join('');
-
-
-    const stripTags = (s) => s
-        .replace(/<br\s*\/?>/gi, ' ')
-        .replace(/<\/(p|li|tr|td|th|div|ul|table|h[1-6])>/gi, '$& ')
-        .replace(/<[^>]+>/g, '')
-        .replace(/&quot;/g, '"')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&amp;/g, '&');
+                <summary><h3>${questionHtml}</h3></summary>
+                <div class="faq-body">${bodyHtml}</div>
+            </details>`;
+    }).join('');
 
     // ---------- JSON-LD ----------
     const summary = verificationSummary(entities);
@@ -584,11 +577,15 @@ function buildPage(entities, html) {
             },
             {
                 '@type': 'FAQPage',
-                mainEntity: faq.map((item) => ({
-                    '@type': 'Question',
-                    name: item.q,
-                    acceptedAnswer: { '@type': 'Answer', text: answerText(item) }
-                }))
+                mainEntity: faq.map((item) => {
+                    const questionHtml = faqAsciiHtml(esc(item.q));
+                    const bodyHtml = answerHtml(item);
+                    return {
+                        '@type': 'Question',
+                        name: faqPlainTextFromHtml(questionHtml),
+                        acceptedAnswer: { '@type': 'Answer', text: faqPlainTextFromHtml(bodyHtml) },
+                    };
+                })
             }
         ]
     };

@@ -471,8 +471,6 @@ a:hover { color: var(--color-ink); }
 @media (max-width: 359px) {
     .faq-table th, .faq-table td { padding-right: var(--space-1); }
     .faq-body .faq-table { font-size: 0.875rem; }
-    .faq-body .faq-table thead th { font-size: 0.75rem; }
-    .faq-body .faq-table .fee-sub { font-size: 0.6875rem; }
 }
 .faq-table .term { overflow-wrap: break-word; word-break: normal; }
 .faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
