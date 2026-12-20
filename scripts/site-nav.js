@@ -2,6 +2,7 @@
 
 const fees = require('./fees/index.js');
 const { PAGES } = require('./page-registry');
+const { pageUrl } = require('./site-urls');
 
 const esc = fees.escapeHtml;
 
