@@ -65,7 +65,11 @@ function renderBody({ entities }) {
         : '';
     const combinedTable = `${tableHtml}${maxNote}${renderEntityCuotasTable(getnet)}`;
 
-    const factsRendered = noteItems.filter((line) => !/^Crédito en cuotas sin interés/.test(line));
+    const factsRendered = noteItems.filter(
+        (line) =>
+            !/^Crédito en cuotas sin interés/.test(line) &&
+            !/^Son las comisiones máximas que publica la fuente\./.test(line),
+    );
 
     return topicSectionHtml({
         pageId: PAGE_ID,

@@ -147,6 +147,8 @@ test('getnet page is ad-free, lists cuotas plans, and matches data.json rates', 
     }
     assert.match(html, /solo para cuentas en Santander/);
     assert.doesNotMatch(html, /Crédito en cuotas sin interés \(comisión \+ costo financiero/);
+    const maxPublishedNote = html.match(/Son las comisiones máximas que publica la fuente/g) ?? [];
+    assert.equal(maxPublishedNote.length, 1, 'maximum-published note should appear once, under the fee table');
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
