@@ -41,14 +41,16 @@ function buildPageHtml(page, context) {
     return renderPage({
         pageId: page.id,
         slug: page.slug,
+        currentSlug: page.slug,
         title: meta.title,
         description: meta.description,
         ogTitle: meta.ogTitle,
         ogDescription: meta.ogDescription,
         ogImageAlt: meta.ogImageAlt,
+        ogType: meta.ogType || 'website',
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
-        mainHtml: mod.renderBody(context),
+        mainHtml: mod.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
     });

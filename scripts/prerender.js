@@ -12,7 +12,7 @@ const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, markStale, buildTime } = require('./verification-date');
 const { rateHtml, providerCardArticle, sourceLink } = require('./render-provider-html');
-const { footerNavHtml, headerNavHtml } = require('./site-nav');
+const { footerNavHtml, siteNavHtml } = require('./navigation');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
@@ -614,7 +614,7 @@ function buildPage(entities, html) {
     fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
-    fill('site-nav', headerNavHtml('home'));
+    fill('site-nav', siteNavHtml('home'));
     fill('footer-nav', footerNavHtml('home'));
     const provinceOptions = fees.provinces(entities).map((name) =>
         `<option value="${esc(name)}"${name === fees.DEFAULT_PROVINCE ? ' selected' : ''}>${esc(fees.provinceLabel(name))}</option>`).join('');
