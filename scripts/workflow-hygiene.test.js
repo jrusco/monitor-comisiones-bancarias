@@ -68,6 +68,7 @@ test('update-fees.yml runs the full suite after the CSS, HTML and guide builds, 
     for (const before of [
         'Build Tailwind CSS',
         'Pre-render content into HTML',
+        'Build secondary pages and sitemap',
         'Regenerate the hidden-costs guide from data.json',
     ]) {
         assert.ok(stepIndex(yml, before) < at, `"${before}" must run before the post-build tests`);
