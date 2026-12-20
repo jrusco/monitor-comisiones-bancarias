@@ -304,7 +304,7 @@ function buildPage(entities, html) {
                     ['QR con dinero en cuenta', capHtml('getnet', getnetQR), termEsc(getnetQR.term)]
                 ]
             },
-            note: 'Son las comisiones máximas que publica Getnet: tu contrato puede tener una comisión menor. Getnet no publica una comisión aparte para link de pago.',
+            note: 'Son las comisiones máximas que publica Getnet: tu contrato puede tener una comisión menor. Getnet no publica una comisión aparte para link de pago. <a href="/getnet/">Ver todas las comisiones de Getnet</a>.',
             source: sourceLink(byId.getnet, 'Comisiones públicas de Getnet')
         },
         {
