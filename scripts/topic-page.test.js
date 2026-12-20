@@ -8,6 +8,7 @@ const { build, buildPageHtml } = require('./build-pages');
 const { PAGES, publishedPageDefs } = require('./page-registry');
 const { inlineHashes } = require('./inline-hashes');
 const posnet = require('./pages/posnet');
+const getnet = require('./pages/getnet');
 const mercadoPago = require('./pages/mercado-pago');
 const ualaBis = require('./pages/uala-bis');
 const naranjaX = require('./pages/naranja-x');
@@ -106,6 +107,61 @@ test('build-pages writes posnet/index.html and updates sitemap', () => {
     assert.ok(fs.existsSync(path.join(root, 'posnet', 'index.html')));
     const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/posnet\/<\/loc>/);
+});
+
+test('getnet page matches SEO title, description and WebPage JSON-LD', () => {
+    const entities = readData();
+    const page = publishedPageDefs().find((p) => p.id === 'getnet');
+    const html = buildPageHtml(page, { entities, changelog: [] });
+    assert.match(html, new RegExp(`<title>${getnet.TITLE.replace(/[()]/g, '\\$&')}</title>`));
+    assert.match(html, new RegExp(`<meta name="description" content="${getnet.DESCRIPTION.replace(/"/g, '&quot;')}">`));
+    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/getnet\/">/);
+    assert.match(html, /"@type": "WebPage"/);
+    assert.match(html, /"@type": "BreadcrumbList"/);
+    assert.doesNotMatch(html, /FAQPage/);
+    assert.match(html, new RegExp(`<h1>${getnet.H1}</h1>`));
+});
+
+test('getnet topic section order: answer, verification, fee table, cuotas, then facts', () => {
+    const entities = readData();
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'getnet'), { entities, changelog: [] });
+    const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
+    const answerPos = main.indexOf('class="topic-answer"');
+    const footPos = main.indexOf('class="provider-foot"');
+    const tablePos = main.indexOf('class="topic-table"');
+    const cuotasPos = main.indexOf('class="topic-cuotas"');
+    const ctaPos = main.indexOf('class="topic-cta"');
+    const factsPos = main.indexOf('class="topic-facts"');
+    assert.ok(answerPos >= 0 && footPos > answerPos && tablePos > footPos);
+    assert.ok(cuotasPos > tablePos && ctaPos > cuotasPos && factsPos > ctaPos);
+});
+
+test('getnet page is ad-free, lists cuotas plans, and matches data.json rates', () => {
+    const entities = readData();
+    const row = entities.find((e) => e.id === 'getnet');
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'getnet'), { entities, changelog: [] });
+    assert.doesNotMatch(html, /adsbygoogle/);
+    for (const plan of row.cuotas.plans) {
+        assert.match(html, new RegExp(`${plan.cuotas} cuotas`));
+    }
+    for (const fee of row.fees) {
+        const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
+        if (pct) assert.match(html, new RegExp(`${pct.replace('.', '\\.')}.*%`));
+    }
+    assert.match(html, /solo para cuentas en Santander/);
+    assert.doesNotMatch(html, /Crédito en cuotas sin interés \(comisión \+ costo financiero/);
+    const maxPublishedNote = html.match(/Son las comisiones máximas que publica la fuente/g) ?? [];
+    assert.equal(maxPublishedNote.length, 1, 'maximum-published note should appear once, under the fee table');
+    assert.deepEqual(unhashedInline(html, cspPolicy), []);
+});
+
+test('build-pages writes getnet/index.html and updates sitemap', () => {
+    const entities = readData();
+    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
+    build({ entities, changelog }, { write: true, root });
+    assert.ok(fs.existsSync(path.join(root, 'getnet', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/getnet\/<\/loc>/);
 });
 
 test('mercado-pago page matches SEO title, description and WebPage JSON-LD', () => {
