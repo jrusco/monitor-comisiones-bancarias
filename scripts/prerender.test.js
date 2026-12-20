@@ -407,6 +407,9 @@ test('Mercado Pago says which province the page shows and links to the province 
     assert.match(select[1], /<option value="Chubut">Chubut<\/option><option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option><option value="Córdoba">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
     assert.match(results, /data-entity="mercadopago"[\s\S]*?Comisiones de la provincia de\u00a0Buenos Aires/);
+    assert.match(faq, /href="\/mercado-pago\/">Ver comisiones por provincia<\/a>/);
+    const debitFaq = ldFaq.find((q) => q.name === '¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?');
+    assert.match(debitFaq.acceptedAnswer.text, /Ver comisiones por provincia/);
 });
 
 test('the calculator offers 1 pago, 3, 6 and 12 cuotas, with no Cuotas payment type (issue 91)', () => {
