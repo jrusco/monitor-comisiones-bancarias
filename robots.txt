@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /cmd/
-Disallow: /internal/
 
 Sitemap: https://cobrocontarjeta.com.ar/sitemap.xml

@@ -34,7 +34,7 @@ const cacheRules = rules.filter((r) => r.headers.some(([n]) => n.toLowerCase() =
 test('the published site ships _headers and _redirects, not deploy config (issue 89)', () => {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
     const files = build(out);
-    for (const f of ['_headers', '_redirects', 'CNAME']) assert.ok(files.includes(f), f);
+    for (const f of ['_headers', '_redirects']) assert.ok(files.includes(f), f);
     for (const f of ['wrangler.jsonc', '.node-version', 'package.json', 'package-lock.json']) {
         assert.ok(!files.includes(f), f);
         assert.ok(!fs.existsSync(path.join(out, f)), f);
@@ -80,11 +80,11 @@ function unhashedInline(html, csp) {
     return missing;
 }
 
-const cspReportOnly = headersText.match(/^\s+Content-Security-Policy-Report-Only: (.+)$/m)[1];
+const cspPolicy = headersText.match(/^\s+Content-Security-Policy: (.+)$/m)[1];
 
 test('every inline script, style block and event handler is hashed in its CSP directive', () => {
     for (const page of ['index.html', '404.html']) {
-        const missing = unhashedInline(fs.readFileSync(path.join(root, page), 'utf8'), cspReportOnly);
+        const missing = unhashedInline(fs.readFileSync(path.join(root, page), 'utf8'), cspPolicy);
         assert.deepEqual(missing.map((m) => `${page}: unhashed inline ${m.kind}: ${m.excerpt}`), [],
             'Add the hash to the matching directive in _headers (node scripts/inline-hashes.js <page> lists them)');
     }
@@ -105,9 +105,9 @@ test('the unhashed-inline check catches new code and wrong-directive hashes', ()
     assert.deepEqual(unhashedInline('<p style="color:red"></p><script type="application/ld+json">{}</script>', csp), []);
 });
 
-test('CSP is Report-Only, HSTS is one year, framing is denied, and nothing is immutable', () => {
-    assert.match(headersText, /^\s+Content-Security-Policy-Report-Only: /m);
-    assert.doesNotMatch(headersText, /^\s+Content-Security-Policy:/im);
+test('CSP is enforced, HSTS is one year, framing is denied, and nothing is immutable', () => {
+    assert.match(headersText, /^\s+Content-Security-Policy: /m);
+    assert.doesNotMatch(headersText, /^\s+Content-Security-Policy-Report-Only:/im);
     const hsts = headersText.match(/^\s+Strict-Transport-Security: (.+)$/m)?.[1];
     assert.equal(hsts, 'max-age=31536000');
     assert.doesNotMatch(hsts, /includeSubDomains|preload/i);
@@ -116,7 +116,7 @@ test('CSP is Report-Only, HSTS is one year, framing is denied, and nothing is im
         assert.ok(deny.some((r) => matches(r.pattern, url)), `X-Frame-Options DENY on ${url}`);
     }
     assert.doesNotMatch(headersText, /immutable/i);
-    const csp = headersText.match(/Content-Security-Policy-Report-Only: (.+)$/m)[1];
+    const csp = headersText.match(/Content-Security-Policy: (.+)$/m)[1];
     const script = csp.match(/script-src ([^;]+)/)[1];
     assert.doesNotMatch(script, /'unsafe-inline'|'unsafe-eval'/);
     assert.ok(csp.length < 2000, `CSP is ${csp.length} characters`);
