@@ -8,6 +8,7 @@ const { build, buildPageHtml } = require('./build-pages');
 const { PAGES, publishedPageDefs } = require('./page-registry');
 const { inlineHashes } = require('./inline-hashes');
 const posnet = require('./pages/posnet');
+const mercadoPago = require('./pages/mercado-pago');
 
 const root = path.join(__dirname, '..');
 const headersText = fs.readFileSync(path.join(root, '_headers'), 'utf8');
@@ -103,4 +104,43 @@ test('build-pages writes posnet/index.html and updates sitemap', () => {
     assert.ok(fs.existsSync(path.join(root, 'posnet', 'index.html')));
     const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/posnet\/<\/loc>/);
+});
+
+test('mercado-pago page matches SEO title, description and WebPage JSON-LD', () => {
+    const entities = readData();
+    const page = publishedPageDefs().find((p) => p.id === 'mercado-pago');
+    const html = buildPageHtml(page, { entities, changelog: [] });
+    assert.match(html, new RegExp(`<title>${mercadoPago.TITLE.replace(/[()]/g, '\\$&')}</title>`));
+    assert.match(html, new RegExp(`<meta name="description" content="${mercadoPago.DESCRIPTION.replace(/"/g, '&quot;')}">`));
+    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/mercado-pago\/">/);
+    assert.match(html, /"@type": "WebPage"/);
+    assert.doesNotMatch(html, /FAQPage/);
+    assert.match(html, new RegExp(`<h1>${mercadoPago.H1}</h1>`));
+});
+
+test('mercado-pago lists 24 jurisdictions matching data.json', () => {
+    const entities = readData();
+    const mp = entities.find((e) => e.id === 'mercadopago');
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'mercado-pago'), { entities, changelog: [] });
+    const provinces = require('./fees').provinces(entities);
+    assert.equal(provinces.length, 24);
+    for (const province of provinces) {
+        const label = require('./fees').provinceLabel(province);
+        assert.match(html, new RegExp(`<th scope="row">${label.replace(/[()]/g, '\\$&')}</th>`));
+        const debit = mp.ratesByProvince[province].find((f) => f.concept === 'Point - Débito').rate.match(/[\d.,]+/)?.[0];
+        if (debit) assert.match(html, new RegExp(debit.replace('.', '[.,]')));
+    }
+    assert.match(html, /href="\/#tu-provincia"/);
+    assert.match(html, /href="\/posnet\/"/);
+    assert.match(html, /href="\/guia\/"/);
+    assert.deepEqual(unhashedInline(html, cspPolicy), []);
+});
+
+test('build-pages writes mercado-pago/index.html and sitemap entry', () => {
+    const entities = readData();
+    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
+    build({ entities, changelog }, { write: true, root });
+    assert.ok(fs.existsSync(path.join(root, 'mercado-pago', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/mercado-pago\/<\/loc>/);
 });
