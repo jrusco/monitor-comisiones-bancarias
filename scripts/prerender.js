@@ -287,7 +287,7 @@ function buildPage(entities, html) {
                     ['QR con transferencias', rateHtml(bnaQR), termEsc(bnaQR.term)]
                 ]
             },
-            note: 'Banco Nación no publica una comisión propia: ofrece terminales Payway. Tu contrato puede tener otras condiciones.',
+            note: 'Banco Nación no publica una comisión propia: ofrece terminales Payway. Tu contrato puede tener otras condiciones. <a href="/payway/">Ver todas las comisiones de Payway</a>.',
             source: sourceLink(byId.bna, 'Comisiones públicas de Payway')
         },
         {
