@@ -85,6 +85,37 @@ function renderEntitySurfaceTable(entity, entities) {
     };
 }
 
+function cuotasPlanCell(entity, plan) {
+    const hasta = entity.ratesAreMaximum && plan.arancel ? 'hasta ' : '';
+    const arancel = fees.pct(plan.arancel);
+    const financing = fees.pct(plan.financing);
+    return `Comisión ${hasta}${arancel} + costo\u00a0financiero ${financing} + IVA`;
+}
+
+function renderEntityCuotasTable(entity) {
+    const cuotas = entity.cuotas;
+    if (!cuotas || !cuotas.plans?.length) return '';
+    const term = cuotas.term ? esc(fees.termCell(cuotas.term)) : '—';
+    const name = esc(fees.displayName(entity.name));
+    const rows = cuotas.plans.map((plan) => `
+                    <tr>
+                        <th scope="row">${plan.cuotas} cuotas</th>
+                        <td>${esc(cuotasPlanCell(entity, plan))}</td>
+                        <td>${term}</td>
+                    </tr>`).join('');
+    return `
+                <section class="topic-cuotas" aria-labelledby="topic-cuotas-title">
+                <h2 id="topic-cuotas-title" class="section-title">Cuotas sin interés</h2>
+                <div class="faq-table-scroll" tabindex="0" role="region" aria-label="Cuotas sin interés de ${name}">
+                    <table class="faq-table">
+                        <caption class="sr-only">Cuotas sin interés de ${name}</caption>
+                        <thead><tr><th scope="col">Plan</th><th scope="col">Comisión y costo financiero</th><th scope="col">Acreditación</th></tr></thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+                </section>`;
+}
+
 function webPageJsonLd({ name, slug, dateModified }) {
     return {
         '@type': 'WebPage',
@@ -105,6 +136,7 @@ module.exports = {
     topicSectionHtml,
     entityById,
     renderEntitySurfaceTable,
+    renderEntityCuotasTable,
     webPageJsonLd,
     breadcrumbVisible,
 };

@@ -61,7 +61,7 @@ const PAGES = [
         id: 'getnet',
         slug: 'getnet',
         inSitemap: true,
-        publish: false,
+        publish: true,
         lastmod: { kind: 'entities', ids: ['getnet'] },
         priority: '0.7',
         changefreq: 'weekly',
@@ -104,6 +104,7 @@ function pageModule(id) {
     if (id === 'cambios') return require('./pages/cambios');
     if (id === 'guia') return require('./pages/guia');
     if (id === 'posnet') return require('./pages/posnet');
+    if (id === 'getnet') return require('./pages/getnet');
     return null;
 }
 

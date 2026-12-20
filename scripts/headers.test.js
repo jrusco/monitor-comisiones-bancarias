@@ -143,7 +143,7 @@ test('HTML and data revalidate; hashed-name-free assets cache for one day', () =
         const hit = cacheRules.filter((r) => matches(r.pattern, url));
         return hit.length ? hit[0].headers.find(([n]) => n.toLowerCase() === 'cache-control')[1] : null;
     };
-    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/cambios/', '/posnet/', '/data.json']) {
+    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/cambios/', '/posnet/', '/getnet/', '/data.json']) {
         assert.equal(cache(url), 'public, max-age=0, must-revalidate', url);
     }
     for (const url of ['/tailwind.min.css', '/scripts/app.js', '/scripts/fees.js', '/assets/fonts/x.woff2',
