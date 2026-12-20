@@ -53,17 +53,19 @@ function topicSectionHtml({
         </section>`
         : '';
 
-    return `        <div class="wrap topic-page">
+    return `        <div class="wrap">
+            <div class="topic-page">
 ${breadcrumbVisible(breadcrumbLabel || h1)}
-            <h1>${esc(h1)}</h1>
-            <p class="topic-answer">${answerHtml}</p>
-            ${metaHtml}
-            <div class="topic-table">
+                <h1>${esc(h1)}</h1>
+                <p class="topic-answer">${answerHtml}</p>
+                ${metaHtml}
+                <div class="topic-table">
 ${tableHtml}
-            </div>
-            <p class="topic-cta"><a href="/#calculadora">Calculá cuánto te queda de una venta</a></p>
+                </div>
+                <p class="topic-cta"><a href="/#calculadora">Calculá cuánto te queda de una venta</a></p>
 ${factsBlock}${guideBlock ? `\n${guideBlock}` : ''}${faqHtml ? `\n${faqHtml}` : ''}
 ${siblingsBlock}
+            </div>
         </div>`;
 }
 
