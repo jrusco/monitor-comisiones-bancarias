@@ -59,7 +59,9 @@ test('index.html matches what prerender builds from data.json', () => {
 test('home header gets the same desktop nav as secondary pages (#94)', () => {
     const { html } = build(readData(), readHtml());
     assert.match(html, /<!-- build:site-nav -->\s*<nav class="site-nav" aria-label="Secciones">/);
-    assert.match(html, /<a href="https:\/\/cobrocontarjeta\.com\.ar\/" aria-current="page">Calculadora<\/a>/);
+    assert.match(html, /<a href="\/" aria-current="page">Calculadora<\/a>/);
+    assert.match(html, /<a href="\/guia\/">Guía de costos<\/a>/);
+    assert.match(html, /<a href="\/cambios\/">Registro de cambios<\/a>/);
 });
 
 test('the Dataset spatialCoverage uses Place, not Country (issue 135)', () => {

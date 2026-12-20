@@ -103,7 +103,7 @@ function provinceChanges(oldRates, newRates) {
     if (!newRates && !oldRates) return changes;
     if (!oldRates) {
         changes.push({
-            concept: 'Tasas por provincia',
+            concept: 'Comisiones por provincia',
             field: 'ratesByProvince',
             from: null,
             to: `${Object.keys(newRates).length} jurisdicciones`,
@@ -111,7 +111,7 @@ function provinceChanges(oldRates, newRates) {
         return changes;
     }
     if (!newRates) {
-        changes.push({ concept: 'Tasas por provincia', field: 'ratesByProvince', from: `${Object.keys(oldRates).length} jurisdicciones`, to: null });
+        changes.push({ concept: 'Comisiones por provincia', field: 'ratesByProvince', from: `${Object.keys(oldRates).length} jurisdicciones`, to: null });
         return changes;
     }
     const names = [...new Set([...Object.keys(oldRates), ...Object.keys(newRates)])].sort((a, b) => a.localeCompare(b, 'es'));

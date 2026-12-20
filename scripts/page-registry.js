@@ -25,7 +25,7 @@ const PAGES = [
         id: 'cambios',
         slug: 'cambios',
         inSitemap: true,
-        publish: false,
+        publish: true,
         lastmod: { kind: 'changelog' },
         priority: '0.6',
         changefreq: 'weekly',
@@ -94,4 +94,33 @@ function publishedSecondaryPaths() {
     return PAGES.filter((p) => p.publish === true).map((p) => `${p.slug}/index.html`);
 }
 
-module.exports = { PAGES, sitemapPages, publishedSecondaryPaths };
+function pageIdFromSlug(slug) {
+    if (!slug) return 'home';
+    const page = PAGES.find((p) => p.slug === slug);
+    return page ? page.id : slug;
+}
+
+function pageModule(id) {
+    if (id === 'cambios') return require('./pages/cambios');
+    if (id === 'guia') return require('./pages/guia');
+    if (id === 'posnet') return require('./pages/posnet');
+    return null;
+}
+
+function publishedPageDefs() {
+    return PAGES.filter((p) => p.publish === true).map((page) => {
+        const impl = pageModule(page.id);
+        if (!impl || typeof impl.pageMeta !== 'function' || typeof impl.renderBody !== 'function') {
+            throw new Error(`page-registry: "${page.id}" is published but has no page module`);
+        }
+        return { ...page, ...impl };
+    });
+}
+
+module.exports = {
+    PAGES,
+    sitemapPages,
+    publishedSecondaryPaths,
+    publishedPageDefs,
+    pageIdFromSlug,
+};
