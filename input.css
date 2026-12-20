@@ -115,9 +115,10 @@ a:hover { color: var(--color-ink); }
 /* ---------- Header and wordmark: one size, 16px, header and footer ---------- */
 .site-header-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 3.5rem; }
 .site-nav { display: none; }
+.site-nav ul { display: flex; align-items: center; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
 @media (min-width: 1024px) {
+    .site-header-inner { gap: 0; }
     .site-nav { display: block; margin-left: auto; margin-right: var(--space-8); }
-    .site-nav ul { display: flex; align-items: center; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
     .site-nav a {
         display: inline-flex; align-items: center; min-height: var(--size-target); padding-inline: var(--space-2);
         font-size: var(--text-body); font-weight: 600; color: var(--color-ink-soft); text-decoration: none;
@@ -429,7 +430,7 @@ a:hover { color: var(--color-ink); }
 }
 
 /* Secondary pages */
-.page-column { max-width: 48rem; }
+.page-column { max-width: 48rem; margin-inline: 0; }
 .page-intro { margin-top: var(--space-2); color: var(--color-ink-soft); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 60ch; }
 .breadcrumb { margin-top: var(--space-4); font-size: var(--text-meta); line-height: var(--text-meta--line-height); }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: var(--size-target); }
@@ -459,9 +460,14 @@ a:hover { color: var(--color-ink); }
 .site-footer .wordmark { margin-bottom: var(--space-1); }
 .footer-nav { margin-block: var(--space-2) var(--space-4); }
 .footer-nav ul { list-style: none; margin: 0; padding: 0; }
-.footer-nav-main { display: flex; flex-wrap: wrap; column-gap: var(--space-6); }
-.footer-nav a { display: inline-flex; align-items: center; min-height: var(--size-target); }
+.footer-nav a {
+    display: flex; align-items: center; min-height: var(--size-target); color: var(--color-link); text-decoration: underline;
+    font-size: var(--text-body); font-weight: 400;
+}
 .footer-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: none; }
+@media (min-width: 640px) {
+    .footer-nav ul { display: flex; flex-wrap: wrap; column-gap: var(--space-6); row-gap: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
