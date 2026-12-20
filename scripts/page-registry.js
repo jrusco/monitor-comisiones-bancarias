@@ -79,7 +79,7 @@ const PAGES = [
         id: 'payway',
         slug: 'payway',
         inSitemap: true,
-        publish: false,
+        publish: true,
         lastmod: { kind: 'entities', ids: ['bna'] },
         priority: '0.7',
         changefreq: 'weekly',
@@ -108,6 +108,7 @@ function pageModule(id) {
     if (id === 'uala-bis') return require('./pages/uala-bis');
     if (id === 'getnet') return require('./pages/getnet');
     if (id === 'naranja-x') return require('./pages/naranja-x');
+    if (id === 'payway') return require('./pages/payway');
     return null;
 }
 
