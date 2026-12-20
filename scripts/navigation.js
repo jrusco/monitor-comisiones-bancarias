@@ -38,9 +38,33 @@ function navLink(item, href, current) {
     return `<li><a href="${href}"${attrs}>${esc(item.label)}</a></li>`;
 }
 
+function isPublishedPage(id) {
+    return isPublished(PAGES.find((p) => p.id === id));
+}
+
+function siblingTopicLinks(currentId) {
+    return publishedTopicNav()
+        .filter((item) => item.id !== currentId)
+        .map((item) => {
+            const page = PAGES.find((p) => p.id === item.id);
+            return { href: pageUrl(page.slug), label: item.label };
+        });
+}
+
+function publishedGuideAndChangelog() {
+    const out = [];
+    if (isPublishedPage('guia')) {
+        out.push({ href: pageUrl('guia'), label: 'Guía de costos' });
+    }
+    if (isPublishedPage('cambios')) {
+        out.push({ href: pageUrl('cambios'), label: 'Registro de cambios' });
+    }
+    return out;
+}
+
 function siteNavHtml(currentSlug = '') {
     const links = publishedMainNav();
-    if (links.length < 2) return '';
+    if (!links.length) return '';
     const normalized = currentSlug === 'home' ? '' : currentSlug;
     const items = links.map((item) => {
         const current = normalized === item.slug;
@@ -130,6 +154,9 @@ module.exports = {
     TOPIC_NAV,
     publishedMainNav,
     publishedTopicNav,
+    isPublishedPage,
+    siblingTopicLinks,
+    publishedGuideAndChangelog,
     siteNavHtml,
     footerNavHtml,
     headerInner,

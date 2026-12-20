@@ -7,11 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { PAGES, publishedSecondaryPaths } = require('./page-registry');
-
-const PAGE_HANDLERS = {
-    guia: require('./pages/guia'),
-    posnet: require('./pages/posnet'),
-};
+const pageModules = require('./pages');
 const { generateSitemap } = require('./sitemap');
 const { renderPage } = require('./layout');
 const { formatDate, verificationSummary } = require('./verification-date');
@@ -35,22 +31,16 @@ function updatedHeaderHtml(entities) {
     return html;
 }
 
-function resolvePage(page) {
-    const handler = PAGE_HANDLERS[page.id];
-    if (!handler) return page;
-    return { ...page, ...handler };
-}
-
 function buildPageHtml(page, context) {
     const { entities } = context;
-    const resolved = resolvePage(page);
-    if (typeof resolved.pageMeta !== 'function' || typeof resolved.renderBody !== 'function') {
-        throw new Error(`build-pages: page "${page.id}" is marked published but has no pageMeta/renderBody`);
+    const mod = pageModules[page.id];
+    if (!mod || typeof mod.pageMeta !== 'function' || typeof mod.renderBody !== 'function') {
+        throw new Error(`build-pages: page "${page.id}" is marked published but has no page module`);
     }
-    const meta = resolved.pageMeta(context);
+    const meta = mod.pageMeta(context);
     return renderPage({
-        slug: resolved.slug,
-        currentSlug: resolved.slug,
+        slug: page.slug,
+        currentSlug: page.slug,
         title: meta.title,
         description: meta.description,
         ogTitle: meta.ogTitle,
@@ -59,7 +49,7 @@ function buildPageHtml(page, context) {
         ogType: meta.ogType || 'website',
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
-        mainHtml: resolved.renderBody({ ...context, guideMeta: meta.guideMeta }),
+        mainHtml: mod.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
     });

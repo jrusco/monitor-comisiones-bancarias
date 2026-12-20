@@ -68,9 +68,9 @@ test('posnet topic section order: answer, verification, table, then facts (no du
 });
 
 test('posnet links to /guia/ when the guide page is published', () => {
-    const guia = PAGES.find((p) => p.id === 'guia');
-    assert.equal(guia?.publish, true, 'fixture: guía must be published for this assertion');
     const entities = readData();
+    const guiaPage = PAGES.find((p) => p.id === 'guia');
+    assert.equal(guiaPage?.publish, true, 'registry must mark guia published for this check');
     const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
     assert.match(html, /class="topic-guide"/);
     assert.match(html, /href="\/guia\/"/);
