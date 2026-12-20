@@ -46,12 +46,16 @@ const publishedHtmlPages = () => {
     return ['index.html', '404.html', ...publishedSecondaryPaths()].filter((p) => fs.existsSync(path.join(root, p)));
 };
 
-test('every sha256 in _headers matches an inline block or attribute in a page', () => {
+test('every sha256 in _headers matches an inline block or attribute in a page or favicon.svg', () => {
     const present = new Set(publishedHtmlPages().flatMap((page) =>
         inlineHashes(fs.readFileSync(path.join(root, page), 'utf8')).map((h) => h.hash)));
+    const faviconSvg = path.join(root, 'favicon.svg');
+    if (fs.existsSync(faviconSvg)) {
+        for (const h of inlineHashes(fs.readFileSync(faviconSvg, 'utf8'))) present.add(h.hash);
+    }
     const used = [...headersText.matchAll(/'(sha256-[A-Za-z0-9+/=]+)'/g)].map((m) => m[1]);
     assert.ok(used.length >= 5, 'expected the inline script, style and handler hashes');
-    for (const hash of used) assert.ok(present.has(hash), `${hash} matches nothing in a published HTML page`);
+    for (const hash of used) assert.ok(present.has(hash), `${hash} matches nothing in a published HTML page or favicon.svg`);
 });
 
 // Directive name -> source tokens, from one policy string.
@@ -147,7 +151,8 @@ test('HTML and data revalidate; hashed-name-free assets cache for one day', () =
         assert.equal(cache(url), 'public, max-age=0, must-revalidate', url);
     }
     for (const url of ['/tailwind.min.css', '/scripts/app.js', '/scripts/fees.js', '/assets/fonts/x.woff2',
-        '/site.webmanifest', '/favicon.ico', '/favicon.svg', '/icon-192.png', '/og-image-v4.png', '/apple-touch-icon.png']) {
+        '/site.webmanifest', '/favicon.ico', '/favicon.svg', '/favicon-32x32.png', '/icon-192.png',
+        '/og-image-v4.png', '/og-default.png', '/apple-touch-icon.png']) {
         assert.equal(cache(url), 'public, max-age=86400', url);
     }
 });

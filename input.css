@@ -137,7 +137,14 @@ a:hover { color: var(--color-ink); }
 }
 .wordmark { display: inline-flex; align-items: center; color: var(--color-ink); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; font-size: var(--text-body); line-height: var(--text-body--line-height); }
 .wordmark:hover { color: var(--color-ink); }
-.wordmark-mark { width: 0.7rem; height: 0.7rem; background: var(--color-keep); border-radius: 3px; margin-right: var(--space-2); }
+.wordmark-mark {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  margin-right: var(--space-2);
+  color: var(--color-keep);
+  transform: translateY(-0.5px);
+}
 .wordmark-tld { color: var(--color-ink-muted); font-weight: 400; }
 .site-updated { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); text-align: right; white-space: nowrap; }
 .site-stale { color: var(--color-stale); font-weight: 600; }
