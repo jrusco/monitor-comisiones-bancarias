@@ -151,8 +151,11 @@ test('getnet page is ad-free, lists cuotas plans, and matches data.json rates', 
     }
     assert.match(html, /solo para cuentas en Santander/);
     assert.doesNotMatch(html, /Crédito en cuotas sin interés \(comisión \+ costo financiero/);
+    const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
+    const facts = main.slice(main.indexOf('class="topic-facts"'));
+    assert.match(facts, /Son las comisiones máximas que publica la fuente/);
     const maxPublishedNote = html.match(/Son las comisiones máximas que publica la fuente/g) ?? [];
-    assert.equal(maxPublishedNote.length, 1, 'maximum-published note should appear once, under the fee table');
+    assert.equal(maxPublishedNote.length, 1, 'maximum-published note should appear once, in Qué más hay que saber');
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
@@ -333,9 +336,11 @@ test('uala-bis topic section order and cuotas table', () => {
     const tablePos = main.indexOf('class="topic-table"');
     const ctaPos = main.indexOf('class="topic-cta"');
     const factsPos = main.indexOf('class="topic-facts"');
+    const cuotasPos = main.indexOf('class="topic-cuotas"');
     assert.ok(answerPos >= 0 && footPos > answerPos && tablePos > footPos && ctaPos > tablePos);
-    if (factsPos >= 0) assert.ok(factsPos > tablePos && ctaPos > factsPos);
-    assert.match(main, /faq-table/);
+    assert.ok(cuotasPos > tablePos && ctaPos > cuotasPos);
+    if (factsPos >= 0) assert.ok(factsPos > ctaPos);
+    assert.match(main, /topic-cuotas/);
     assert.match(main, /2 cuotas/);
     assert.match(main, /12 cuotas/);
     assert.doesNotMatch(html, /adsbygoogle/);
@@ -422,6 +427,7 @@ test('payway page is ad-free, cites Payway maxima not BNA contract, and matches 
         const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
         if (pct) assert.match(html, new RegExp(`${pct.replace('.', '\\.')}.*%`));
     }
+    assert.match(html, /Costos de cuotas vigentes desde el 30 de mar de 2026/);
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 

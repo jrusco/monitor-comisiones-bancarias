@@ -299,6 +299,32 @@ var (
 	cuotasSinceRE = regexp.MustCompile(`(?i)Vigencia: desde el (\d{1,2}/\d{1,2}/\d{2,4})`)
 )
 
+var paywayMonthShort = []string{"", "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"}
+
+// formatPaywayCuotasSince turns the source "30/3/26" into site copy "30 de mar de 2026".
+func formatPaywayCuotasSince(raw string) (string, error) {
+	parts := strings.Split(raw, "/")
+	if len(parts) != 3 {
+		return "", fmt.Errorf("unexpected cuotas vigencia date %q", raw)
+	}
+	day, err := strconv.Atoi(parts[0])
+	if err != nil || day < 1 || day > 31 {
+		return "", fmt.Errorf("unexpected cuotas vigencia day in %q", raw)
+	}
+	month, err := strconv.Atoi(parts[1])
+	if err != nil || month < 1 || month > 12 {
+		return "", fmt.Errorf("unexpected cuotas vigencia month in %q", raw)
+	}
+	year, err := strconv.Atoi(parts[2])
+	if err != nil {
+		return "", fmt.Errorf("unexpected cuotas vigencia year in %q", raw)
+	}
+	if year < 100 {
+		year += 2000
+	}
+	return fmt.Sprintf("%d de %s de %d", day, paywayMonthShort[month], year), nil
+}
+
 // scrapeCuotas reads the "Cuotas Payway" table: what the merchant pays on top
 // of the credit arancel to be paid in full the next business day. Cuotas
 // MiPyME is another plan whose rates are only published as an image.
@@ -326,7 +352,11 @@ func scrapeCuotas(html string) (*common.Cuotas, error) {
 	if since == nil {
 		return nil, fmt.Errorf("start date of the cuotas rates not found")
 	}
-	notes := []string{"Costos de cuotas vigentes desde el " + since[1] + "."}
+	formatted, err := formatPaywayCuotasSince(since[1])
+	if err != nil {
+		return nil, err
+	}
+	notes := []string{"Costos de cuotas vigentes desde el " + formatted + "."}
 	if strings.Contains(text, "Cuotas MiPyME") {
 		notes = append(notes, "Payway también ofrece el programa Cuotas MiPyME, con otro costo.")
 	}

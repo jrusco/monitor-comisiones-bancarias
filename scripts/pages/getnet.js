@@ -5,7 +5,7 @@ const {
     topicSectionHtml,
     entityById,
     renderEntitySurfaceTable,
-    renderEntityCuotasTable,
+    renderTopicCuotasSection,
     webPageJsonLd,
 } = require('../topic-page');
 const { pageLastmodIso } = require('../sitemap');
@@ -59,17 +59,9 @@ function renderBody({ entities }) {
     const answerHtml = `Getnet publica comisiones máximas de <strong>${capRate(debitStd)}</strong> en débito ${whenPhrase(debitStd.term)}, <strong>${capRate(creditStd)}</strong> en crédito en 1 pago ${whenPhrase(creditStd.term)} y <strong>${capRate(qr)}</strong> en QR con dinero en cuenta ${whenPhrase(qr.term)}. La acreditación inmediata en débito y crédito solo aplica con cuenta en Santander; las cuotas sin interés están en la tabla de más abajo.`;
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(getnet, entities);
-    const maxNote = getnet.ratesAreMaximum
-        ? `
-                <ul class="provider-notes"><li>Son las comisiones máximas que publica la fuente. Tu contrato puede tener una comisión menor.</li></ul>`
-        : '';
-    const combinedTable = `${tableHtml}${maxNote}${renderEntityCuotasTable(getnet)}`;
+    const combinedTable = `${tableHtml}${renderTopicCuotasSection(getnet)}`;
 
-    const factsRendered = noteItems.filter(
-        (line) =>
-            !/^Crédito en cuotas sin interés/.test(line) &&
-            !/^Son las comisiones máximas que publica la fuente\./.test(line),
-    );
+    const factsRendered = noteItems.filter((line) => !/^Crédito en cuotas sin interés/.test(line));
 
     return topicSectionHtml({
         pageId: PAGE_ID,

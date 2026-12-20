@@ -40,11 +40,11 @@ test('FAQ table CSS uses break-word without fixed layout or scroll cue gradient'
     assert.doesNotMatch(css, /html\s*\{[^}]*overflow-x:\s*clip/);
 });
 
-test('Ualá Bis display alias uses nbsp in FAQ prose without renaming', () => {
+test('Ualá Bis display alias in FAQ prose without renaming', () => {
     const html = readHtml();
     const faq = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)?.[0] || '';
-    assert.match(faq, /Ualá\u00a0Bis usa un lector/);
-    assert.doesNotMatch(faq, /Ualá\u00a0\(Bis\) usa un lector/);
+    assert.match(faq, /Ualá Bis usa un lector/);
+    assert.doesNotMatch(faq, /Ualá \(Bis\) usa un lector/);
 });
 
 test('FAQ table row labels use normal spaces between provider name words', () => {

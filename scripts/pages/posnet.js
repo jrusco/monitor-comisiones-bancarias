@@ -45,6 +45,8 @@ function renderBody({ entities }) {
         const cell = fees.termCell(term);
         if (/inmediat/i.test(cell)) return 'acreditación inmediata';
         if (/momento/i.test(cell)) return 'acreditación en el momento';
+        const nested = cell.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        if (nested) return `acreditación a ${esc(nested[1])} para ${esc(nested[2])}`;
         return `acreditación a ${esc(cell)}`;
     };
 

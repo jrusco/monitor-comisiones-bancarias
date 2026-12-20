@@ -1,6 +1,7 @@
 'use strict';
 
 const fees = require('./fees/index.js');
+const { faqTableScrollOpen, faqTableScrollClose } = require('./faq-table-scroll');
 
 const esc = fees.escapeHtml;
 
@@ -85,12 +86,12 @@ function parseTable(lines, start, fnNums, ctx) {
     ctx.tableIndex += 1;
     const label = tableAriaLabel(ctx.sectionLabel, ctx.subsectionLabel, ctx.tableHint, ctx.tableIndex);
     ctx.tableHint = '';
-    const html = `<div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(label)}">
+    const html = `${faqTableScrollOpen(label)}
             <table class="faq-table">
                 <thead>${head}</thead>
                 <tbody>${body}</tbody>
             </table>
-        </div>`;
+        ${faqTableScrollClose}`;
     return { html, next: i };
 }
 
