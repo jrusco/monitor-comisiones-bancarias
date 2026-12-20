@@ -53,7 +53,8 @@ function pageMeta() {
 function renderBody(context, root = path.join(__dirname, '..', '..')) {
     const meta = context.guideMeta || guideMeta();
     const { bodyHtml } = renderGuideMarkdown(guideMarkdown(root));
-    return `        <article class="wrap guide-page">
+    return `        <div class="wrap">
+            <article class="guide-page">
             <nav class="breadcrumb" aria-label="Ruta">
                 <a href="/">Calculadora</a>
                 <span aria-hidden="true"> / </span>
@@ -72,7 +73,8 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
                     <li><a href="/">Calculadora</a></li>
                 </ul>
             </section>
-        </article>`;
+            </article>
+        </div>`;
 }
 
 module.exports = { pageMeta, renderBody, SEO_TITLE, META_DESCRIPTION, H1, guideMeta, guideMarkdown };

@@ -168,7 +168,7 @@ a:hover { color: var(--color-ink); }
 
 .breadcrumb { margin-top: var(--space-4); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
 .breadcrumb a { min-height: var(--size-target); display: inline-flex; align-items: center; }
-.guide-page { max-width: 48rem; margin-inline: 0; padding-block: var(--space-4) var(--space-8); }
+.guide-page { max-width: 48rem; width: 100%; margin-inline: 0; padding-block: var(--space-4) var(--space-8); }
 .guide-body sup { font-size: var(--text-meta); }
 .guide-footnotes li { overflow-wrap: break-word; }
 .guide-page h1 { font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; text-wrap: balance; margin-top: var(--space-2); }
