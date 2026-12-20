@@ -283,7 +283,7 @@ Estas afirmaciones circulan pero no encontramos una fuente primaria, así que no
 
 **Cifras con más de 90 días sin verificar:**
 
-Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 2026-12-20.
+Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20 de dic de 2026.
 
 ## Fuentes
 
@@ -319,8 +319,8 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 [^usd_debito]: BCRA, Comunicación A 8180. Vigente: 28 de feb de 2025. Verificado: 10 de dic de 2026. <https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8180.pdf>
 [^ley25065]: Ley 25.065 de Tarjetas de Crédito, texto actualizado. Vigente: texto según DNU 70/2023, art. 19 (BO 21 de dic de 2023). Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>
 [^dnu70]: DNU 70/2023. Vigente: BO 21 de dic de 2023. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-395521/texto>
-[^ley25065_original]: Ley 25.065, texto actualizado con la nota de sustitución del art. 15 por la Ley 26.010 (BO 11/1/2005) y luego por el DNU 70/2023. Vigente: BO 11 de ene de 2005 a 2023-12. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>
-[^ley27253]: Ley 27.253, art. 10. Vigente: 2016-06. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-262612/texto>
+[^ley25065_original]: Ley 25.065, texto actualizado con la nota de sustitución del art. 15 por la Ley 26.010 (BO 11/1/2005) y luego por el DNU 70/2023. Vigente: BO 11 de ene de 2005 a diciembre 2023. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>
+[^ley27253]: Ley 27.253, art. 10. Vigente: junio 2016. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-262612/texto>
 [^iva_general]: Getnet Argentina, página oficial de comisiones y costos de cobro: su ejemplo cobra $1.210 de comisión por $50.000 al 2 % + IVA, es decir IVA del 21 % sobre la comisión. Vigente: alícuota general vigente. Verificado: 10 de dic de 2026. <https://www.getnet.net/ar/aranceles>
 [^monotributo_iva]: ARCA, Monotributo. Vigente: régimen vigente. Verificado: 10 de dic de 2026. <https://www.arca.gob.ar/monotributo/>
 [^icyd_alicuota]: Ley 25.413, art. 1 (máximo de 6 por mil); la alícuota general de 6 por mil la fija el Decreto 380/2001. Vigente: Ley 25.413, vigente. Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-66533/texto>
@@ -334,4 +334,4 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 [^caba_sellos]: CABA, Ley 6.644. Vigente: 20 de may de 2023. Verificado: 10 de dic de 2026. <https://boletinoficial.buenosaires.gob.ar/normativaba/norma/662868>
 [^cuotas_mipyme]: Cámara Argentina de Comercio, «Payway presentó en la CAC el nuevo Plan Cuotas MiPyME». Vigente: 1 de jul de 2025. Verificado: 10 de dic de 2026. <https://www.cac.com.ar/noticias/pay-way-presento-en-la-cac-el-nuevo-plan-cuotas-mipyme>
 [^cuota_simple]: Ministerio de Economía, Resolución 7/2024. Vigente: BO 24 de ene de 2024. Verificado: 10 de dic de 2026. <https://www.boletinoficial.gob.ar/detalleAviso/primera/302063/20240124>
-[^indec_ipc]: INDEC, Índice de precios al consumidor (variación mensual); la variación interanual de 33,1% la publicó la prensa con el informe del 12/11/2026. Vigente: 2026-10. Verificado: 10 de dic de 2026. <https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31>
+[^indec_ipc]: INDEC, Índice de precios al consumidor (variación mensual); la variación interanual de 33,1% la publicó la prensa con el informe del 12/11/2026. Vigente: octubre 2026. Verificado: 10 de dic de 2026. <https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31>

@@ -69,7 +69,7 @@ function isTableRow(line) {
     return /^\|/.test(line.trim());
 }
 
-function parseTable(lines, start, fnNums, sectionLabel) {
+function parseTable(lines, start, fnNums, ctx) {
     const rows = [];
     let i = start;
     while (i < lines.length && isTableRow(lines[i])) {
@@ -82,7 +82,9 @@ function parseTable(lines, start, fnNums, sectionLabel) {
         ? `<th scope="row">${inlineMarkdown(cell, fnNums)}</th>`
         : `<td>${inlineMarkdown(cell, fnNums)}</td>`)).join('')}</tr>`).join('');
     const head = `<tr>${rows[0].map((cell) => `<th scope="col">${inlineMarkdown(cell, fnNums)}</th>`).join('')}</tr>`;
-    const label = sectionLabel ? `Tabla: ${sectionLabel}` : 'Tabla';
+    ctx.tableIndex += 1;
+    const label = tableAriaLabel(ctx.sectionLabel, ctx.subsectionLabel, ctx.tableHint, ctx.tableIndex);
+    ctx.tableHint = '';
     const html = `<div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(label)}">
             <table class="faq-table">
                 <thead>${head}</thead>
@@ -97,7 +99,22 @@ function sectionLabelFromHeading(line) {
     return title.replace(/^\d+\.\s+/, '');
 }
 
-function parseBlock(lines, start, fnNums, sectionLabel) {
+function subsectionLabelFromHeading(line) {
+    const title = line.replace(/^###\s+/, '').trim();
+    return title.replace(/^\d+(?:\.\d+)+\s+/, '');
+}
+
+function tableAriaLabel(sectionLabel, subsectionLabel, tableHint, tableIndex) {
+    const parts = [];
+    if (sectionLabel) parts.push(sectionLabel);
+    if (subsectionLabel) parts.push(subsectionLabel);
+    if (tableHint) parts.push(tableHint);
+    let base = parts.length ? parts.join(' — ') : 'contenido';
+    if (tableIndex > 1 && !tableHint) base += ` — tabla ${tableIndex}`;
+    return `Tabla: ${base}`;
+}
+
+function parseBlock(lines, start, fnNums, ctx) {
     const line = lines[start];
     if (!line.trim()) return { html: '', next: start + 1 };
     if (line.startsWith('<!--')) {
@@ -119,9 +136,12 @@ function parseBlock(lines, start, fnNums, sectionLabel) {
     }
     if (line.startsWith('### ')) {
         const title = line.replace(/^###\s+/, '');
+        ctx.subsectionLabel = subsectionLabelFromHeading(line);
+        ctx.tableIndex = 0;
+        ctx.tableHint = '';
         return { html: `<h3 class="guide-h3">${inlineMarkdown(title, fnNums)}</h3>`, next: start + 1 };
     }
-    if (isTableRow(line)) return parseTable(lines, start, fnNums, sectionLabel);
+    if (isTableRow(line)) return parseTable(lines, start, fnNums, ctx);
     if (line.startsWith('> ')) {
         const parts = [line.slice(2)];
         let i = start + 1;
@@ -175,7 +195,10 @@ function parseBlock(lines, start, fnNums, sectionLabel) {
         para.push(lines[i]);
         i += 1;
     }
-    return { html: `<p>${inlineMarkdown(para.join(' '), fnNums)}</p>`, next: i };
+    const joined = para.join(' ');
+    const strongOnly = joined.match(/^\*\*([^*]+)\*\*$/);
+    if (strongOnly) ctx.tableHint = strongOnly[1];
+    return { html: `<p>${inlineMarkdown(joined, fnNums)}</p>`, next: i };
 }
 
 function renderGuideMarkdown(markdown) {
@@ -189,11 +212,16 @@ function renderGuideMarkdown(markdown) {
         i = 1;
     }
     const chunks = [];
-    let sectionLabel = '';
+    const ctx = { sectionLabel: '', subsectionLabel: '', tableHint: '', tableIndex: 0 };
     while (i < lines.length) {
-        const block = parseBlock(lines, i, fnNums, sectionLabel);
+        const block = parseBlock(lines, i, fnNums, ctx);
         if (block.html) chunks.push(block.html);
-        if (block.sectionLabel) sectionLabel = block.sectionLabel;
+        if (block.sectionLabel) {
+            ctx.sectionLabel = block.sectionLabel;
+            ctx.subsectionLabel = '';
+            ctx.tableIndex = 0;
+            ctx.tableHint = '';
+        }
         i = block.next;
     }
     return { h1, bodyHtml: chunks.join('\n            ') };

@@ -71,6 +71,8 @@ test('guide tables and footnotes show Argentine dates, not bare ISO', () => {
     assert.doesNotMatch(markdown, /\| 20\d{2}-\d{2}-\d{2} \|/);
     assert.match(markdown, /Vigente:.*\d{1,2} de [a-z]{3} de 20\d{2}/);
     assert.doesNotMatch(markdown, /Vigente: 20\d{2}-\d{2}-\d{2}/);
+    assert.doesNotMatch(markdown, /anteriores al 20\d{2}-\d{2}-\d{2}/);
+    assert.doesNotMatch(markdown, /Vigente: 20\d{2}-\d{2}\./);
     assert.doesNotMatch(markdown, /comisiones de `data\.json`/);
 });
 

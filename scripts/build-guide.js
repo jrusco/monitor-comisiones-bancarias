@@ -8,7 +8,7 @@
 //   node scripts/build-guide.js --links  request every source URL and list the ones that fail
 const fs = require('fs');
 const path = require('path');
-const { formatDate } = require('./verification-date');
+const { formatDate, formatMonth } = require('./verification-date');
 
 const ROOT = path.join(__dirname, '..');
 const PATHS = {
@@ -304,7 +304,9 @@ function formatGuideDate(isoOrDate) {
 }
 
 function formatVigente(vigente) {
-    return String(vigente).replace(/\b20\d{2}-\d{2}-\d{2}\b/g, (iso) => formatGuideDate(iso));
+    return String(vigente)
+        .replace(/\b20\d{2}-\d{2}-\d{2}\b/g, (iso) => formatGuideDate(iso))
+        .replace(/\b20\d{2}-\d{2}\b/g, (ym) => formatMonth(`${ym}-01T12:00:00Z`) || ym);
 }
 
 function footnotes(ctx) {
@@ -328,7 +330,8 @@ function staleList(ctx) {
     const stale = [];
     for (const e of ctx.data) if (isStale(e.lastUpdated, ctx.referenceTime)) stale.push(`- ${e.name} (\`data.json\`, ${e.lastUpdated.slice(0, 10)})`);
     for (const [key, s] of Object.entries(ctx.sources)) if (isStale(s.verificado, ctx.referenceTime)) stale.push(`- ${s.fuente} (${s.verificado})`);
-    return stale.length ? stale.join('\n') : `Ninguna: todas las cifras se verificaron dentro de los ${STALE_DAYS} días anteriores al ${new Date(ctx.referenceTime).toISOString().slice(0, 10)}.`;
+    const refDate = formatGuideDate(new Date(ctx.referenceTime).toISOString());
+    return stale.length ? stale.join('\n') : `Ninguna: todas las cifras se verificaron dentro de los ${STALE_DAYS} días anteriores al ${refDate}.`;
 }
 
 function render(input = load()) {

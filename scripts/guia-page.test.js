@@ -33,6 +33,14 @@ test('published guia HTML matches guide markdown figures', () => {
     assert.doesNotMatch(html, /<title>[^<]+ · cobrocontarjeta\.com\.ar<\/title>/);
     assert.doesNotMatch(html, /Vigente: 20\d{2}-\d{2}-\d{2}/);
     assert.doesNotMatch(html, /<td>20\d{2}-\d{2}-\d{2}<\/td>/);
+    const main = html.match(/<main[\s\S]*<\/main>/)?.[0] || html;
+    const bodyText = main
+        .replace(/<script[\s\S]*?<\/script>/g, '')
+        .replace(/<time[^>]*datetime="[^"]*"[^>]*>/g, '<time>')
+        .replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(bodyText, /\b20\d{2}-\d{2}-\d{2}\b/);
+    const tableLabels = [...html.matchAll(/faq-table-scroll[^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(tableLabels).size, tableLabels.length, `duplicate table labels: ${tableLabels.join(' | ')}`);
     const datosAl = html.match(/class="guide-meta">Datos al/g) || [];
     assert.equal(datosAl.length, 1, 'guide date line should appear once near the top');
     assert.doesNotMatch(html, /<p><strong>Datos al /);

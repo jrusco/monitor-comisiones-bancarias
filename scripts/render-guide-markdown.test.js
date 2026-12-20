@@ -45,6 +45,32 @@ test('table scroll regions use the current section heading in aria-label', () =>
     assert.doesNotMatch(bodyHtml, /aria-label="Tabla"/);
 });
 
+test('table aria-labels stay unique within a section', () => {
+    const md = `## 6. Cuotas
+
+| A | B |
+| --- | --- |
+| 1 | 2 |
+
+| C | D |
+| --- | --- |
+| 3 | 4 |
+
+### 7.2 Kiosco
+
+**Monotributista**
+
+| E | F |
+| --- | --- |
+| 5 | 6 |
+`;
+    const { bodyHtml } = renderGuideMarkdown(md);
+    const labels = [...bodyHtml.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(labels).size, labels.length, labels.join(' | '));
+    assert.match(bodyHtml, /aria-label="Tabla: Cuotas — tabla 2"/);
+    assert.match(bodyHtml, /aria-label="Tabla: Cuotas — Kiosco — Monotributista"/);
+});
+
 test('data.json is not wrapped in code and footnote refs use meta font size class', () => {
     const md = 'Las comisiones salen de `data.json`[^dj-mp].\n\n[^dj-mp]: de data.json. <https://example.com/a>';
     const { bodyHtml } = renderGuideMarkdown(md);
