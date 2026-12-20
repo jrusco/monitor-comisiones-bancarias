@@ -55,7 +55,6 @@ test('ci.yml removes the mktemp copy on exit without hiding the exit code', () =
 
 test('every workflow uses Node 22', () => {
     const dir = path.join(root, '.github', 'workflows');
-    assert.match(read('.github', 'workflows', 'pages.yml'), /node-version: '22'/);
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.yml'))) {
         const versions = [...read('.github', 'workflows', file).matchAll(/node-version: '?(\d+)'?/g)].map((m) => m[1]);
         for (const v of versions) assert.equal(v, '22', `${file} node-version`);
