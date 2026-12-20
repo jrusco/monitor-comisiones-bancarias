@@ -70,7 +70,7 @@ const PAGES = [
         id: 'naranja-x',
         slug: 'naranja-x',
         inSitemap: true,
-        publish: false,
+        publish: true,
         lastmod: { kind: 'entities', ids: ['naranjax'] },
         priority: '0.7',
         changefreq: 'weekly',
@@ -107,6 +107,7 @@ function pageModule(id) {
     if (id === 'mercado-pago') return require('./pages/mercado-pago');
     if (id === 'uala-bis') return require('./pages/uala-bis');
     if (id === 'getnet') return require('./pages/getnet');
+    if (id === 'naranja-x') return require('./pages/naranja-x');
     if (id === 'payway') return require('./pages/payway');
     return null;
 }

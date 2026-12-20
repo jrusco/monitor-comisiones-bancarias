@@ -17,6 +17,7 @@ const PUBLISHED = [
     'mercado-pago/index.html',
     'uala-bis/index.html',
     'getnet/index.html',
+    'naranja-x/index.html',
     'payway/index.html',
     '404.html',
     '_headers',              // Cloudflare reads it from the asset root
