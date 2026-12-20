@@ -63,7 +63,7 @@ function renderProvinceTableBlock(mp, entities, set) {
         }).join('');
         return `<tr><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
     }).join('\n                    ');
-    return `                <h3 class="topic-table-title">${esc(set.heading)}</h3>
+    return `                <h2 class="topic-table-title">${esc(set.heading)}</h2>
                 <div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(set.ariaLabel)}">
                     <table class="faq-table">
                         <caption class="sr-only">${esc(set.heading)}</caption>

@@ -130,7 +130,7 @@ test('mercado-pago uses two stacked province tables, updated CTA, and matches da
         assert.equal((tbody.match(/<tr>/g) || []).length, 24);
     }
     for (const set of mercadoPago.TABLE_SETS) {
-        assert.match(html, new RegExp(`<h3 class="topic-table-title">${set.heading.replace(/[()]/g, '\\$&')}</h3>`));
+        assert.match(html, new RegExp(`<h2 class="topic-table-title">${set.heading.replace(/[()]/g, '\\$&')}</h2>`));
         assert.match(html, new RegExp(`aria-label="${set.ariaLabel.replace(/[():]/g, '\\$&')}"`));
     }
     const labels = [...html.matchAll(/aria-label="([^"]+)"/g)]
