@@ -11,6 +11,7 @@ const posnet = require('./pages/posnet');
 const getnet = require('./pages/getnet');
 const mercadoPago = require('./pages/mercado-pago');
 const ualaBis = require('./pages/uala-bis');
+const payway = require('./pages/payway');
 
 const root = path.join(__dirname, '..');
 const headersText = fs.readFileSync(path.join(root, '_headers'), 'utf8');
@@ -357,4 +358,52 @@ test('build-pages writes uala-bis/index.html and updates sitemap', () => {
     assert.ok(fs.existsSync(path.join(root, 'uala-bis', 'index.html')));
     const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/uala-bis\/<\/loc>/);
+});
+
+test('payway page matches SEO title, description and WebPage JSON-LD', () => {
+    const entities = readData();
+    const page = publishedPageDefs().find((p) => p.id === 'payway');
+    const html = buildPageHtml(page, { entities, changelog: [] });
+    assert.match(html, new RegExp(`<title>${payway.TITLE.replace(/[()]/g, '\\$&')}</title>`));
+    assert.match(html, new RegExp(`<meta name="description" content="${payway.DESCRIPTION.replace(/"/g, '&quot;')}">`));
+    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/payway\/">/);
+    assert.match(html, /"@type": "WebPage"/);
+    assert.match(html, /"@type": "BreadcrumbList"/);
+    assert.doesNotMatch(html, /FAQPage/);
+    assert.match(html, new RegExp(`<h1>${payway.H1}</h1>`));
+});
+
+test('payway page is ad-free, cites Payway maxima not BNA contract, and matches data.json rates', () => {
+    const entities = readData();
+    const bna = entities.find((e) => e.id === 'bna');
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'payway'), { entities, changelog: [] });
+    assert.doesNotMatch(html, /adsbygoogle/);
+    assert.match(html, /máximos que Payway publica/);
+    assert.doesNotMatch(html, /class="provider-name">Payway \(vía BNA\)/);
+    for (const fee of bna.fees) {
+        const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
+        if (pct) assert.match(html, new RegExp(`${pct.replace('.', '\\.')}.*%`));
+    }
+    assert.deepEqual(unhashedInline(html, cspPolicy), []);
+});
+
+test('build-pages writes payway/index.html and lists it in sitemap', () => {
+    const entities = readData();
+    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
+    build({ entities, changelog }, { write: true, root });
+    assert.ok(fs.existsSync(path.join(root, 'payway', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/payway\/<\/loc>/);
+});
+
+test('home Payway FAQ links to /payway/ in visible copy and JSON-LD', () => {
+    const { build } = require('./prerender');
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const { html: out } = build(readData(), html);
+    const faqBlock = out.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    assert.match(faqBlock, /href="\/payway\/">Ver todas las comisiones de Payway<\/a>/);
+    const ld = JSON.parse(out.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const paywayFaq = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity
+        .find((q) => q.name === '¿Cuáles son las comisiones de Payway si adherís por Banco Nación?');
+    assert.match(paywayFaq.acceptedAnswer.text, /Ver todas las comisiones de Payway/);
 });
