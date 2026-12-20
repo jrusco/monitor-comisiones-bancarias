@@ -142,6 +142,58 @@ test('app.js init runs without throwing', () => {
     assert.doesNotThrow(() => bootApp());
 });
 
+test('corrupt fee data clears the results title and peek line (issue 98)', () => {
+    const form = createElement('form', { id: 'calculadora' });
+    const monto = createElement('input', { id: 'monto', value: '10.000' });
+    const iva = createElement('input', { id: 'iva', type: 'checkbox', checked: true });
+    form.appendChild(monto);
+    form.appendChild(iva);
+    const list = createElement('ul', { id: 'resultados' });
+    const title = createElement('h2', { id: 'resultados-titulo' });
+    title.textContent = 'Te quedan de $10.000 con débito';
+    const peek = createElement('p', { id: 'calc-peek' });
+    peek.textContent = 'Menor costo: Banco Provincia';
+    const datosEl = createElement('script', { id: 'datos', type: 'application/json' });
+    datosEl.textContent = '{not json';
+    const byId = {
+        calculadora: form,
+        monto,
+        iva,
+        resultados: list,
+        'resultados-titulo': title,
+        'calc-peek': peek,
+        datos: datosEl,
+    };
+    const document = {
+        getElementById: (id) => byId[id] || null,
+        querySelectorAll: () => [],
+    };
+    const window = {
+        document,
+        fees: null,
+        verificationDate: null,
+        gtag() {},
+        matchMedia: () => ({ matches: false }),
+        location: { hash: '' },
+        addEventListener() {},
+        Intl,
+        setTimeout,
+        clearTimeout,
+        console,
+    };
+    list.closest = () => list;
+    const ctx = { window, document, console, Intl, setTimeout, clearTimeout };
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, 'verification-date.js'), 'utf8'), ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, 'fees.js'), 'utf8'), ctx);
+    window.fees = ctx.fees;
+    window.verificationDate = ctx.verificationDate;
+    vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), ctx);
+    assert.match(title.textContent, /No pudimos cargar las comisiones/);
+    assert.doesNotMatch(title.textContent, /\$10\.000/);
+    assert.equal(peek.textContent, '');
+});
+
 test('restored calculator values trigger a redraw after init', () => {
     const { title, list } = bootApp({ amount: '25.000', medio: 'credito' });
     assert.match(title.textContent, /crédito/i);

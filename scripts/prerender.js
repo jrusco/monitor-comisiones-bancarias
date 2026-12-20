@@ -12,6 +12,7 @@ const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
 const { rateHtml, providerCardArticle, sourceLink } = require('./render-provider-html');
+const { faqTableScrollOpen, faqTableScrollClose } = require('./faq-table-scroll');
 const { siteNavHtml, footerNavHtml } = require('./site-nav');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
@@ -97,7 +98,7 @@ function buildPage(entities, html) {
 
     function faqHeadCell(h) {
         if (String(h).includes('<')) return `<th scope="col">${h}</th>`;
-        return `<th scope="col">${esc(h)}</th>`;
+        return `<th scope="col">${embedProviderNames(esc(h))}</th>`;
     }
 
     // Every FAQ answer depends on these fees. A selector that stops matching
@@ -501,7 +502,7 @@ function buildPage(entities, html) {
                 return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${embedProviderNamesInFaqTable(c)}</td>`).join('')}</tr>`;
             }).join('');
             const tableLabel = `Tabla: ${item.q}`;
-            parts.push(`<div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(tableLabel)}"><table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`);
+            parts.push(`${faqTableScrollOpen(tableLabel)}<table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>${faqTableScrollClose}`);
         }
         if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${embedProviderNames(p)}</li>`).join('')}</ul>`);
         const fine = [item.note, item.source].filter(Boolean).join(' ');

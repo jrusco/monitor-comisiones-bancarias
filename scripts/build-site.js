@@ -41,6 +41,7 @@ const PUBLISHED = [
     'assets/logos/',
     'scripts/app.js',
     'scripts/fees.js',
+    'scripts/faq-table-focus.js',
     'scripts/verification-date.js'
 ];
 

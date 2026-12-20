@@ -32,7 +32,7 @@ func TestScrapeCuotasPayway(t *testing.T) {
 			t.Errorf("%d cuotas: %+v, want financing %.2f and no own arancel", p.Cuotas, p, want[p.Cuotas])
 		}
 	}
-	if notes := strings.Join(c.Notes, "|"); !strings.Contains(notes, "30/3/26") || !strings.Contains(notes, "Cuotas MiPyME") {
+	if notes := strings.Join(c.Notes, "|"); !strings.Contains(notes, "30 de mar de 2026") || !strings.Contains(notes, "Cuotas MiPyME") {
 		t.Errorf("notes %q", notes)
 	}
 }

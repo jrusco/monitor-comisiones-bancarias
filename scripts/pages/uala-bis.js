@@ -5,7 +5,7 @@ const {
     topicSectionHtml,
     entityById,
     renderEntitySurfaceTable,
-    renderProviderCuotasTable,
+    renderTopicCuotasSection,
     webPageJsonLd,
 } = require('../topic-page');
 const { pageLastmodIso } = require('../sitemap');
@@ -47,10 +47,8 @@ function renderBody({ entities }) {
     const answerHtml = `Ualá Bis cobra <strong>${rateHtml(debit)}</strong> en débito con el lector mPOS, <strong>${rateHtml(credit)}</strong> en crédito con el lector y <strong>${rateHtml(link)}</strong> con link de pago, con ${when} en los tres medios.`;
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(uala, entities);
-    const cuotasHtml = renderProviderCuotasTable(uala, entities);
-    const combinedTable = `${tableHtml}${cuotasHtml}`;
-
-    const extraFacts = noteItems.filter((line) => !/cuotas sin interés/i.test(line));
+    const combinedTable = `${tableHtml}${renderTopicCuotasSection(uala)}`;
+    const extraFacts = noteItems;
 
     return topicSectionHtml({
         pageId: PAGE_ID,

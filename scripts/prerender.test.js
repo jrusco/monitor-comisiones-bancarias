@@ -28,10 +28,8 @@ test('every FAQ table is wrapped for optional horizontal scroll', () => {
     const tables = (html.match(/<table class="faq-table">/g) || []).length;
     const wraps = (html.match(/<div class="faq-table-scroll"[^>]*role="region"/g) || []).length;
     assert.equal(wraps, tables);
-    assert.equal(
-        (html.match(/<div class="faq-table-scroll"[^>]*tabindex="0"/g) || []).length,
-        tables
-    );
+    assert.equal((html.match(/<div class="faq-table-scroll"[^>]*tabindex="/g) || []).length, 0,
+        'FAQ scroll wrappers must not add keyboard tab stops when the table fits');
 });
 
 test('index.html has no banned brand variants in visible copy', () => {
@@ -358,7 +356,7 @@ test('the new providers rank in every calculator tab (issue 62)', () => {
 
 test('a rate note such as "según marca" sits under the number, not inside it', () => {
     const { html } = build(readData(), readHtml());
-    assert.match(html, /<span class="fee-num">1,4 a 1,6\s%<\/span><span class="fee-sub">según marca<\/span>/);
+    assert.match(html, /<span class="fee-num">1,4\u00a0a\u00a01,6\s%<\/span><span class="fee-sub">según marca<\/span>/);
 });
 
 test('a provider past the 14-day check is flagged in the page source, without JS (issue 82)', () => {

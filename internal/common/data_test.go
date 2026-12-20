@@ -85,7 +85,7 @@ const fixtureJSON = `[
             "url": "https://ayuda.payway.com.ar/cobros/cuotas/cuotas-payway",
             "term": "1 día hábil",
             "notes": [
-                "Costos de cuotas vigentes desde el 30/3/26."
+                "Costos de cuotas vigentes desde el 30 de mar de 2026."
             ],
             "plans": [
                 {

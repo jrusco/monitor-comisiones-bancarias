@@ -187,6 +187,7 @@ ${mainHtml}${adMain}
     </main>
 
 ${footerHtml({ currentId })}
+    <script src="/scripts/faq-table-focus.js" defer></script>
 ${adPushScript(adUnits)}
 </body>
 
