@@ -142,6 +142,8 @@ test('the published /cambios/ page matches SEO sign-off and passes CSP', () => {
     assert.match(html, /<meta name="description" content="Mirá qué comisiones por cobrar con tarjeta cambiaron/);
     assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/cambios\/">/);
     assert.match(html, /href="\/cambios\/" aria-current="page"/);
+    assert.match(html, /<section class="wrap section">\s*<div class="page-column">/);
+    assert.doesNotMatch(html, /class="wrap section page-column"/);
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 

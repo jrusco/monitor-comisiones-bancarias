@@ -430,7 +430,7 @@ a:hover { color: var(--color-ink); }
 }
 
 /* Secondary pages */
-.page-column { max-width: 48rem; margin-inline: 0; }
+.page-column { width: 100%; max-width: 48rem; margin-inline: 0; }
 .page-intro { margin-top: var(--space-2); color: var(--color-ink-soft); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 60ch; }
 .breadcrumb { margin-top: var(--space-4); font-size: var(--text-meta); line-height: var(--text-meta--line-height); }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: var(--size-target); }

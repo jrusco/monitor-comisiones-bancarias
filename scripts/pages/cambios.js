@@ -145,7 +145,8 @@ function siblingLinks() {
 }
 
 function renderBody({ entities, changelog }) {
-    return `        <section class="wrap section page-column">
+    return `        <section class="wrap section">
+            <div class="page-column">
             <nav class="breadcrumb" aria-label="Ruta">
                 <a href="/">Calculadora</a><span class="breadcrumb-sep" aria-hidden="true"> / </span><span aria-current="page">Registro de cambios</span>
             </nav>
@@ -159,6 +160,7 @@ function renderBody({ entities, changelog }) {
             <ul class="topic-links">
                     ${siblingLinks()}
             </ul>
+            </div>
         </section>`;
 }
 
