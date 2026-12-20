@@ -55,7 +55,7 @@ function pageMeta() {
         description: META_DESCRIPTION,
         ogTitle: SEO_TITLE,
         ogDescription: META_DESCRIPTION,
-        breadcrumbNames: ['Guía de costos'],
+        breadcrumbNames: ['Guía de costos ocultos'],
         ads: 'none',
         ogType: 'article',
         scripts: ['/scripts/guia-details.js'],
@@ -223,13 +223,28 @@ function essentialsSection(ctx, section) {
         if (!heading) throw new Error(`guia: "Lo esencial" bullet ${i + 1} has no bold heading`);
         return `<li><h3 class="g-ess-h">${md(heading[1])}</h3><p>${md(short[i])}</p></li>`;
     }).join('');
-    const full = renderGuideMarkdown(section.body, { compact: true }).bodyHtml;
+    const full = renderGuideMarkdown(section.body, {}).bodyHtml;
     const bodyHtml = `<ul class="g-ess">${items}</ul>`
         + ui.drawer({ summary: 'Leer lo esencial completo, con todas las fuentes', bodyHtml: full });
     return ui.section({ id: section.id, title: section.title, bodyHtml });
 }
 
 // ---------------------------------------------------------------- monthly ranked bars
+
+// "Banco Provincia vía Fiserv, sin terminal" -> "Banco Provincia".
+function providerName(provider) {
+    return provider.name.split(/ vía |,/)[0].trim();
+}
+
+function joinNames(names) {
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names[0];
+}
+
+// The clause that says whose terminal cost is missing, or nothing when every total is complete.
+function missingTerminalClause(rows) {
+    const names = [...new Set(rows.filter((r) => r.partial).map((r) => r.provider))];
+    return names.length ? `, sin contar la terminal de ${joinNames(names)}` : '';
+}
 
 // Ranked low to high by monthly total. A row whose total leaves out a cost the
 // provider does not publish goes last and is never the cheapest.
@@ -244,29 +259,29 @@ function rankedRows(ctx, profile, monotributista) {
             totalText: p.fixedUnknown ? `${ars(c.total)} + terminal` : ars(c.total),
             widthPercent: (c.total / maxTotal) * 100,
             subText: `${pct(c.share)} de las ventas. Comisión ${ars(c.fees)}, costo fijo ${p.fixedUnknown ? 'no publicado' : ars(c.fixed)}, costo de esperar ${ars(c.waiting)}.`,
-            noteText: p.fixedUnknown ? 'Falta sumar la terminal: Banco Provincia no publica su costo.' : '',
+            noteText: p.fixedUnknown ? `Falta sumar la terminal: ${providerName(p)} no publica su costo.` : '',
             best: !p.fixedUnknown && i === 0,
         },
         share: c.share,
         partial: Boolean(p.fixedUnknown),
+        provider: providerName(p),
         name: p.name,
     }));
 }
 
 function switcherSection(ctx, section, takeaway) {
-    const cases = [];
-    for (const profile of guide.PROFILES) {
-        for (const sit of SITUATIONS) {
-            const ranked = rankedRows(ctx, profile, sit.monotributista);
-            cases.push({
-                keys: [sit.key, profile.key],
-                headingHtml: esc(`${COMMERCES[profile.key]} que vende ${ars(profile.sales)} por mes con tarjeta, ${sit.label.toLowerCase()}`),
-                bodyHtml: ui.rankList(ranked.map((r) => r.row)),
-            });
-        }
-    }
-    const switcher = ui.caseSwitcher({ groups: SWITCHER_GROUPS, cases });
-    const rest = renderGuideMarkdown(withoutProfileTables(section.body), { compact: true, tableHtml: tableRenderers(ctx, section.num) }).bodyHtml;
+    const switcher = ui.caseSwitcher({
+        groups: SWITCHER_GROUPS,
+        renderCase: ([sitKey, comKey]) => {
+            const sit = SITUATIONS.find((x) => x.key === sitKey);
+            const profile = guide.PROFILES.find((x) => x.key === comKey);
+            return {
+                headingHtml: esc(`${COMMERCES[comKey]} que vende ${ars(profile.sales)} por mes con tarjeta, ${sit.label.toLowerCase()}`),
+                bodyHtml: ui.rankList(rankedRows(ctx, profile, sit.monotributista).map((r) => r.row)),
+            };
+        },
+    });
+    const rest = renderGuideMarkdown(withoutProfileTables(section.body), { tableHtml: tableRenderers(ctx, section.num) }).bodyHtml;
     const bodyHtml = switcher.controlsHtml + switcher.outputsHtml
         + ui.drawer({ summary: 'Ver los supuestos y cuándo conviene una terminal con abono', bodyHtml: rest });
     return ui.section({
@@ -280,10 +295,11 @@ function switcherSection(ctx, section, takeaway) {
 
 function switcherTakeaway(ctx) {
     const profile = guide.PROFILES.find((p) => p.key === 'kiosco');
-    const complete = rankedRows(ctx, profile, true).filter((r) => !r.partial);
+    const ranked = rankedRows(ctx, profile, true);
+    const complete = ranked.filter((r) => !r.partial);
     const low = complete[0];
     const high = complete[complete.length - 1];
-    return `Para un kiosco monotributista que vende ${ars(profile.sales)} por mes con tarjeta, cobrar cuesta entre ${pct(low.share)} (${low.name}) y ${pct(high.share)} (${high.name}) de las ventas, sin contar la terminal de Banco Provincia.`;
+    return `Para un kiosco monotributista que vende ${ars(profile.sales)} por mes con tarjeta, cobrar cuesta entre ${pct(low.share)} (${low.name}) y ${pct(high.share)} (${high.name}) de las ventas${missingTerminalClause(ranked)}.`;
 }
 
 // ---------------------------------------------------------------- tables inside drawers
@@ -414,7 +430,7 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
     // Rendered in page order: the fees table records its row count for the drawer label.
     const genericHtml = generic.map((s) => {
         if (!copy[s.num]) throw new Error(`guia: section ${s.num} has no takeaway copy in scripts/pages/guia.js`);
-        const bodyHtml = renderGuideMarkdown(s.body, { compact: true, tableHtml: tableRenderers(ctx, s.num) }).bodyHtml;
+        const bodyHtml = renderGuideMarkdown(s.body, { tableHtml: tableRenderers(ctx, s.num) }).bodyHtml;
         return ui.section({
             id: s.id,
             title: s.title,
@@ -484,6 +500,8 @@ module.exports = {
     guideMarkdown,
     parseGuide,
     rankedRows,
+    missingTerminalClause,
+    providerName,
     exampleReceipts,
     rateExtremes,
 };

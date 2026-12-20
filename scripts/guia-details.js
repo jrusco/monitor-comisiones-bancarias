@@ -1,7 +1,8 @@
 // Opens the closed <details> that holds a footnote or section target, for browsers that do not reveal it on their own.
 (function () {
   function reveal() {
-    var id = decodeURIComponent(location.hash.slice(1));
+    var id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch (e) { /* malformed escape: use the raw hash */ }
     var el = id && document.getElementById(id);
     if (!el) return;
     var opened = false;

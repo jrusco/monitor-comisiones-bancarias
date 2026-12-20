@@ -239,7 +239,7 @@ async function withGuia(t, fn) {
         return page;
     };
     try {
-        await fn(open);
+        await fn(open, origin);
     } finally {
         await browser.close();
         await new Promise((resolve) => server.close(resolve));
@@ -369,7 +369,7 @@ test('guia: switcher shows one case, the contents list swaps at 1024 px, bars ke
                 await page.click(`label:has(#sit-${sit})`);
                 await page.click(`label:has(#com-${com})`);
                 const visible = await page.evaluate(() => [...document.querySelectorAll('.g-case-out')]
-                    .filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.dataset.case));
+                    .filter((e) => e.getClientRects().length > 0).map((e) => e.dataset.case));
                 assert.deepEqual(visible, [`${sit}-${com}`]);
             }
         }
@@ -402,6 +402,39 @@ test('guia: guia-details.js opens the sources drawer for a footnote link', async
             return document.querySelector('#notas').open;
         });
         assert.equal(opened, true);
+        await page.close();
+    });
+});
+
+test('guia components: a second switcher with other sizes works with no extra CSS', async (t) => {
+    await withGuia(t, async (open) => {
+        const ui = require('./guide-components');
+        const labels = (prefix, n) => Array.from({ length: n }, (_, i) => ({ key: `${prefix}${i + 1}`, label: `${prefix}${i + 1}` }));
+        const two = ui.caseSwitcher({
+            groups: [{ name: 'a', legend: 'A', options: labels('x', 4) }, { name: 'b', legend: 'B', options: labels('y', 5) }],
+            renderCase: (keys) => ({ headingHtml: keys.join('+'), bodyHtml: '<p>c</p>' }),
+        });
+        const one = ui.caseSwitcher({
+            groups: [{ name: 'p', legend: 'P', options: labels('z', ui.MAX_SWITCH_OPTIONS) }],
+            renderCase: (keys) => ({ headingHtml: keys[0], bodyHtml: '<p>c</p>' }),
+        });
+        const page = await open(390);
+        // The guide page already loaded tailwind.min.css; swap the body for two synthetic switchers.
+        await page.evaluate((html) => { document.body.innerHTML = html; },
+            `<main><section class="g-case" id="two">${two.controlsHtml}${two.outputsHtml}</section>`
+            + `<section class="g-case" id="one">${one.controlsHtml}${one.outputsHtml}</section></main>`);
+        const shown = (id) => page.evaluate((s) => [...document.querySelectorAll(`#${s} .g-case-out`)].filter((e) => e.getClientRects().length > 0).map((e) => e.dataset.case), id);
+        assert.deepEqual(await shown('two'), ['x1-y1']);
+        assert.deepEqual(await shown('one'), ['z1']);
+        for (const [a, b] of [[4, 5], [2, 3], [1, 5], [3, 1]]) {
+            await page.click(`#two label:has(#a-x${a})`);
+            await page.click(`#two label:has(#b-y${b})`);
+            assert.deepEqual(await shown('two'), [`x${a}-y${b}`]);
+        }
+        for (const n of [24, 7, 1]) {
+            await page.click(`#one label:has(#p-z${n})`);
+            assert.deepEqual(await shown('one'), [`z${n}`]);
+        }
         await page.close();
     });
 });

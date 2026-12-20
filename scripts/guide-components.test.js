@@ -43,27 +43,41 @@ test('rankList tags only the row marked best and never an incomplete one', () =>
     assert.match(html, /Falta sumar la terminal\./);
 });
 
-test('case switcher: one rule per combination, every combination in the HTML', () => {
+test('case switcher: two groups nest outputs by the first group, every combination in the HTML', () => {
     const groups = [
         { name: 'sit', legend: 'S', options: [{ key: 'mono', label: 'M' }, { key: 'ri', label: 'R' }] },
         { name: 'com', legend: 'C', options: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }, { key: 'c', label: 'C' }] },
     ];
-    const rules = ui.caseSwitcherRules(groups);
-    assert.equal(rules.length, 6);
-    assert.equal(rules[0], '.g-case:has(#sit-mono:checked):has(#com-a:checked) .g-case-out[data-case="mono-a"]{display:block}');
-    const sw = ui.caseSwitcher({ groups, cases: [{ keys: ['mono', 'a'], headingHtml: 'h', bodyHtml: '<p>b</p>' }] });
+    const seen = [];
+    const sw = ui.caseSwitcher({ groups, renderCase: (keys) => { seen.push(keys.join('-')); return { headingHtml: keys.join('/'), bodyHtml: '<p>b</p>' }; } });
+    assert.deepEqual(seen, ['mono-a', 'mono-b', 'mono-c', 'ri-a', 'ri-b', 'ri-c']);
     assert.equal((sw.controlsHtml.match(/type="radio"/g) || []).length, 5);
     assert.equal((sw.controlsHtml.match(/ checked>/g) || []).length, 2, 'first option of each group is checked');
+    assert.match(sw.controlsHtml, /class="segmented g-sw-1"/);
+    assert.match(sw.controlsHtml, /class="segmented g-sw-2"/);
+    assert.equal((sw.outputsHtml.match(/<div class="g-case-set">/g) || []).length, 2);
+    assert.equal((sw.outputsHtml.match(/<div class="g-case-out"/g) || []).length, 6);
+    assert.doesNotMatch(sw.controlsHtml + sw.outputsHtml, /style=/);
 });
 
-test('input.css holds the switcher rules for /guia/ inside @supports :has', () => {
+test('case switcher: one group makes one output per option; bad sizes are refused', () => {
+    const one = { name: 'prov', legend: 'P', options: [{ key: 'x', label: 'X' }, { key: 'y', label: 'Y' }] };
+    const sw = ui.caseSwitcher({ groups: [one], renderCase: (keys) => ({ headingHtml: keys[0], bodyHtml: '' }) });
+    assert.equal((sw.outputsHtml.match(/class="g-case-set"/g) || []).length, 2);
+    assert.equal((sw.outputsHtml.match(/class="g-case-out"/g) || []).length, 2);
+    const many = { name: 'p', legend: 'P', options: Array.from({ length: ui.MAX_SWITCH_OPTIONS + 1 }, (_, i) => ({ key: `k${i}`, label: `K${i}` })) };
+    assert.throws(() => ui.caseSwitcher({ groups: [many], renderCase: () => ({}) }), /needs 1 to 24 options/);
+    assert.throws(() => ui.caseSwitcher({ groups: [one, one, one], renderCase: () => ({}) }), /one or two groups/);
+});
+
+test('input.css switcher rules are generic: positions 1..24 for both groups, inside @supports :has', () => {
     const css = fs.readFileSync(path.join(root, 'input.css'), 'utf8');
-    const groups = [
-        { name: 'sit', options: [{ key: 'mono' }, { key: 'ri' }] },
-        { name: 'com', options: [{ key: 'kiosco' }, { key: 'almacen' }, { key: 'ferreteria' }] },
-    ];
-    for (const rule of ui.caseSwitcherRules(groups)) assert.ok(css.includes(rule), rule);
-    assert.match(css, /@supports selector\(:has\(\*\)\)\{\.g-case-out\{display:none\}\}/);
+    for (let n = 1; n <= ui.MAX_SWITCH_OPTIONS; n += 1) {
+        assert.ok(css.includes(`.g-case:has(.g-sw-1 label:nth-child(${n}) input:checked) .g-case-sets>:nth-child(${n}){display:block}`), `group 1 position ${n}`);
+        assert.ok(css.includes(`.g-case:has(.g-sw-2 label:nth-child(${n}) input:checked) .g-case-set>:nth-child(${n}){display:block}`), `group 2 position ${n}`);
+    }
+    assert.match(css, /@supports selector\(:has\(\*\)\)\{\n \.g-case-set\{display:none\}\n \.g-case:has\(\.g-sw-2\) \.g-case-out\{display:none\}/);
+    assert.doesNotMatch(css, /#sit-|#com-/, 'no rule may name a page-specific id');
 });
 
 test('input.css defines every width class the bars can use', () => {

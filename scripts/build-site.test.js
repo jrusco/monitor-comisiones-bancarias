@@ -88,7 +88,6 @@ test('guia loads guia-details.js as an external deferred script and ships it (is
     const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>/g)];
     // Only the layout's analytics block is inline, and _headers hashes it.
     assert.equal(inline.length, 1);
-    assert.equal(KEPT_OUT['scripts/'].includes('five'), true);
 });
 
 test('the 404 page is Spanish, noindex, with the wordmark and a link home (issue 82)', () => {

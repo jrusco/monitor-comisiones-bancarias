@@ -148,14 +148,10 @@ function parseBlock(lines, start, fnNums, ctx) {
         };
     }
     if (line.startsWith('### ')) {
-        const title = line.replace(/^###\s+/, '');
         ctx.subsectionLabel = subsectionLabelFromHeading(line);
         ctx.tableIndex = 0;
         ctx.tableHint = '';
-        if (ctx.opts.compact) {
-            return { html: `<h3 class="g-h3">${inlineMarkdown(ctx.subsectionLabel, fnNums)}</h3>`, next: start + 1 };
-        }
-        return { html: `<h3 class="guide-h3">${inlineMarkdown(title, fnNums)}</h3>`, next: start + 1 };
+        return { html: `<h3 class="g-h3">${inlineMarkdown(ctx.subsectionLabel, fnNums)}</h3>`, next: start + 1 };
     }
     if (isTableRow(line)) return parseTable(lines, start, fnNums, ctx);
     if (line.startsWith('> ')) {
@@ -165,8 +161,7 @@ function parseBlock(lines, start, fnNums, ctx) {
             parts.push(lines[i].slice(2));
             i += 1;
         }
-        if (ctx.opts.compact) return { html: `<p class="g-formula">${inlineMarkdown(parts.join(' '), fnNums)}</p>`, next: i };
-        return { html: `<blockquote class="guide-quote"><p>${inlineMarkdown(parts.join(' '), fnNums)}</p></blockquote>`, next: i };
+        return { html: `<p class="g-formula">${inlineMarkdown(parts.join(' '), fnNums)}</p>`, next: i };
     }
     if (/^-\s+/.test(line)) {
         const items = [];
@@ -176,35 +171,15 @@ function parseBlock(lines, start, fnNums, ctx) {
             i += 1;
         }
         return {
-            html: `<ul${ctx.opts.compact ? '' : ' class="guide-list"'}>${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
+            html: `<ul>${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
             next: i,
         };
     }
-    if (/^\d+\.\s+\[/.test(line)) {
-        const items = [];
+    if (/^\[\^[^\]]+\]:/.test(line)) {
+        // Note definitions are read by the page (parseGuide), which numbers and lists them.
         let i = start;
-        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
-            const item = lines[i].replace(/^\d+\.\s+/, '');
-            const link = item.match(/\[([^\]]+)\]\((#[^)]+)\)/);
-            if (link) {
-                items.push(`<li><a href="${esc(link[2])}">${esc(link[1])}</a></li>`);
-            } else {
-                items.push(`<li>${inlineMarkdown(item, fnNums)}</li>`);
-            }
-            i += 1;
-        }
-        return { html: `<ol class="guide-index">${items.join('')}</ol>`, next: i };
-    }
-  if (/^\[\^/.test(line)) {
-        const notes = [];
-        let i = start;
-        while (i < lines.length && /^\[\^/.test(lines[i])) {
-            const m = lines[i].match(/^\[\^([^\]]+)\]:\s*(.*)$/);
-            if (m) notes.push({ id: m[1], body: m[2] });
-            i += 1;
-        }
-        const items = notes.map((n, idx) => `<li id="fn-${esc(n.id)}"><span class="guide-fn-num">${idx + 1}.</span> ${inlineMarkdown(n.body, fnNums)} <a href="#ref-${esc(n.id)}" class="guide-fn-back">↑</a></li>`).join('');
-        return { html: `<ol class="guide-footnotes">${items}</ol>`, next: i };
+        while (i < lines.length && /^\[\^[^\]]+\]:/.test(lines[i])) i += 1;
+        return { html: '', next: i };
     }
     const para = [line];
     let i = start + 1;
@@ -218,9 +193,9 @@ function parseBlock(lines, start, fnNums, ctx) {
     return { html: `<p>${inlineMarkdown(joined, fnNums)}</p>`, next: i };
 }
 
-// opts.compact: section bodies for the drawer layout (plain lists, g-h3 headings,
-// formulas as a plain block). opts.tableHtml({ index, head, rows, inline }) may
-// return the HTML for a table, or null to keep the default markup.
+// Renders section bodies for the drawer layout: plain lists, g-h3 headings, formulas as a
+// plain block. opts.tableHtml({ index, head, rows, inline }) may return the HTML for a
+// table, or null to keep the default scrollable table.
 function renderGuideMarkdown(markdown, opts = {}) {
     const stripped = markdown.replace(/^<!--[\s\S]*?-->\s*/, '');
     const fnNums = footnoteOrder(stripped);

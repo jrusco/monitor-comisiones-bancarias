@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { renderGuideMarkdown } = require('./render-guide-markdown');
 
-test('renders tables, index links and footnote references', () => {
+test('renders tables with the live table classes and footnote references, and leaves note lists to the page', () => {
     const md = `# Título
 
 Párrafo con nota[^uno].
@@ -26,10 +26,8 @@ Párrafo con nota[^uno].
     const { h1, bodyHtml } = renderGuideMarkdown(md);
     assert.equal(h1, 'Título');
     assert.match(bodyHtml, /faq-table/);
-    assert.match(bodyHtml, /href="#1-seccion"/);
     assert.match(bodyHtml, /href="#fn-uno"/);
-    assert.match(bodyHtml, /id="fn-uno"/);
-    assert.match(bodyHtml, /<a href="https:\/\/example\.com" rel="noopener noreferrer"/);
+    assert.doesNotMatch(bodyHtml, /id="fn-uno"|guide-footnotes|guide-index/);
     assert.doesNotMatch(bodyHtml, /&lt;https:\/\//);
 });
 
@@ -76,4 +74,31 @@ test('data.json is not wrapped in code and footnote refs use meta font size clas
     const { bodyHtml } = renderGuideMarkdown(md);
     assert.match(bodyHtml, /salen de data\.json/);
     assert.doesNotMatch(bodyHtml, /<code>data\.json<\/code>/);
+});
+
+test('output uses only classes that input.css defines (no guide-* leftovers)', () => {
+    const md = `## 2. Sección
+
+### 2.1 Subtítulo
+
+- uno
+- dos
+
+> costo = a / b
+
+| A | B |
+| --- | --- |
+| 1 | 2 |
+`;
+    const { bodyHtml } = renderGuideMarkdown(md);
+    assert.match(bodyHtml, /<h3 class="g-h3">Subtítulo<\/h3>/);
+    assert.match(bodyHtml, /<ul><li>uno<\/li><li>dos<\/li><\/ul>/);
+    assert.match(bodyHtml, /<p class="g-formula">costo = a \/ b<\/p>/);
+    assert.doesNotMatch(bodyHtml, /guide-/);
+});
+
+test('a table hook can replace the default table markup', () => {
+    const md = '| A | B |\n| --- | --- |\n| 1 | 2 |\n';
+    const { bodyHtml } = renderGuideMarkdown(md, { tableHtml: ({ index, rows }) => `<i>${index}:${rows.length}</i>` });
+    assert.equal(bodyHtml, '<i>0:1</i>');
 });

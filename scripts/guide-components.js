@@ -71,30 +71,39 @@ function rankList(rows) {
     return `<ol class="g-rank">${items.join('')}</ol>`;
 }
 
-// Case switcher: radio groups plus one output per combination. Every case is in the
-// HTML; caseSwitcherRules() writes the CSS that shows the checked one.
-// groups: [{ name, legend, options: [{ key, label }] }]; cases: [{ keys: [..], headingHtml, bodyHtml }]
-function caseSwitcher({ groups, cases, className = 'g-case' }) {
-    const fieldsets = groups.map((group) => {
+// Case switcher: one or two radio groups and one output per combination. Every case
+// is in the HTML and the CSS in input.css shows the checked one with no per-page
+// rules: it matches the checked radio's position (label:nth-child) to the position of
+// the output, so any labels and any group sizes up to MAX_SWITCH_OPTIONS work.
+//   Two groups: outputs are nested, one .g-case-set per option of group 1, each holding
+//   one .g-case-out per option of group 2. One group: one .g-case-set per option.
+// groups: [{ name, legend, options: [{ key, label }] }]
+// renderCase(keys) -> { headingHtml, bodyHtml }, called once per combination in page order.
+const MAX_SWITCH_OPTIONS = 24;
+
+function caseSwitcher({ groups, renderCase }) {
+    if (groups.length < 1 || groups.length > 2) throw new Error('caseSwitcher takes one or two groups');
+    for (const group of groups) {
+        if (!group.options.length || group.options.length > MAX_SWITCH_OPTIONS) {
+            throw new Error(`caseSwitcher group "${group.name}" needs 1 to ${MAX_SWITCH_OPTIONS} options`);
+        }
+    }
+    const fieldsets = groups.map((group, g) => {
         const options = group.options.map((opt, i) => `<label><input type="radio" name="${esc(group.name)}" id="${esc(group.name)}-${esc(opt.key)}" value="${esc(opt.key)}"${i === 0 ? ' checked' : ''}><span>${esc(opt.label)}</span></label>`).join('');
-        return `<fieldset class="segmented"><legend class="calc-label">${esc(group.legend)}</legend><div class="segmented-options">${options}</div></fieldset>`;
+        return `<fieldset class="segmented g-sw-${g + 1}"><legend class="calc-label">${esc(group.legend)}</legend><div class="segmented-options">${options}</div></fieldset>`;
     }).join('');
-    const outputs = cases.map((c) => `<div class="g-case-out" data-case="${esc(c.keys.join('-'))}"><h3 class="g-h3">${c.headingHtml}</h3>${c.bodyHtml}</div>`).join('');
-    return { controlsHtml: `<div class="g-case-controls">${fieldsets}</div>`, outputsHtml: outputs, className };
-}
-
-function caseCombinations(groups) {
-    return groups.reduce((acc, group) => acc.flatMap((combo) => group.options.map((opt) => [...combo, { group: group.name, key: opt.key }])), [[]]);
-}
-
-// CSS for the switcher. The hiding rule sits inside @supports so a browser without
-// :has() shows every case. scripts/guide-components.test.js checks input.css holds these.
-function caseSwitcherRules(groups, scope = '.g-case') {
-    return caseCombinations(groups).map((combo) => {
-        const checked = combo.map((c) => `:has(#${c.group}-${c.key}:checked)`).join('');
-        const dataCase = combo.map((c) => c.key).join('-');
-        return `${scope}${checked} .g-case-out[data-case="${dataCase}"]{display:block}`;
-    });
+    const output = (keys) => {
+        const c = renderCase(keys);
+        return `<div class="g-case-out" data-case="${esc(keys.join('-'))}"><h3 class="g-h3">${c.headingHtml}</h3>${c.bodyHtml}</div>`;
+    };
+    const [first, second] = groups;
+    const sets = first.options.map((a) => `<div class="g-case-set">${second
+        ? second.options.map((b) => output([a.key, b.key])).join('')
+        : output([a.key])}</div>`).join('');
+    return {
+        controlsHtml: `<div class="g-case-controls">${fieldsets}</div>`,
+        outputsHtml: `<div class="g-case-sets">${sets}</div>`,
+    };
 }
 
 function toc(items, className = 'g-toc') {
@@ -165,7 +174,7 @@ module.exports = {
     receipt,
     rankList,
     caseSwitcher,
-    caseSwitcherRules,
+    MAX_SWITCH_OPTIONS,
     toc,
     dataTable,
     groupedTable,

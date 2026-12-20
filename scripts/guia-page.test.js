@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { build } = require('./build-pages');
-const { guideMarkdown, SEO_TITLE, pageMeta, rankedRows, exampleReceipts, rateExtremes } = require('./pages/guia');
+const { guideMarkdown, SEO_TITLE, pageMeta, rankedRows, exampleReceipts, rateExtremes, missingTerminalClause, providerName } = require('./pages/guia');
 const guide = require('./build-guide');
 
 const root = path.join(__dirname, '..');
@@ -259,4 +259,22 @@ test('every external source link of the guide is still on the page', () => {
     const urls = [...new Set([...md.matchAll(/<(https?:\/\/[^>]+)>/g)].map((m) => m[1]))];
     assert.ok(urls.length >= 30);
     for (const url of urls) assert.ok(html.includes(`href="${url.replace(/&/g, '&amp;')}"`), url);
+});
+
+test('the missing-terminal note and takeaway name the providers from the data, for any number of incomplete rows', () => {
+    assert.equal(providerName({ name: 'Banco Provincia vía Fiserv, sin terminal' }), 'Banco Provincia');
+    assert.equal(providerName({ name: 'Otro banco, sin terminal' }), 'Otro banco');
+    assert.equal(missingTerminalClause([{ partial: false, provider: 'A' }]), '');
+    assert.equal(missingTerminalClause([{ partial: true, provider: 'Banco Provincia' }]), ', sin contar la terminal de Banco Provincia');
+    assert.equal(
+        missingTerminalClause([{ partial: true, provider: 'A' }, { partial: true, provider: 'B' }, { partial: true, provider: 'C' }, { partial: false, provider: 'D' }]),
+        ', sin contar la terminal de A, B y C',
+    );
+    const rows = rankedRows(guide.render().ctx, guide.PROFILES[0], true);
+    for (const r of rows.filter((x) => x.partial)) assert.equal(r.row.noteText, `Falta sumar la terminal: ${r.provider} no publica su costo.`);
+});
+
+test('breadcrumb JSON-LD keeps the live name (issue 153 review)', () => {
+    assert.deepEqual(pageMeta().breadcrumbNames, ['Guía de costos ocultos']);
+    assert.match(builtGuia(), /"name": "Guía de costos ocultos"/);
 });
