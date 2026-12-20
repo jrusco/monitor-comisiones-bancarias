@@ -630,7 +630,10 @@ function buildPage(entities, html) {
         datetime: summary.datetime,
         siteStale: staleCount > 0,
     }));
-    fill('lead', `Compará las comisiones oficiales de ${entities.length} formas de cobro, actualizadas a ${esc(monthLabel)}.`);
+    fill(
+        'lead',
+        `Compará las comisiones oficiales de ${entities.length} formas de cobro, incluidas las terminales <a href="/posnet/">posnet</a>, actualizadas a ${esc(monthLabel)}.`,
+    );
     fill(
         'comparacion-lead',
         'Comisiones publicadas por cada entidad; a cada una se le suma 21 % de IVA.',
