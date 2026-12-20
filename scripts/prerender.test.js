@@ -284,6 +284,8 @@ test('Naranja X has FAQ entries with rates and source (issue 79)', () => {
     assert.ok(nxCompare, 'Naranja X vs Ualá FAQ');
     const faqHtml = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
     assert.ok(faqHtml.includes('href="https://www.naranjax.com/codigo-qr-comercios"'));
+    assert.match(faqHtml, /href="\/naranja-x\/">Más sobre Naranja/);
+    assert.ok(nxRate.acceptedAnswer.text.includes('Más sobre Naranja X'));
 });
 
 test('Clover has FAQ entries with rates and source (issue 93)', () => {

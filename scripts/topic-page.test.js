@@ -10,6 +10,7 @@ const { inlineHashes } = require('./inline-hashes');
 const posnet = require('./pages/posnet');
 const mercadoPago = require('./pages/mercado-pago');
 const ualaBis = require('./pages/uala-bis');
+const naranjaX = require('./pages/naranja-x');
 
 const root = path.join(__dirname, '..');
 const headersText = fs.readFileSync(path.join(root, '_headers'), 'utf8');
@@ -301,4 +302,41 @@ test('build-pages writes uala-bis/index.html and updates sitemap', () => {
     assert.ok(fs.existsSync(path.join(root, 'uala-bis', 'index.html')));
     const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/uala-bis\/<\/loc>/);
+});
+
+test('naranja-x page matches SEO title, description and WebPage JSON-LD', () => {
+    const entities = readData();
+    const page = publishedPageDefs().find((p) => p.id === 'naranja-x');
+    const html = buildPageHtml(page, { entities, changelog: [] });
+    assert.match(html, new RegExp(`<title>${naranjaX.TITLE.replace(/[()]/g, '\\$&')}</title>`));
+    assert.match(html, new RegExp(`<meta name="description" content="${naranjaX.DESCRIPTION.replace(/"/g, '&quot;')}">`));
+    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/naranja-x\/">/);
+    assert.match(html, /"@type": "WebPage"/);
+    assert.match(html, /"@type": "BreadcrumbList"/);
+    assert.doesNotMatch(html, /FAQPage/);
+    assert.match(html, new RegExp(`<h1>${naranjaX.H1}</h1>`));
+});
+
+test('naranja-x page is ad-free, links siblings and matches data.json rates', () => {
+    const entities = readData();
+    const nx = entities.find((e) => e.id === 'naranjax');
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'naranja-x'), { entities, changelog: [] });
+    assert.doesNotMatch(html, /adsbygoogle/);
+    assert.match(html, /href="\/posnet\/"/);
+    assert.match(html, /href="\/guia\/"/);
+    assert.match(html, /href="https:\/\/www\.naranjax\.com\/codigo-qr-comercios"/);
+    for (const fee of nx.fees) {
+        const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
+        if (pct) assert.match(html, new RegExp(`${pct.replace('.', '\\.')}.*%`));
+    }
+    assert.deepEqual(unhashedInline(html, cspPolicy), []);
+});
+
+test('build-pages writes naranja-x/index.html and lists it in sitemap', () => {
+    const entities = readData();
+    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
+    build({ entities, changelog }, { write: true, root });
+    assert.ok(fs.existsSync(path.join(root, 'naranja-x', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/naranja-x\/<\/loc>/);
 });
