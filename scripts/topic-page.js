@@ -2,8 +2,8 @@
 
 const fees = require('./fees/index.js');
 const { pageUrl, ORIGIN } = require('./site-urls');
-const { siblingTopicLinks, publishedGuideAndChangelog } = require('./site-nav');
-const { renderProviderFeeTable, buildTime } = require('./render-provider-html');
+const { siblingTopicLinks, publishedGuideAndChangelog, isPublishedPage } = require('./site-nav');
+const { renderProviderFeeTable, providerFootHtml, providerNoteItems, buildTime } = require('./render-provider-html');
 const { markStale } = require('./verification-date');
 
 const esc = fees.escapeHtml;
@@ -38,7 +38,7 @@ function topicSectionHtml({
             </ul>
         </section>`
         : '';
-    const guideBlock = guideLink
+    const guideBlock = guideLink && isPublishedPage('guia')
         ? `        <p class="topic-guide"><a href="${esc(guideLink.href)}">${esc(guideLink.text)}</a></p>`
         : '';
 
@@ -76,7 +76,11 @@ function entityById(entities, id) {
 function renderEntitySurfaceTable(entity, entities) {
     const now = buildTime(entities);
     markStale(entities, now);
-    return renderProviderFeeTable(entity, entities, now);
+    return {
+        tableHtml: renderProviderFeeTable(entity, entities, now, { includeNotes: false, includeFoot: false }),
+        metaHtml: providerFootHtml(entity, now),
+        noteItems: providerNoteItems(entity, entities),
+    };
 }
 
 function webPageJsonLd({ name, slug, dateModified }) {

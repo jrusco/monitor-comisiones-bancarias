@@ -1,6 +1,6 @@
 'use strict';
 
-const { rateHtml, sourceLink } = require('../render-provider-html');
+const { rateHtml } = require('../render-provider-html');
 const { topicSectionHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
 const { pageLastmodIso } = require('../sitemap');
 const fees = require('../fees/index.js');
@@ -40,18 +40,22 @@ function renderBody({ entities }) {
     const credit = needFee(clover, 'crédito en 1 pago', (c) => /Crédito/.test(c));
     const qr = needFee(clover, 'QR', (c) => /^QR/.test(c));
 
-    const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-    const whenText = (term) => (/inmediat|momento|^hasta/i.test(term) ? esc(lcFirst(term)) : `a ${esc(term)}`);
+    const accreditationPhrase = (term) => {
+        if (/^inmediato$/i.test(String(term).trim())) return 'acreditación inmediata';
+        const cell = fees.termCell(term);
+        if (/inmediat/i.test(cell)) return 'acreditación inmediata';
+        if (/momento/i.test(cell)) return 'acreditación en el momento';
+        return `acreditación a ${esc(cell)}`;
+    };
 
-    const answerHtml = `Posnet y Clover son productos de Fiserv para cobrar con tarjeta y QR. Clover publica <strong>${rateHtml(debit)}</strong> en débito, con acreditación ${whenText(debit.term)}, y <strong>${rateHtml(credit)}</strong> en crédito en 1 pago, con acreditación ${whenText(credit.term)}. En QR con transferencias cobra <strong>${rateHtml(qr)}</strong>, con acreditación ${whenText(qr.term)}. La tabla tiene las comisiones para comercios que no son monotributistas.`;
+    const answerHtml = `Posnet y Clover son productos de Fiserv para cobrar con tarjeta y QR. Clover publica <strong>${rateHtml(debit)}</strong> en débito (${accreditationPhrase(debit.term)}), <strong>${rateHtml(credit)}</strong> en crédito en 1 pago (${accreditationPhrase(credit.term)}) y <strong>${rateHtml(qr)}</strong> en QR con transferencias (${accreditationPhrase(qr.term)}); la tabla es para comercios que no son monotributistas.`;
 
-    const metaHtml = '';
-    const tableHtml = renderEntitySurfaceTable(clover, entities);
+    const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(clover, entities);
 
     const factsRendered = [
         'Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). Posnet tradicional y Clover Flex comparten estas comisiones por venta.',
         TERMINAL_UNPUBLISHED,
-        `Consultá la fuente: ${sourceLink(clover, 'comisiones publicadas de Clover')}.`,
+        ...noteItems,
     ];
 
     return topicSectionHtml({

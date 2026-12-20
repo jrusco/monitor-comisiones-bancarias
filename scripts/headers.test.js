@@ -41,12 +41,17 @@ test('the published site ships _headers and _redirects, not deploy config (issue
     }
 });
 
+const publishedHtmlPages = () => {
+    const { publishedSecondaryPaths } = require('./page-registry');
+    return ['index.html', '404.html', ...publishedSecondaryPaths()];
+};
+
 test('every sha256 in _headers matches an inline block or attribute in a page', () => {
-    const present = new Set(['index.html', '404.html'].flatMap((page) =>
+    const present = new Set(publishedHtmlPages().flatMap((page) =>
         inlineHashes(fs.readFileSync(path.join(root, page), 'utf8')).map((h) => h.hash)));
     const used = [...headersText.matchAll(/'(sha256-[A-Za-z0-9+/=]+)'/g)].map((m) => m[1]);
     assert.ok(used.length >= 5, 'expected the inline script, style and handler hashes');
-    for (const hash of used) assert.ok(present.has(hash), `${hash} matches nothing in index.html or 404.html`);
+    for (const hash of used) assert.ok(present.has(hash), `${hash} matches nothing in a published HTML page`);
 });
 
 // Directive name -> source tokens, from one policy string.
@@ -83,7 +88,7 @@ function unhashedInline(html, csp) {
 const cspPolicy = headersText.match(/^\s+Content-Security-Policy: (.+)$/m)[1];
 
 test('every inline script, style block and event handler is hashed in its CSP directive', () => {
-    for (const page of ['index.html', '404.html']) {
+    for (const page of publishedHtmlPages()) {
         const missing = unhashedInline(fs.readFileSync(path.join(root, page), 'utf8'), cspPolicy);
         assert.deepEqual(missing.map((m) => `${page}: unhashed inline ${m.kind}: ${m.excerpt}`), [],
             'Add the hash to the matching directive in _headers (node scripts/inline-hashes.js <page> lists them)');

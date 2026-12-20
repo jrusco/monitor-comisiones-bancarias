@@ -63,7 +63,7 @@ function cuotasNote(entity) {
     return `Crédito en cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
 }
 
-function providerNotes(entity, entities) {
+function providerNoteItems(entity, entities) {
     const notes = [
         ...(entity.ratesAreMaximum ? ['Son las comisiones máximas que publica la fuente. Tu contrato puede tener una comisión menor.'] : []),
         ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es la comisión máxima que publica la fuente: tu contrato puede tener una comisión menor.'] : []),
@@ -75,9 +75,21 @@ function providerNotes(entity, entities) {
     if (entity.cuotas) {
         notes.push(...[cuotasNote(entity)].filter(Boolean), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
     }
+    return notes;
+}
+
+function providerNotes(entity, entities) {
+    const notes = providerNoteItems(entity, entities);
     return notes.length
         ? `\n                <ul class="provider-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>`
         : '';
+}
+
+function providerFootHtml(entity, now) {
+    const verified = entity.lastUpdated ? `Verificado el ${formatDate(entity.lastUpdated)}` : 'Sin verificación';
+    const footSource = entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente';
+    return `<p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${footSource}</p>${isStale(entity.lastUpdated, now) ? `
+                <p class="provider-stale">${esc(staleWarning(entity.lastUpdated))}</p>` : ''}`;
 }
 
 function displayConcept(concept) {
@@ -91,7 +103,7 @@ function sourceLink(entity, text) {
 }
 
 // Table body shared by the home provider cards and topic pages (surface layout).
-function renderProviderFeeTable(entity, entities, now) {
+function renderProviderFeeTable(entity, entities, now, { includeNotes = true, includeFoot = true } = {}) {
     const commissionHeader = entity.ratesAreMaximum ? 'Comisión máxima + IVA' : 'Comisión + IVA';
     const rows = entity.fees.map((fee) => `
                     <tr role="row">
@@ -99,18 +111,14 @@ function renderProviderFeeTable(entity, entities, now) {
                         <td role="cell" class="term">${esc(fees.termCell(fee.term))}</td>
                         <td role="cell" class="num">${rateCell(fee)}</td>
                     </tr>`).join('');
-    const verified = entity.lastUpdated ? `Verificado el ${formatDate(entity.lastUpdated)}` : 'Sin verificación';
-    const footSource = entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente';
-  return `
+    return `
                 <table class="fee-table" role="table">
                     <caption class="sr-only">Comisiones de ${esc(fees.displayName(entity.name))}</caption>
                     <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th><th scope="col" role="columnheader" class="term">Acreditación</th><th scope="col" role="columnheader" class="num">${commissionHeader}</th></tr></thead>
                     <tbody role="rowgroup">${rows}
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
-                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${providerNotes(entity, entities)}
-                <p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${footSource}</p>${isStale(entity.lastUpdated, now) ? `
-                <p class="provider-stale">${esc(staleWarning(entity.lastUpdated))}</p>` : ''}`;
+                <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${includeNotes ? providerNotes(entity, entities) : ''}${includeFoot ? providerFootHtml(entity, now) : ''}`;
 }
 
 function providerCardArticle(entity, entities, now) {
@@ -134,6 +142,8 @@ module.exports = {
     rateCell,
     renderProviderFeeTable,
     providerCardArticle,
+    providerNoteItems,
+    providerFootHtml,
     sourceLink,
     buildTime,
 };

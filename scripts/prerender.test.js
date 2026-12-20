@@ -56,6 +56,12 @@ test('index.html matches what prerender builds from data.json', () => {
     );
 });
 
+test('home header gets the same desktop nav as secondary pages (#94)', () => {
+    const { html } = build(readData(), readHtml());
+    assert.match(html, /<!-- build:site-nav -->\s*<nav class="site-nav" aria-label="Secciones">/);
+    assert.match(html, /<a href="https:\/\/cobrocontarjeta\.com\.ar\/" aria-current="page">Calculadora<\/a>/);
+});
+
 test('the Dataset spatialCoverage uses Place, not Country (issue 135)', () => {
     const html = readHtml();
     const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);

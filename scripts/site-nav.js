@@ -96,6 +96,7 @@ module.exports = {
     footerNavHtml,
     siblingTopicLinks,
     publishedGuideAndChangelog,
+    isPublishedPage,
     MAIN_NAV,
     TOPIC_NAV,
 };

@@ -54,6 +54,33 @@ test('posnet page matches SEO title, description and WebPage JSON-LD', () => {
     assert.match(html, new RegExp(`<h1>${posnet.H1.replace(/[?]/g, '\\?')}</h1>`));
 });
 
+test('posnet topic section order: answer, verification, table, then facts (no duplicate table notes)', () => {
+    const entities = readData();
+    const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
+    const answerPos = main.indexOf('class="topic-answer"');
+    const footPos = main.indexOf('class="provider-foot"');
+    const tablePos = main.indexOf('class="topic-table"');
+    const factsPos = main.indexOf('class="topic-facts"');
+    assert.ok(answerPos >= 0 && footPos > answerPos && tablePos > footPos && factsPos > tablePos);
+    const tableBlock = main.slice(tablePos, factsPos);
+    assert.doesNotMatch(tableBlock, /<ul class="provider-notes">/);
+});
+
+test('posnet omits /guia/ link while the guide page is unpublished', () => {
+    const entities = readData();
+    const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    assert.doesNotMatch(html, /class="topic-guide"/);
+    assert.doesNotMatch(html, /href="\/guia\/"/);
+});
+
+test('posnet direct answer uses feminine acreditación inmediata', () => {
+    const entities = readData();
+    const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    assert.match(html, /acreditación inmediata/);
+    assert.doesNotMatch(html, /acreditación inmediato/);
+});
+
 test('posnet page is ad-free, states terminal fee gap, and matches data.json rates', () => {
     const entities = readData();
     const clover = entities.find((e) => e.id === 'clover');
