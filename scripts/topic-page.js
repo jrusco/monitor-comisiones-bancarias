@@ -2,7 +2,7 @@
 
 const fees = require('./fees/index.js');
 const { pageUrl, ORIGIN } = require('./site-urls');
-const { siblingTopicLinks, publishedGuideAndChangelog, isPublishedPage } = require('./site-nav');
+const { siblingTopicLinks, publishedGuideAndChangelog, isPublishedPage } = require('./navigation');
 const { renderProviderFeeTable, providerFootHtml, providerNoteItems, buildTime } = require('./render-provider-html');
 const { markStale } = require('./verification-date');
 

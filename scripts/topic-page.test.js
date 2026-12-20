@@ -67,11 +67,13 @@ test('posnet topic section order: answer, verification, table, then facts (no du
     assert.doesNotMatch(tableBlock, /<ul class="provider-notes">/);
 });
 
-test('posnet omits /guia/ link while the guide page is unpublished', () => {
+test('posnet links to /guia/ when the guide page is published', () => {
+    const guia = PAGES.find((p) => p.id === 'guia');
+    assert.equal(guia?.publish, true, 'fixture: guía must be published for this assertion');
     const entities = readData();
     const html = buildPageHtml(PAGES.find((p) => p.id === 'posnet'), { entities, changelog: [] });
-    assert.doesNotMatch(html, /class="topic-guide"/);
-    assert.doesNotMatch(html, /href="\/guia\/"/);
+    assert.match(html, /class="topic-guide"/);
+    assert.match(html, /href="\/guia\/"/);
 });
 
 test('posnet direct answer uses feminine acreditación inmediata', () => {

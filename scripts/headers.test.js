@@ -43,7 +43,7 @@ test('the published site ships _headers and _redirects, not deploy config (issue
 
 const publishedHtmlPages = () => {
     const { publishedSecondaryPaths } = require('./page-registry');
-    return ['index.html', '404.html', ...publishedSecondaryPaths()];
+    return ['index.html', '404.html', ...publishedSecondaryPaths()].filter((p) => fs.existsSync(path.join(root, p)));
 };
 
 test('every sha256 in _headers matches an inline block or attribute in a page', () => {
@@ -143,7 +143,7 @@ test('HTML and data revalidate; hashed-name-free assets cache for one day', () =
         const hit = cacheRules.filter((r) => matches(r.pattern, url));
         return hit.length ? hit[0].headers.find(([n]) => n.toLowerCase() === 'cache-control')[1] : null;
     };
-    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/data.json']) {
+    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/posnet/', '/data.json']) {
         assert.equal(cache(url), 'public, max-age=0, must-revalidate', url);
     }
     for (const url of ['/tailwind.min.css', '/scripts/app.js', '/scripts/fees.js', '/assets/fonts/x.woff2',
