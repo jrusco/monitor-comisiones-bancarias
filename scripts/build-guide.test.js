@@ -58,13 +58,11 @@ test('the BNA receipt nets 99.03%', () => {
 });
 
 test('mp_caba sigue mostrando las comisiones de CABA publicadas en data.json', () => {
-    const input = load();
-    const mp = input.data.find((e) => e.id === 'mercadopago');
+    const mp = load().data.find((e) => e.id === 'mercadopago');
     const caba = mp.ratesByProvince['Ciudad de Buenos Aires'];
     const debit = caba.find((f) => f.concept.includes('Débito') && /momento/i.test(f.term));
-    const { markdown } = render();
-    assert.match(markdown, /2,99 %/);
-    assert.match(markdown, debit.rate.replace('.', ',').replace('%', ' %').split(' ')[0]);
+    const pct = `${parseFloat(debit.rate).toString().replace('.', ',')} %`;
+    assert.match(render().markdown, new RegExp(pct.replace('.', '\\,')));
 });
 
 test('rate strings parse to every percentage they contain', () => {
