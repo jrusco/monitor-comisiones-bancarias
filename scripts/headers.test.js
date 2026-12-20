@@ -41,7 +41,7 @@ test('the published site ships _headers and _redirects, not deploy config (issue
     }
 });
 
-const htmlPages = () => ['index.html', '404.html', 'cambios/index.html'].filter((p) => fs.existsSync(path.join(root, p)));
+const htmlPages = () => ['index.html', '404.html', 'guia/index.html', 'cambios/index.html'].filter((p) => fs.existsSync(path.join(root, p)));
 
 test('every sha256 in _headers matches an inline block or attribute in a page', () => {
     const present = new Set(htmlPages().flatMap((page) =>

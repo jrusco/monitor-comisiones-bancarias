@@ -16,7 +16,7 @@ const PAGES = [
         id: 'guia',
         slug: 'guia',
         inSitemap: true,
-        publish: false,
+        publish: true,
         lastmod: { kind: 'entities', ids: 'all' },
         priority: '0.8',
         changefreq: 'weekly',
@@ -75,6 +75,7 @@ function pageIdFromSlug(slug) {
 
 function pageModule(id) {
     if (id === 'cambios') return require('./pages/cambios');
+    if (id === 'guia') return require('./pages/guia');
     return null;
 }
 

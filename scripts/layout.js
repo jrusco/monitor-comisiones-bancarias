@@ -117,6 +117,7 @@ function renderPage({
     mainHtml,
     updatedHtml,
     ads = 'none',
+    ogType = 'website',
 }) {
     const canonical = pageUrl(slug);
     const socialDescription = ogDescription || description;
@@ -153,7 +154,7 @@ function renderPage({
     <link rel="alternate" href="${esc(canonical)}" hreflang="es-AR">
     <link rel="alternate" href="${esc(canonical)}" hreflang="x-default">
 
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="${esc(ogType)}">
     <meta property="og:title" content="${esc(socialTitle)}">
     <meta property="og:description" content="${esc(socialDescription)}">
     <meta property="og:url" content="${esc(canonical)}">

@@ -43,9 +43,10 @@ function buildPageHtml(page, context) {
         ogTitle: meta.ogTitle,
         ogDescription: meta.ogDescription,
         ogImageAlt: meta.ogImageAlt,
+        ogType: meta.ogType || 'website',
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
-        mainHtml: page.renderBody(context),
+        mainHtml: page.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
     });
