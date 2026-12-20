@@ -5,6 +5,7 @@ const { topicSectionHtml, entityById, webPageJsonLd } = require('../topic-page')
 const { pageLastmodIso } = require('../sitemap');
 const { markStale } = require('../verification-date');
 const fees = require('../fees/index.js');
+const { faqTableScrollOpen, faqTableScrollClose } = require('../faq-table-scroll');
 
 const esc = fees.escapeHtml;
 const PAGE_ID = 'mercado-pago';
@@ -64,7 +65,7 @@ function renderProvinceTableBlock(mp, entities, set) {
         return `<tr><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
     }).join('\n                    ');
     return `                <h2 class="topic-table-title">${esc(set.heading)}</h2>
-                <div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(set.ariaLabel)}">
+                ${faqTableScrollOpen(set.ariaLabel)}
                     <table class="faq-table">
                         <caption class="sr-only">${esc(set.heading)}</caption>
                         <thead><tr><th scope="col">Provincia</th>${head}</tr></thead>
@@ -72,7 +73,7 @@ function renderProvinceTableBlock(mp, entities, set) {
                     ${body}
                         </tbody>
                     </table>
-                </div>`;
+                ${faqTableScrollClose}`;
 }
 
 function renderProvinceTables(mp, entities) {

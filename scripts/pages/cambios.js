@@ -4,6 +4,7 @@ const fees = require('../fees/index.js');
 const { formatDate, verificationSummary } = require('../verification-date');
 const { ORIGIN, SITE_NAME, pageUrl } = require('../site-urls');
 const { navHref } = require('../site-nav');
+const { faqTableScrollOpen, faqTableScrollClose } = require('../faq-table-scroll');
 
 const esc = fees.escapeHtml;
 
@@ -107,7 +108,7 @@ function verificationTable(entities) {
         const when = entity.lastUpdated ? formatDate(entity.lastUpdated) : 'Sin fecha';
         return `<tr><th scope="row">${esc(fees.displayName(entity.name))}</th><td>Verificado el ${esc(when)}</td></tr>`;
     }).join('\n                        ');
-    return `<div class="faq-table-scroll" tabindex="0" role="region" aria-label="Fecha de verificación por proveedor">
+    return `${faqTableScrollOpen('Fecha de verificación por proveedor')}
                     <table class="faq-table changelog-verify">
                         <caption class="sr-only">Última verificación de cada proveedor</caption>
                         <thead><tr><th scope="col">Proveedor</th><th scope="col">Última verificación</th></tr></thead>
@@ -115,7 +116,7 @@ function verificationTable(entities) {
                         ${rows}
                         </tbody>
                     </table>
-                </div>`;
+                ${faqTableScrollClose}`;
 }
 
 function changeList(changelog) {

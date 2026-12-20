@@ -290,6 +290,8 @@
         // inputs it does not match, so replace it with a visible error.
         console.error('No se pudieron leer las comisiones:', error);
         list.innerHTML = '<li class="result-empty">No pudimos cargar las comisiones. Recargá la página para calcular.</li>';
+        title.textContent = 'No pudimos cargar las comisiones';
+        if (peek) peek.textContent = '';
         form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         return;
     }

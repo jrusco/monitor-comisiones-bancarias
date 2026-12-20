@@ -392,7 +392,7 @@ module.exports = (function () {
 
     function rateText(option) {
         return option.max !== option.min
-            ? `${pctFmt.format(option.min)} a ${pct(option.max)}`
+            ? `${pctFmt.format(option.min)}\u00a0a\u00a0${pct(option.max)}`
             : pct(option.min);
     }
 

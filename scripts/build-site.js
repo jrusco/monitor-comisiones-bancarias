@@ -41,6 +41,7 @@ const PUBLISHED = [
     'assets/logos/',
     'scripts/app.js',
     'scripts/fees.js',
+    'scripts/faq-table-focus.js',
     'scripts/verification-date.js'
 ];
 
@@ -68,7 +69,7 @@ const KEPT_OUT = {
     'wrangler.jsonc': 'Cloudflare Workers deploy config, not a page asset',
     '.node-version': 'pins the Node version for Cloudflare builds',
     'input.css': 'Tailwind source of tailwind.min.css',
-    'scripts/': 'build scripts and tests (except the three the page loads)'
+    'scripts/': 'build scripts and tests (except the four the page loads)'
 };
 
 function listFiles(entry) {

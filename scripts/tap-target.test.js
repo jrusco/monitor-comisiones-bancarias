@@ -59,6 +59,6 @@ test('the cuotas FAQ table: 2 px cell padding at every width, 14 px font below 3
     const min = read('tailwind.min.css');
     assert.match(min, /\.faq-table:has\(\.faq-until\) th,\.faq-table:has\(\.faq-until\) td\{padding-right:2px\}@media \(max-width:359px\)\{\.faq-until\{font-variant-numeric:proportional-nums\}\.faq-table:has\(\.faq-until\)\{font-size:\.875rem\}\}/);
     assert.doesNotMatch(min, /\.faq-until\{font-size/);
-    assert.match(read('index.html'), /<span class="faq-sub faq-until">\(vence el\u00a031\/12\/2026\)<\/span>/);
+    assert.match(read('index.html'), /<span class="faq-sub faq-until">\(vence el 31\/12\/2026\)<\/span>/);
 });
 

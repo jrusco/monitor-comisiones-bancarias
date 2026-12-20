@@ -468,7 +468,10 @@ a:hover { color: var(--color-ink); }
 .faq-table th, .faq-table td { min-width: 0; padding: var(--space-2) var(--space-2) var(--space-2) 0; border-bottom: 1px solid var(--color-line); vertical-align: top; white-space: normal; overflow-wrap: break-word; word-break: normal; }
 .faq-table td { color: var(--color-ink); }
 /* 320px: tighter column gaps so a three-column table fits without scrolling inside its region. */
-@media (max-width: 359px) { .faq-table th, .faq-table td { padding-right: var(--space-1); } }
+@media (max-width: 359px) {
+    .faq-table th, .faq-table td { padding-right: var(--space-1); }
+    .faq-body .faq-table { font-size: 0.875rem; }
+}
 .faq-table .term { overflow-wrap: break-word; word-break: normal; }
 .faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
 /* End date under a rate ("(vence el 31/12/2026)"). The date stays 13 px (.faq-sub sets

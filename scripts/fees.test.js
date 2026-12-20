@@ -107,7 +107,7 @@ test('reads a dot as a thousands dot, and only a dot that cannot be one as decim
 });
 
 test('rate labels add IVA only when the source rate says so', () => {
-    assert.equal(fees.rateLabel({ rate: '0.80% - 6.29% + IVA (según medio)' }), '0,8 a 6,29\u00a0% + IVA (según medio)');
+    assert.equal(fees.rateLabel({ rate: '0.80% - 6.29% + IVA (según medio)' }), '0,8\u00a0a\u00a06,29\u00a0% + IVA (según medio)');
     assert.equal(fees.rateLabel({ rate: '3.14% + IVA' }, false), '3,14\u00a0%');
     assert.equal(fees.rateLabel({ rate: '0.6%' }), '0,6\u00a0%');
     assert.equal(fees.rateLabel({ rate: 'Bonificado' }), 'Bonificado');

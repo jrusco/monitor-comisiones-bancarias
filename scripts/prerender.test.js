@@ -5,6 +5,7 @@ const path = require('path');
 const { build } = require('./prerender');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary } = require('./verification-date');
+const { faqPlainTextFromHtml, FAQ_FORBIDDEN_NBSP_IN_HTML_RE } = require('./faq-plain-text');
 
 const root = path.join(__dirname, '..');
 const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
@@ -28,10 +29,8 @@ test('every FAQ table is wrapped for optional horizontal scroll', () => {
     const tables = (html.match(/<table class="faq-table">/g) || []).length;
     const wraps = (html.match(/<div class="faq-table-scroll"[^>]*role="region"/g) || []).length;
     assert.equal(wraps, tables);
-    assert.equal(
-        (html.match(/<div class="faq-table-scroll"[^>]*tabindex="0"/g) || []).length,
-        tables
-    );
+    assert.equal((html.match(/<div class="faq-table-scroll"[^>]*tabindex="/g) || []).length, 0,
+        'FAQ scroll wrappers must not add keyboard tab stops when the table fits');
 });
 
 test('index.html has no banned brand variants in visible copy', () => {
@@ -154,22 +153,6 @@ test('the Payway card says its rates are maximums, shows its conditions and no B
     assert.match(faqHtml, /La Clave DNI no es un pago con QR/);
 });
 
-function faqBodyPlain(htmlBody) {
-    return htmlBody
-        .replace(/<br\s*\/?>/gi, ' ')
-        .replace(/<\/(p|li|tr|td|th|div|ul|table|h[1-6])>/gi, '$& ')
-        .replace(/<[^>]+>/g, '')
-        .replace(/&quot;/g, '"')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&amp;/g, '&')
-        // The nbsp between "vence el" and the date is the one kept in the JSON-LD.
-        .replace(/(vence el)\u00a0/g, '$1\u0001')
-        .replace(/\u00a0/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .replace(/\u0001/g, '\u00a0');
-}
 
 test('legacy fee terms appear only in the kept FAQ "Arancel máximo" headers (issue 119)', () => {
     let html = readHtml().replace(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/, '');
@@ -195,9 +178,35 @@ test('every FAQ answer opens with a lead and JSON-LD text matches the visible bo
     const faq = ld['@graph'].find((n) => n['@type'] === 'FAQPage');
     assert.equal(faq.mainEntity.length, bodies.length);
     for (let i = 0; i < bodies.length; i++) {
-        assert.equal(faq.mainEntity[i].acceptedAnswer.text, faqBodyPlain(bodies[i]));
+        assert.equal(faq.mainEntity[i].acceptedAnswer.text, faqPlainTextFromHtml(bodies[i]));
     }
     for (const q of faq.mainEntity) assert.doesNotMatch(q.acceptedAnswer.text, /</);
+});
+
+test('Home FAQ: 34/34 visible Q&A fields match FAQPage JSON-LD character-for-character (ASCII spaces)', () => {
+    const { html } = build(readData(), readHtml());
+    const faqSection = html.match(/<!-- build:faq -->[\s\S]*?<!-- \/build:faq -->/)[0];
+    const questions = [...faqSection.matchAll(/<summary><h3>([\s\S]*?)<\/h3><\/summary>/g)].map((m) => m[1]);
+    const bodies = [...faqSection.matchAll(/<div class="faq-body">([\s\S]*?)<\/div>\s*<\/details>/g)].map((m) => m[1]);
+    assert.equal(questions.length, 17);
+    assert.equal(bodies.length, 17);
+
+    const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const faqLd = ld['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity;
+    assert.equal(faqLd.length, 17);
+
+    for (let i = 0; i < 17; i++) {
+        const rawQ = questions[i];
+        const rawA = bodies[i];
+        assert.doesNotMatch(rawQ, FAQ_FORBIDDEN_NBSP_IN_HTML_RE, `FAQ question ${i} HTML must not contain nbsp`);
+        assert.doesNotMatch(rawA, FAQ_FORBIDDEN_NBSP_IN_HTML_RE, `FAQ answer ${i} HTML must not contain nbsp`);
+        const visibleQ = faqPlainTextFromHtml(rawQ);
+        const visibleA = faqPlainTextFromHtml(rawA);
+        assert.equal(faqLd[i].name, visibleQ, `FAQ question ${i}`);
+        assert.equal(faqLd[i].acceptedAnswer.text, visibleA, `FAQ answer ${i}`);
+        assert.doesNotMatch(faqLd[i].name, /\u00a0/);
+        assert.doesNotMatch(faqLd[i].acceptedAnswer.text, /\u00a0/);
+    }
 });
 
 test('built HTML and JSON-LD use display names, not canonical Payway or Ualá (Bis) labels', () => {
@@ -208,7 +217,7 @@ test('built HTML and JSON-LD use display names, not canonical Payway or Ualá (B
     assert.doesNotMatch(withoutData, /Payway \(vía BNA\)/);
     assert.doesNotMatch(jsonLd, /Ualá \(Bis\)/);
     assert.doesNotMatch(jsonLd, /Payway \(vía BNA\)/);
-    assert.match(withoutData, /Ualá[\s\u00a0]Bis/);
+    assert.match(withoutData, /Ualá Bis/);
     const datos = html.match(/<script type="application\/json" id="datos">([\s\S]*?)<\/script>/)[1];
     assert.match(datos, /"name":"Payway \(vía BNA\)"/);
 });
@@ -344,7 +353,7 @@ test('FAQ tables label every column and name Ualá Bis the same way (issue 103)'
     for (const head of heads) {
         assert.doesNotMatch(head, /<td|<th[^>]*>\s*<\/th>/, 'a FAQ header cell is empty');
     }
-    assert.doesNotMatch(faq, /Ualá(?![\s\u00a0]Bis)/);
+    assert.doesNotMatch(faq, /Ualá(?![\s]Bis)/);
 });
 
 test('the new providers rank in every calculator tab (issue 62)', () => {
@@ -358,7 +367,7 @@ test('the new providers rank in every calculator tab (issue 62)', () => {
 
 test('a rate note such as "según marca" sits under the number, not inside it', () => {
     const { html } = build(readData(), readHtml());
-    assert.match(html, /<span class="fee-num">1,4 a 1,6\s%<\/span><span class="fee-sub">según marca<\/span>/);
+    assert.match(html, /<span class="fee-num">1,4\u00a0a\u00a01,6\s%<\/span><span class="fee-sub">según marca<\/span>/);
 });
 
 test('a provider past the 14-day check is flagged in the page source, without JS (issue 82)', () => {
@@ -485,24 +494,23 @@ test('the cuotas FAQ: headline, question, "—" note and Nave end date, visible 
     assert.ok(html.includes(`<summary><h3>${q}</h3></summary>`));
     assert.doesNotMatch(html, /Cuánto me cuesta ofrecer crédito en cuotas/);
     const jsonRaw = entry.acceptedAnswer.text;
-    const text = jsonRaw.replace(/\u00a0/g, ' ');
+    const text = jsonRaw;
     assert.ok(text.startsWith('Por una venta con crédito en 3 cuotas, el costo publicado va de 7,56 % a 16,47 % + IVA, según el proveedor.'), text.slice(0, 140));
     // The visible lead says the same.
-    const visible = html.match(/<p class="faq-lead">Por una venta con crédito en 3 cuotas[\s\S]*?<\/p>/)[0].replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ');
+    const visible = html.match(/<p class="faq-lead">Por una venta con crédito en 3 cuotas[\s\S]*?<\/p>/)[0].replace(/<[^>]+>/g, '');
     assert.equal(visible, 'Por una venta con crédito en 3 cuotas, el costo publicado va de 7,56 % a 16,47 % + IVA, según el proveedor.');
     // "—" is explained inside the answer.
     assert.ok(text.includes('«—» significa que ese proveedor no ofrece ese plan.'));
     // Nave's rate carries its end date, from data.json (cuotas.validUntil), in 3 and 6 cuotas.
-    // "el" and the date share a non-breaking space (U+00A0), in the JSON-LD too; every other space is plain.
-    assert.match(jsonRaw, /hasta 7,56 % \(vence el\u00a031\/12\/2026\) hasta 11,7 % \(vence el\u00a031\/12\/2026\) —/);
-    assert.doesNotMatch(jsonRaw.replace('(vence el\u00a031/12/2026)', ''), /vence el\u00a031\/12\/2026\).*vence el\u00a031\/12\/2026\).*vence/);
-    assert.match(html, /<span class="faq-sub faq-until">\(vence el\u00a031\/12\/2026\)<\/span>/);
+    assert.match(jsonRaw, /hasta 7,56 % \(vence el 31\/12\/2026\) hasta 11,7 % \(vence el 31\/12\/2026\) —/);
+    assert.doesNotMatch(jsonRaw.replace('(vence el 31/12/2026)', ''), /vence el 31\/12\/2026\).*vence el 31\/12\/2026\).*vence/);
+    assert.match(html, /<span class="faq-sub faq-until">\(vence el 31\/12\/2026\)<\/span>/);
     assert.doesNotMatch(html, /oferta hasta el/);
     const data = readData();
     data.find((e) => e.id === 'galicia').cuotas.validUntil = '2027-02-05';
     const moved = JSON.parse(build(data, readHtml()).html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph']
         .find((n) => n['@type'] === 'FAQPage').mainEntity.find((e) => e.name === q).acceptedAnswer.text;
-    assert.match(moved, /\(vence el\u00a005\/02\/2027\)/);
+    assert.match(moved, /\(vence el 05\/02\/2027\)/);
     // Past its end date at the data date, Nave is gone: no rate, no note.
     const ended = readData();
     ended.find((e) => e.id === 'galicia').cuotas.validUntil = '2026-12-01';
