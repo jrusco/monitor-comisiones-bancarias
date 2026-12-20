@@ -1,13 +1,13 @@
 {
   "mp_caba": {
-    "valor": "débito 2,99% al instante o 2,75% a 2 días; crédito 5,99% al instante, 5,19% a 5 días o 4,19% a 10 días",
+    "valor": "débito 2,99 % en el momento o 2,75 % a 2 días; crédito 5,99 % en el momento, 5,19 % a 5 días o 4,19 % a 10 días",
     "vigente": "2026-03-06",
     "verificado": "2026-12-10",
     "fuente": "Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán)",
     "url": "https://www.mercadopago.com.ar/ayuda/2779"
   },
   "mp_pba_plazos": {
-    "valor": "débito 2,89% a 2 días; crédito 5,45% a 5 días",
+    "valor": "débito 2,89 % a 2 días; crédito 5,45 % a 5 días",
     "vigente": "2026-03-06",
     "verificado": "2026-12-10",
     "fuente": "Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla Buenos Aires, Chubut, Córdoba y Entre Ríos)",
@@ -21,24 +21,24 @@
     "url": "https://www.mercadopago.com.ar/ayuda/2779"
   },
   "payway_aranceles": {
-    "valor": "débito 1,4% (Visa, Cabal, Discover) y 1,6% (Mastercard); crédito y prepaga 2%; American Express 2,8%; pagos con transferencia 0,8% (aranceles máximos, por terminal o QR)",
+    "valor": "débito 1,4 % (Visa, Cabal, Discover) y 1,6 % (Mastercard); crédito y prepaga 2 %; American Express 2,8 %; pagos con transferencia 0,8 % (comisiones máximas, por terminal o QR)",
     "vigente": "sin fecha publicada",
     "verificado": "2026-12-10",
-    "fuente": "Payway, «¿Cuáles son los plazos de acreditación y aranceles de una venta?»",
+    "fuente": "Payway, página oficial de plazos y comisiones de una venta",
     "url": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
   },
   "payway_monotributo_debito": {
     "valor": "0%",
     "vigente": "sin fecha publicada",
     "verificado": "2026-12-10",
-    "fuente": "Payway, nota al pie de la tabla de aranceles («Para Monotributistas, el arancel percibido para productos de débito es 0%»)",
+    "fuente": "Payway, nota al pie de la tabla («Para Monotributistas, la comisión percibida para productos de débito es 0 %»)",
     "url": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
   },
   "payway_plazos": {
     "valor": "débito 1 día hábil; crédito en 1 pago 5, 8, 10 o 18 días hábiles según categoría BCRA (8 para micro y pequeñas, 10 para medianas y grandes de gastronomía, salud, turismo y alojamiento, 18 para el resto de las grandes); Cuotas MiPyME 10 días hábiles; pagos con transferencia inmediato",
     "vigente": "sin fecha publicada",
     "verificado": "2026-12-10",
-    "fuente": "Payway, «¿Cuáles son los plazos de acreditación y aranceles de una venta?»",
+    "fuente": "Payway, página oficial de plazos y comisiones de una venta",
     "url": "https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones"
   },
   "bcra_a7305": {
@@ -74,7 +74,7 @@
     "valor": "débito vía Payway 1,2% + IVA (Visa) y 1,4% + IVA (Mastercard); débito vía Fiserv 0,8% + IVA en 24 horas hábiles; crédito en 1 pago vía Fiserv 1,8% + IVA y vía Payway 2% + IVA, en 8, 10 o 18 días hábiles; American Express 2,8%; cuotas acreditadas a las 48 horas hábiles",
     "vigente": "sin fecha publicada",
     "verificado": "2026-12-10",
-    "fuente": "Banco Provincia, «Potenciá los ingresos de tu comercio», sección «Aranceles y plazos vigentes»",
+    "fuente": "Banco Provincia, «Potenciá los ingresos de tu comercio», sección de comisiones y plazos vigentes",
     "url": "https://www.bancoprovincia.com.ar/web/adhesion_comercios"
   },
   "bapro_promo_terminal": {
@@ -107,7 +107,7 @@
     },
     "vigente": "sin fecha publicada",
     "verificado": "2026-12-10",
-    "fuente": "Getnet Argentina, «Aranceles y costos de cobro»",
+    "fuente": "Getnet Argentina, página de comisiones y costos de cobro",
     "url": "https://www.getnet.net/ar/aranceles"
   },
   "getnet_coef": {
@@ -120,7 +120,7 @@
     },
     "vigente": "sin fecha publicada",
     "verificado": "2026-12-10",
-    "fuente": "Getnet Argentina, «Aranceles y costos de cobro», tabla «Tasas por financiamiento»",
+    "fuente": "Getnet Argentina, página de comisiones y costos de cobro, tabla de tasas por financiamiento",
     "url": "https://www.getnet.net/ar/aranceles"
   },
   "getnet_terminal": {
@@ -156,7 +156,7 @@
     },
     "vigente": "2026-02-23 (fecha del comprobante)",
     "verificado": "2026-12-02",
-    "fuente": "comprobante de un cobro con QR en BNA +Pagos Nación, aportado al proyecto en el PR 26. No es una tarifa publicada",
+    "fuente": "comprobante de un cobro con QR en BNA +Pagos Nación, aportado al proyecto en el PR 26. No es una comisión publicada",
     "url": "https://github.com/jrusco/monitor-comisiones-bancarias/pull/26"
   },
   "pct_bcra": {
@@ -174,7 +174,7 @@
     "url": "https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8180.pdf"
   },
   "ley25065": {
-    "valor": "el art. 15 vigente solo obliga al emisor a informar la tasa de financiación; no fija un tope de arancel para el comercio",
+    "valor": "el art. 15 vigente solo obliga al emisor a informar la tasa de financiación; no fija un tope de comisión para el comercio",
     "vigente": "texto según DNU 70/2023, art. 19 (BO 2023-12-21)",
     "verificado": "2026-12-10",
     "fuente": "Ley 25.065 de Tarjetas de Crédito, texto actualizado",
@@ -206,7 +206,7 @@
     "n": 0.21,
     "vigente": "alícuota general vigente",
     "verificado": "2026-12-10",
-    "fuente": "Getnet Argentina, «Aranceles y costos de cobro»: su ejemplo cobra $1.210 de arancel por $50.000 al 2% + IVA, es decir IVA del 21% sobre la comisión",
+    "fuente": "Getnet Argentina, página oficial de comisiones y costos de cobro: su ejemplo cobra $1.210 de comisión por $50.000 al 2 % + IVA, es decir IVA del 21 % sobre la comisión",
     "url": "https://www.getnet.net/ar/aranceles"
   },
   "monotributo_iva": {

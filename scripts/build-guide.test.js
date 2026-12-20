@@ -31,14 +31,14 @@ test('a rate change in data.json reaches the guide', () => {
     input.data = input.data.map((e) => (e.id === 'bapro'
         ? { ...e, fees: e.fees.map((f) => (f.concept === 'Clave DNI (Token)' ? { ...f, rate: '0.7%' } : f)) }
         : e));
-    assert.match(render(input).markdown, /Clave DNI cuesta 0,7%/);
+    assert.match(render(input).markdown, /Clave DNI cuesta 0,7 %/);
 });
 
 test('figures verified more than 90 days before the newest one are flagged', () => {
     const input = load();
     input.sources = { ...input.sources, indec_ipc: { ...input.sources.indec_ipc, verificado: '2026-01-01' } };
     const { markdown } = render(input);
-    assert.match(markdown, /\[\^indec_ipc\]:.*⚠️/);
+    assert.match(markdown, /\[\^indec_ipc\]:.*Verificación con más de 90 días/);
     assert.match(markdown, /- INDEC, Índice de precios al consumidor .*\(2026-01-01\)/);
 });
 
@@ -54,7 +54,26 @@ test('waiting cost discounts by monthly inflation over calendar days', () => {
 });
 
 test('the BNA receipt nets 99.03%', () => {
-    assert.match(render().markdown, /Llegaron \$17\.407,35, el 99,03% de la venta/);
+    assert.match(render().markdown, /Llegaron \$17\.407,35, el 99,03 % de la venta/);
+});
+
+test('mp_caba sigue mostrando las comisiones de CABA publicadas en data.json', () => {
+    const mp = load().data.find((e) => e.id === 'mercadopago');
+    const caba = mp.ratesByProvince['Ciudad de Buenos Aires'];
+    const debit = caba.find((f) => f.concept.includes('Débito') && /momento/i.test(f.term));
+    const pct = `${parseFloat(debit.rate).toString().replace('.', ',')} %`;
+    assert.match(render().markdown, new RegExp(pct.replace('.', '\\,')));
+});
+
+test('guide tables and footnotes show Argentine dates, not bare ISO', () => {
+    const { markdown } = render();
+    assert.match(markdown, /\| [^|\n]+ \| [^|\n]+ \| [^|\n]+ \| [^|\n]+ \| \d{1,2} de [a-z]{3} de 20\d{2} \|/);
+    assert.doesNotMatch(markdown, /\| 20\d{2}-\d{2}-\d{2} \|/);
+    assert.match(markdown, /Vigente:.*\d{1,2} de [a-z]{3} de 20\d{2}/);
+    assert.doesNotMatch(markdown, /Vigente: 20\d{2}-\d{2}-\d{2}/);
+    assert.doesNotMatch(markdown, /anteriores al 20\d{2}-\d{2}-\d{2}/);
+    assert.doesNotMatch(markdown, /Vigente: 20\d{2}-\d{2}\./);
+    assert.doesNotMatch(markdown, /comisiones de `data\.json`/);
 });
 
 test('rate strings parse to every percentage they contain', () => {

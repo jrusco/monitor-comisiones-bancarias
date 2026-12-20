@@ -8,6 +8,7 @@
 //   node scripts/build-guide.js --links  request every source URL and list the ones that fail
 const fs = require('fs');
 const path = require('path');
+const { formatDate, formatMonth } = require('./verification-date');
 
 const ROOT = path.join(__dirname, '..');
 const PATHS = {
@@ -26,11 +27,11 @@ function formatNumber(n, decimals) {
     const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return (n < 0 ? '−' : '') + grouped + (frac ? ',' + frac : '');
 }
-const pct = (ratio, decimals = 2) => formatNumber(ratio * 100, decimals) + '%';
+const pct = (ratio, decimals = 2) => formatNumber(ratio * 100, decimals) + ' %';
 const ars = (n) => '$' + formatNumber(Math.round(n), 0);
 
 function spanishRate(rate) {
-    return rate.replace(/(\d)\.(\d)/g, '$1,$2');
+    return rate.replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d)%/g, '$1 %');
 }
 
 function ratePercents(rate) {
@@ -111,7 +112,7 @@ function providers(ctx) {
     return {
         iva,
         list: [
-            { key: 'mp', name: 'Mercado Pago Point, todo al instante', debit: mpDebit, debitDays: 0, credit: mpCredit, creditDays: 0, fixed: 0 },
+            { key: 'mp', name: 'Mercado Pago Point, todo en el momento', debit: mpDebit, debitDays: 0, credit: mpCredit, creditDays: 0, fixed: 0 },
             { key: 'mp10', name: 'Mercado Pago Point, crédito a 10 días', debit: mpDebit, debitDays: 0, credit: mpCredit10, creditDays: 10, fixed: 0 },
             { key: 'uala', name: 'Ualá Bis (lector)', debit: ualaDebit, debitDays: 0, credit: ualaCredit, creditDays: 0, fixed: 0 },
             { key: 'payway', name: 'Payway (terminal)', debit: paywayDebit, monoDebit: 0, debitDays: oneBusinessDay, credit: paywayCredit, creditDays: eightBusinessDays, fixed: ctx.num('payway_conectividad') },
@@ -147,7 +148,7 @@ function profileTable(ctx, profileKey, monotributista) {
     const rows = list.map((p) => ({ p, c: monthlyCost(p, profile, monotributista, iva, inflation) }))
         .sort((a, b) => a.c.total - b.c.total);
     const lines = [
-        '| Opción | Arancel' + (monotributista ? ' con IVA' : '') + ' | Costo fijo' + (monotributista ? ' con IVA' : '') + ' | Costo de esperar | Total por mes | % de las ventas |',
+        '| Opción | Comisión' + (monotributista ? ' con IVA' : '') + ' | Costo fijo' + (monotributista ? ' con IVA' : '') + ' | Costo de esperar | Total por mes | % de las ventas |',
         '| --- | ---: | ---: | ---: | ---: | ---: |',
     ];
     for (const { p, c } of rows) {
@@ -248,15 +249,40 @@ function tables(ctx) {
         '| --- | ---: | ---: | ---: |',
         ...PROFILES.map((p) => `| ${p.name} | ${ars(p.sales)} | ${ars(p.sales * p.debitShare)} | ${ars(p.sales * (1 - p.debitShare))} |`),
     ].join('\n');
-    out.aranceles_monitor = () => {
-        const lines = ['| Entidad | Concepto | Plazo | Arancel | Verificado por el monitor |', '| --- | --- | --- | --- | --- |'];
+    out.comisiones_monitor = () => {
+        const lines = ['| Entidad | Concepto | Plazo | Comisión | Verificado por cobrocontarjeta.com.ar |', '| --- | --- | --- | --- | --- |'];
         for (const e of ctx.data) {
             ctx.used.add('dj:' + e.id);
             for (const f of e.fees) {
                 // Published ceilings (Payway, Getnet) must not read as the exact fee.
                 const cap = e.ratesAreMaximum ? 'Hasta ' : '';
-                lines.push(`| ${e.name} [^dj-${e.id}] | ${f.concept} | ${f.term} | ${cap}${spanishRate(f.rate)} | ${e.lastUpdated.slice(0, 10)} |`);
+                const verified = formatGuideDate(e.lastUpdated);
+                lines.push(`| ${e.name} [^dj-${e.id}] | ${f.concept} | ${f.term} | ${cap}${spanishRate(f.rate)} | ${verified} |`);
             }
+        }
+        return lines.join('\n');
+    };
+    out.cuotas_total_vendedor = () => {
+        const iva = ctx.num('iva_general');
+        const lines = [
+            '| Proveedor | Costo total al vendedor en 3 cuotas sin interés |',
+            '| --- | --- |',
+        ];
+        for (const entity of ctx.data) {
+            const plans = entity.cuotas && entity.cuotas.plans;
+            const plan = plans && plans.find((p) => p.cuotas === 3);
+            if (!plan) continue;
+            ctx.used.add('dj:' + entity.id);
+            const credit = entity.fees.find((f) => /Crédito/i.test(f.concept));
+            const creditRates = credit ? ratePercents(credit.rate) : [];
+            const arancelPct = plan.arancel !== undefined
+                ? plan.arancel
+                : (creditRates.length ? Math.max(...creditRates) * 100 : 0);
+            const totalPct = arancelPct + plan.financing;
+            const mono = pct((totalPct / 100) * (1 + iva), 2);
+            const ri = pct(totalPct / 100, 2);
+            const prefix = entity.ratesAreMaximum ? 'hasta ' : '';
+            lines.push(`| ${entity.name} | ${prefix}${mono} (monotributista) · ${prefix}${ri} (responsable inscripto) |`);
         }
         return lines.join('\n');
     };
@@ -270,17 +296,32 @@ function isStale(dateString, referenceTime) {
     return Number.isNaN(t) || referenceTime - t > STALE_DAYS * DAY_MS;
 }
 
+function formatGuideDate(isoOrDate) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(isoOrDate)) {
+        return formatDate(`${isoOrDate}T12:00:00Z`) || isoOrDate;
+    }
+    return formatDate(isoOrDate) || isoOrDate;
+}
+
+function formatVigente(vigente) {
+    return String(vigente)
+        .replace(/\b20\d{2}-\d{2}-\d{2}\b/g, (iso) => formatGuideDate(iso))
+        .replace(/\b20\d{2}-\d{2}\b/g, (ym) => formatMonth(`${ym}-01T12:00:00Z`) || ym);
+}
+
 function footnotes(ctx) {
     const lines = [];
     for (const e of ctx.data) {
         if (!ctx.used.has('dj:' + e.id)) continue;
-        const stale = isStale(e.lastUpdated, ctx.referenceTime) ? ' ⚠️ Verificación con más de ' + STALE_DAYS + ' días.' : '';
-        lines.push(`[^dj-${e.id}]: ${e.name}: tarifas de \`data.json\`, verificadas por el monitor el ${e.lastUpdated.slice(0, 10)}. Fuente: <${e.feeUrl}>.${stale}`);
+        const stale = isStale(e.lastUpdated, ctx.referenceTime) ? ` Verificación con más de ${STALE_DAYS} días.` : '';
+        const when = formatGuideDate(e.lastUpdated);
+        lines.push(`[^dj-${e.id}]: ${e.name}: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el ${when}. Fuente: <${e.feeUrl}>.${stale}`);
     }
     for (const [key, s] of Object.entries(ctx.sources)) {
         if (!ctx.used.has(key)) continue;
-        const stale = isStale(s.verificado, ctx.referenceTime) ? ' ⚠️ Verificación con más de ' + STALE_DAYS + ' días.' : '';
-        lines.push(`[^${key}]: ${s.fuente}. Vigente: ${s.vigente}. Verificado: ${s.verificado}. <${s.url}>${stale}`);
+        const stale = isStale(s.verificado, ctx.referenceTime) ? ` Verificación con más de ${STALE_DAYS} días.` : '';
+        const when = formatGuideDate(s.verificado);
+        lines.push(`[^${key}]: ${s.fuente}. Vigente: ${formatVigente(s.vigente)}. Verificado: ${when}. <${s.url}>${stale}`);
     }
     return lines.join('\n');
 }
@@ -289,7 +330,8 @@ function staleList(ctx) {
     const stale = [];
     for (const e of ctx.data) if (isStale(e.lastUpdated, ctx.referenceTime)) stale.push(`- ${e.name} (\`data.json\`, ${e.lastUpdated.slice(0, 10)})`);
     for (const [key, s] of Object.entries(ctx.sources)) if (isStale(s.verificado, ctx.referenceTime)) stale.push(`- ${s.fuente} (${s.verificado})`);
-    return stale.length ? stale.join('\n') : `Ninguna: todas las cifras se verificaron dentro de los ${STALE_DAYS} días anteriores al ${new Date(ctx.referenceTime).toISOString().slice(0, 10)}.`;
+    const refDate = formatGuideDate(new Date(ctx.referenceTime).toISOString());
+    return stale.length ? stale.join('\n') : `Ninguna: todas las cifras se verificaron dentro de los ${STALE_DAYS} días anteriores al ${refDate}.`;
 }
 
 function render(input = load()) {
@@ -314,7 +356,7 @@ function render(input = load()) {
         throw new Error(`unknown placeholder ${whole}`);
     });
     body = body
-        .replaceAll('{{fecha_referencia}}', new Date(ctx.referenceTime).toISOString().slice(0, 10))
+        .replaceAll('{{fecha_referencia}}', formatDate(new Date(ctx.referenceTime).toISOString()) || new Date(ctx.referenceTime).toISOString().slice(0, 10))
         .replaceAll('{{dias_vencimiento}}', String(STALE_DAYS))
         .replace('{{vencidas}}', staleList(ctx));
     if (/\{\{/.test(body.replace('{{notas}}', ''))) throw new Error('unresolved placeholder: ' + body.match(/\{\{[^}]*\}\}/)[0]);

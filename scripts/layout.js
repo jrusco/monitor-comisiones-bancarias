@@ -2,6 +2,7 @@
 
 const fees = require('./fees/index.js');
 const { ORIGIN, SITE_NAME, pageUrl } = require('./site-urls');
+const { headerInner, footerInner } = require('./navigation');
 
 const esc = fees.escapeHtml;
 
@@ -59,26 +60,12 @@ function breadcrumbJsonLd(items) {
     };
 }
 
-function headerHtml(updatedHtml) {
-    const updated = updatedHtml ?? '';
-    return `    <header class="site-header">
-        <div class="wrap site-header-inner">
-            <a href="/" class="wordmark" aria-label="${SITE_NAME}, inicio">
-                <span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
-            </a>
-            ${updated ? `<p class="site-updated">${updated}</p>` : ''}
-        </div>
-    </header>`;
+function headerHtml(updatedHtml, currentSlug = '') {
+    return headerInner({ currentSlug, updatedHtml });
 }
 
-function footerHtml() {
-    return `    <footer class="site-footer">
-        <div class="wrap">
-            <p class="wordmark"><span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
-            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
-            <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
-        </div>
-    </footer>`;
+function footerHtml(currentSlug = '') {
+    return footerInner({ currentSlug });
 }
 
 function adFooterBlock() {
@@ -113,7 +100,10 @@ function renderPage({
     mainHtml,
     updatedHtml,
     ads = 'none',
+    ogType = 'website',
+    currentSlug,
 }) {
+    const pageSlug = currentSlug ?? slug;
     const canonical = pageUrl(slug);
     const socialDescription = ogDescription || description;
     const socialTitle = ogTitle || title;
@@ -148,7 +138,7 @@ function renderPage({
     <link rel="alternate" href="${esc(canonical)}" hreflang="es-AR">
     <link rel="alternate" href="${esc(canonical)}" hreflang="x-default">
 
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="${esc(ogType)}">
     <meta property="og:title" content="${esc(socialTitle)}">
     <meta property="og:description" content="${esc(socialDescription)}">
     <meta property="og:url" content="${esc(canonical)}">
@@ -174,13 +164,13 @@ ${jsonLdBlock}
 <body>
     <a class="skip-link sr-only" href="#contenido">Saltar al contenido</a>
 
-${headerHtml(updatedHtml)}
+${headerHtml(updatedHtml, pageSlug)}
 
     <main id="contenido" tabindex="-1">
 ${mainHtml}${adMain}
     </main>
 
-${footerHtml()}
+${footerHtml(pageSlug)}
 ${adPushScript(adUnits)}
 </body>
 
