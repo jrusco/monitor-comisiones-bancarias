@@ -29,6 +29,7 @@ function topicSectionHtml({
     guideLink,
     faqHtml = '',
     ctaHref = '/#calculadora',
+    ctaText = 'Calculá cuánto te queda de una venta',
 }) {
     const facts = [...extraFacts];
     const factsBlock = facts.length
@@ -63,7 +64,7 @@ ${breadcrumbVisible(breadcrumbLabel || h1)}
                 <div class="topic-table">
 ${tableHtml}
                 </div>
-                <p class="topic-cta"><a href="${esc(ctaHref)}">Calculá cuánto te queda de una venta</a></p>
+                <p class="topic-cta"><a href="${esc(ctaHref)}">${esc(ctaText)}</a></p>
 ${factsBlock}${guideBlock ? `\n${guideBlock}` : ''}${faqHtml ? `\n${faqHtml}` : ''}
 ${siblingsBlock}
             </div>

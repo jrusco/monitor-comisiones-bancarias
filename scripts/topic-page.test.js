@@ -118,22 +118,129 @@ test('mercado-pago page matches SEO title, description and WebPage JSON-LD', () 
     assert.match(html, new RegExp(`<h1>${mercadoPago.H1}</h1>`));
 });
 
-test('mercado-pago lists 24 jurisdictions matching data.json', () => {
+test('mercado-pago uses two stacked province tables, updated CTA, and matches data.json', () => {
     const entities = readData();
     const mp = entities.find((e) => e.id === 'mercadopago');
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'mercado-pago'), { entities, changelog: [] });
+    const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
+    const tableBlock = main.slice(main.indexOf('class="topic-table"'));
+    const tables = [...tableBlock.matchAll(/<table class="faq-table">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/g)];
+    assert.equal(tables.length, 2);
+    for (const [, tbody] of tables) {
+        assert.equal((tbody.match(/<tr>/g) || []).length, 24);
+    }
+    for (const set of mercadoPago.TABLE_SETS) {
+        assert.match(html, new RegExp(`<h3 class="topic-table-title">${set.heading.replace(/[()]/g, '\\$&')}</h3>`));
+        assert.match(html, new RegExp(`aria-label="${set.ariaLabel.replace(/[():]/g, '\\$&')}"`));
+    }
+    const labels = [...html.matchAll(/aria-label="([^"]+)"/g)]
+        .map((m) => m[1])
+        .filter((l) => l.startsWith('Mercado Pago:'));
+    assert.equal(new Set(labels).size, labels.length, 'province table aria-labels must be unique');
+    assert.match(html, new RegExp(`>${mercadoPago.CTA_TEXT}</a>`));
+    assert.doesNotMatch(html, /Calculá cuánto te queda de una venta/);
+    assert.match(html, /href="\/#tu-provincia"/);
     const provinces = require('./fees').provinces(entities);
     assert.equal(provinces.length, 24);
     for (const province of provinces) {
         const label = require('./fees').provinceLabel(province);
-        assert.match(html, new RegExp(`<th scope="row">${label.replace(/[()]/g, '\\$&')}</th>`));
+        const rowCount = (html.match(new RegExp(`<th scope="row">${label.replace(/[()]/g, '\\$&')}</th>`, 'g')) || []).length;
+        assert.equal(rowCount, 2, `${province} should appear in both tables`);
         const debit = mp.ratesByProvince[province].find((f) => f.concept === 'Point - Débito').rate.match(/[\d.,]+/)?.[0];
         if (debit) assert.match(html, new RegExp(debit.replace('.', '[.,]')));
     }
-    assert.match(html, /href="\/#tu-provincia"/);
     assert.match(html, /href="\/posnet\/"/);
     assert.match(html, /href="\/guia\/"/);
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
+});
+
+test('mercado-pago province tables fit the viewport without horizontal overflow', async (t) => {
+    let puppeteer;
+    try {
+        puppeteer = require('puppeteer-core');
+    } catch {
+        puppeteer = null;
+    }
+    const required = process.env.REQUIRE_BROWSER_TESTS === '1';
+    const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+    if (!puppeteer) {
+        assert.ok(!required, 'puppeteer-core is not installed');
+        t.skip('puppeteer-core not installed');
+        return;
+    }
+    if (!fs.existsSync(CHROME)) {
+        assert.ok(!required, `Chrome not found at ${CHROME}`);
+        t.skip(`Chrome not found at ${CHROME}`);
+        return;
+    }
+    const http = require('http');
+    const server = http.createServer((req, res) => {
+        const url = new URL(req.url, 'http://127.0.0.1');
+        let file = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\//, '');
+        if (file.includes('..')) {
+            res.writeHead(400);
+            res.end();
+            return;
+        }
+        const full = path.join(root, file);
+        if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+            res.writeHead(404);
+            res.end();
+            return;
+        }
+        const type = full.endsWith('.css') ? 'text/css' : full.endsWith('.js') ? 'application/javascript' : 'text/html';
+        res.writeHead(200, { 'Content-Type': type });
+        res.end(fs.readFileSync(full));
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}/`;
+    const browser = await puppeteer.launch({
+        executablePath: CHROME,
+        headless: true,
+        args: ['--no-sandbox', '--font-render-hinting=none'],
+    });
+    const widths = [320, 360, 390, 1440];
+    try {
+        for (const w of widths) {
+            const page = await browser.newPage();
+            await page.setViewport({ width: w, height: 900, deviceScaleFactor: 1 });
+            await page.goto(`${base}mercado-pago/index.html`, { waitUntil: 'networkidle0', timeout: 60000 });
+            await page.evaluate(() => document.fonts.ready);
+            const metrics = await page.evaluate(() => {
+                const vw = document.documentElement.clientWidth;
+                const edgeViolations = [];
+                const within = (right, limit, label) => {
+                    if (right > limit + 1) edgeViolations.push({ label, right, limit });
+                };
+                document.querySelectorAll('.faq-table-scroll').forEach((wrap, wi) => {
+                    const contentRight = wrap.getBoundingClientRect().left + wrap.scrollWidth;
+                    wrap.querySelectorAll('th, td').forEach((cell, ci) => {
+                        within(cell.getBoundingClientRect().right, contentRight, `table ${wi} cell ${ci}`);
+                        within(cell.getBoundingClientRect().right, vw, `table ${wi} cell ${ci} viewport`);
+                    });
+                });
+                return {
+                    scrollWidth: document.documentElement.scrollWidth,
+                    clientWidth: document.documentElement.clientWidth,
+                    overflowingTables: [...document.querySelectorAll('.faq-table-scroll')].filter(
+                        (el) => el.scrollWidth > el.clientWidth
+                    ).map((el) => ({
+                        table: el.getAttribute('aria-label'),
+                        scrollWidth: el.scrollWidth,
+                        clientWidth: el.clientWidth,
+                    })),
+                    edgeViolationCount: edgeViolations.length,
+                };
+            });
+            assert.equal(metrics.scrollWidth, metrics.clientWidth, `page horizontal scroll at ${w}px`);
+            assert.deepEqual(metrics.overflowingTables, [], `table overflow at ${w}px`);
+            assert.equal(metrics.edgeViolationCount, 0, `clipped cells at ${w}px`);
+            await page.close();
+        }
+    } finally {
+        await browser.close();
+        await new Promise((resolve) => server.close(resolve));
+    }
 });
 
 test('build-pages writes mercado-pago/index.html and sitemap entry', () => {

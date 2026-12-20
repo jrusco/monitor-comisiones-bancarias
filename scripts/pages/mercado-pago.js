@@ -13,12 +13,25 @@ const H1 = 'Comisiones de Mercado Pago por provincia';
 const TITLE = 'Comisiones de Mercado Pago por provincia: Point y QR (2026)';
 const DESCRIPTION = 'Consultá cuánto cobra Mercado Pago de comisión por cobrar con Point y QR en cada provincia, con los plazos de acreditación. Datos verificados cada semana.';
 const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
+const CTA_TEXT = 'Calculá cuánto te queda en tu provincia';
 
-const RATE_COLUMNS = [
-    { concept: 'Point - Débito', term: 'En el momento', head: 'Point débito' },
-    { concept: 'Point - Crédito', term: 'En el momento', head: 'Point crédito al instante' },
-    { concept: 'Point - Crédito', term: '10 días', head: 'Point crédito a 10 días' },
-    { concept: 'QR', term: 'En el momento', head: 'QR' },
+const TABLE_SETS = [
+    {
+        heading: 'Point débito y QR por provincia',
+        ariaLabel: 'Mercado Pago: Point débito y QR por provincia',
+        columns: [
+            { concept: 'Point - Débito', term: 'En el momento', head: 'Point débito' },
+            { concept: 'QR', term: 'En el momento', head: 'QR' },
+        ],
+    },
+    {
+        heading: 'Point crédito por provincia',
+        ariaLabel: 'Mercado Pago: Point crédito por provincia',
+        columns: [
+            { concept: 'Point - Crédito', term: 'En el momento', head: 'Point crédito al instante' },
+            { concept: 'Point - Crédito', term: '10 días', head: 'Point crédito a 10 días' },
+        ],
+    },
 ];
 
 function provinceFee(mp, province, concept, term) {
@@ -40,25 +53,30 @@ function debitExtent(entities) {
     return { min, max };
 }
 
-function renderProvinceTable(mp, entities) {
+function renderProvinceTableBlock(mp, entities, set) {
     const provinces = fees.provinces(entities);
-    const head = RATE_COLUMNS.map((c) => `<th scope="col">${esc(c.head)}</th>`).join('');
+    const head = set.columns.map((c) => `<th scope="col">${esc(c.head)}</th>`).join('');
     const body = provinces.map((province) => {
-        const cells = RATE_COLUMNS.map((c) => {
+        const cells = set.columns.map((c) => {
             const fee = provinceFee(mp, province, c.concept, c.term);
             return `<td>${rateCell(fee)}</td>`;
         }).join('');
         return `<tr><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
     }).join('\n                    ');
-    return `                <div class="faq-table-scroll" tabindex="0" role="region" aria-label="Comisiones de Mercado Pago por provincia">
+    return `                <h3 class="topic-table-title">${esc(set.heading)}</h3>
+                <div class="faq-table-scroll" tabindex="0" role="region" aria-label="${esc(set.ariaLabel)}">
                     <table class="faq-table">
-                        <caption class="sr-only">Comisiones de Mercado Pago por provincia</caption>
+                        <caption class="sr-only">${esc(set.heading)}</caption>
                         <thead><tr><th scope="col">Provincia</th>${head}</tr></thead>
                         <tbody>
                     ${body}
                         </tbody>
                     </table>
                 </div>`;
+}
+
+function renderProvinceTables(mp, entities) {
+    return TABLE_SETS.map((set) => renderProvinceTableBlock(mp, entities, set)).join('\n');
 }
 
 function pageMeta({ entities }) {
@@ -78,11 +96,11 @@ function pageMeta({ entities }) {
 function renderBody({ entities }) {
     const mp = entityById(entities, 'mercadopago');
     const { min, max } = debitExtent(entities);
-    const answerHtml = `Mercado Pago publica comisiones distintas según la provincia de tu domicilio fiscal. En Point débito con acreditación en el momento van de <strong>${rateHtml(min)}</strong> a <strong>${rateHtml(max)}</strong>; la tabla lista las 24 jurisdicciones con Point y QR.`;
+    const answerHtml = `Mercado Pago publica comisiones distintas según la provincia de tu domicilio fiscal. En Point débito con acreditación en el momento van de <strong>${rateHtml(min)}</strong> a <strong>${rateHtml(max)}</strong>; las tablas listan las 24 jurisdicciones con Point y QR.`;
 
     const now = buildTime(entities);
     markStale(entities, now);
-    const tableHtml = renderProvinceTable(mp, entities);
+    const tableHtml = renderProvinceTables(mp, entities);
     const metaHtml = providerFootHtml(mp, now);
 
     const noteItems = providerNoteItems(mp, entities)
@@ -103,7 +121,18 @@ function renderBody({ entities }) {
         extraFacts: factsRendered,
         guideLink: GUIDE_LINK,
         ctaHref: '/#tu-provincia',
+        ctaText: CTA_TEXT,
     });
 }
 
-module.exports = { pageMeta, renderBody, PAGE_ID, SLUG, H1, TITLE, DESCRIPTION };
+module.exports = {
+    pageMeta,
+    renderBody,
+    PAGE_ID,
+    SLUG,
+    H1,
+    TITLE,
+    DESCRIPTION,
+    CTA_TEXT,
+    TABLE_SETS,
+};
