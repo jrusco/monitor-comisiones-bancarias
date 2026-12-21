@@ -1,0 +1,156 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const fees = require('./fees/index.js');
+const { buildPageHtml } = require('./build-pages');
+const { publishedPageDefs } = require('./page-registry');
+const { renderLeadMoney, leadAmount, leadCells, SALE } = require('./topic-lead');
+const { waitingCost, termCalendarDays, inflationSource } = require('./waiting-cost');
+
+const root = path.join(__dirname, '..');
+const entities = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
+const INFLATION = { monthly: 0.022, verified: '2026-12-10' };
+const SYNTHETIC = (extra = {}) => ({ id: 'x', name: 'X', lastUpdated: '2026-12-20T08:00:00.000Z', ...extra });
+const FEE = (rate, term, concept = 'Crédito') => ({ concept, term, rate });
+
+const pageHtml = (id) => buildPageHtml(publishedPageDefs().find((p) => p.id === id), { entities, changelog: [] });
+const keepAmounts = (html) => [...html.matchAll(/<dd>Te quedan(?: al menos)? <strong>(\$[\d.]+)<\/strong><\/dd>/g)].map((m) => m[1]);
+const numeric = (text) => Number(text.replace(/[$.]/g, ''));
+
+test('lead amount = sale minus commission with IVA (fees.calculate) minus the cost of waiting', () => {
+    const entity = SYNTHETIC();
+    const fee = FEE('2% + IVA', '10 días');
+    const out = leadAmount(entity, fee, { inflation: INFLATION.monthly });
+    const calc = fees.calculate({ min: 2, max: 2 }, SALE, true);
+    assert.equal(out.commissionWithIva, calc.feeMax);
+    assert.equal(Math.round(out.commissionWithIva), 2420);
+    assert.equal(out.wait, waitingCost(SALE, 10, INFLATION.monthly));
+    assert.equal(Math.round(out.wait), 723);
+    assert.equal(out.keep, Math.round(SALE - 2420 - waitingCost(SALE, 10, INFLATION.monthly)));
+    assert.equal(out.keep, 96857);
+    assert.equal(out.atLeast, false);
+});
+
+test('lead amount: business days wait 7/5 as long as calendar days', () => {
+    const entity = SYNTHETIC();
+    const out = leadAmount(entity, FEE('2% + IVA', '8 días hábiles'), { inflation: INFLATION.monthly });
+    assert.equal(out.calendarDays, 8 * 7 / 5);
+    assert.equal(out.wait, waitingCost(SALE, 11.2, INFLATION.monthly));
+});
+
+test('lead amount: instant payout waits 0 days, so the amount is sale minus commission with IVA', () => {
+    const out = leadAmount(SYNTHETIC(), FEE('3% + IVA', 'En el momento'), { inflation: INFLATION.monthly });
+    assert.equal(out.wait, 0);
+    assert.equal(out.keep, Math.round(SALE - 3630));
+});
+
+test('a published ceiling or a range keeps the worst case and says "al menos"', () => {
+    const ceiling = leadAmount(SYNTHETIC({ ratesAreMaximum: true }), FEE('2% + IVA', 'En el momento'), { inflation: INFLATION.monthly });
+    assert.equal(ceiling.atLeast, true);
+    const range = leadAmount(SYNTHETIC(), FEE('1.4% - 1.6% + IVA (según marca)', 'En el momento'), { inflation: INFLATION.monthly });
+    assert.equal(range.atLeast, true);
+    assert.equal(range.keep, Math.round(SALE - 1600 * 1.21));
+});
+
+test('a fee without IVA in the source is not charged IVA', () => {
+    const out = leadAmount(SYNTHETIC(), FEE('0.6%', 'Inmediato', 'Clave DNI (Token)'), { inflation: INFLATION.monthly });
+    assert.equal(out.keep, Math.round(SALE - 600));
+});
+
+test('the lead needs exactly 2 cases with a label and a fee row', () => {
+    const entity = SYNTHETIC();
+    const fee = FEE('2% + IVA', 'En el momento');
+    assert.throws(() => leadCells(entity, [{ label: 'a', fee }], { inflation: 0.02 }), /exactly 2/);
+    assert.throws(() => leadCells(entity, [{ label: 'a', fee }, { label: '', fee }], { inflation: 0.02 }), /label and a fee/);
+});
+
+test('a payout term the build cannot read fails the build', () => {
+    const entity = SYNTHETIC();
+    const cases = [
+        { label: 'a', fee: FEE('2% + IVA', 'En el momento') },
+        { label: 'b', fee: FEE('2% + IVA', 'Cuando acredite') },
+    ];
+    assert.throws(() => renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION }), /known format/);
+});
+
+test('the assumptions line states the waiting cost, the inflation rate and its verification date', () => {
+    const entity = SYNTHETIC();
+    const cases = [
+        { label: 'a', fee: FEE('2% + IVA', 'En el momento') },
+        { label: 'b', fee: FEE('2% + IVA', '10 días') },
+    ];
+    const html = renderLeadMoney({ entity, cases, entities: [entity], inflation: { monthly: 0.03, verified: '2026-11-01' } });
+    assert.match(html, /el costo de esperar la plata/);
+    assert.match(html, /inflación de 3 % por mes/);
+    assert.match(html, /verificada el 1 de nov de 2026/);
+    assert.match(html, /La calculadora no suma ese costo/);
+    assert.match(html, /responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA/);
+    assert.doesNotMatch(html, /Tu contrato puede tener una comisión menor/);
+    assert.doesNotMatch(html, /Te quedan al menos/);
+});
+
+test('providers that publish ceilings say so once: "Te quedan al menos" and "Tu contrato puede tener una comisión menor"', () => {
+    const entity = SYNTHETIC({ ratesAreMaximum: true });
+    const cases = [
+        { label: 'a', fee: FEE('2% + IVA', '1 día hábil', 'Débito') },
+        { label: 'b', fee: FEE('3% + IVA', '8 días hábiles') },
+    ];
+    const html = renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION });
+    assert.equal((html.match(/Te quedan al menos/g) || []).length, 2);
+    assert.equal((html.match(/Tu contrato puede tener una comisión menor\./g) || []).length, 1);
+});
+
+test('the lead marks inflation older than 90 days as stale, and only then', () => {
+    const entity = SYNTHETIC();
+    const cases = [
+        { label: 'a', fee: FEE('2% + IVA', 'En el momento') },
+        { label: 'b', fee: FEE('2% + IVA', '10 días') },
+    ];
+    const stale = renderLeadMoney({ entity, cases, entities: [entity], inflation: { monthly: 0.022, verified: '2026-06-01' } });
+    assert.match(stale, /class="provider-stale">La inflación del cálculo se verificó hace más de 90 días/);
+    const fresh = renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION });
+    assert.doesNotMatch(fresh, /provider-stale/);
+});
+
+test('the optional fork line sits under the cells', () => {
+    const entity = SYNTHETIC();
+    const cases = [
+        { label: 'a', fee: FEE('2% + IVA', 'En el momento') },
+        { label: 'b', fee: FEE('2% + IVA', '10 días') },
+    ];
+    const html = renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION, fork: 'Si sos monotributista, el IVA es tuyo.' });
+    assert.ok(html.indexOf('</dl>') < html.indexOf('topic-lead-fork'));
+    assert.match(html, /Si sos monotributista, el IVA es tuyo\./);
+});
+
+test('every lead on the six topic pages is 2 amounts, each commission-with-IVA and waiting-cost exact', () => {
+    const inflation = inflationSource().monthly;
+    const pages = {
+        posnet: 'clover', 'mercado-pago': 'mercadopago', 'uala-bis': 'uala', getnet: 'getnet', 'naranja-x': 'naranjax', payway: 'bna',
+    };
+    for (const [id, entityId] of Object.entries(pages)) {
+        const html = pageHtml(id);
+        const shown = keepAmounts(html);
+        assert.equal(shown.length, 2, `${id} shows 2 lead amounts`);
+        const entity = entities.find((e) => e.id === entityId);
+        // Each shown amount is reachable from some fee row of the provider by the same arithmetic.
+        const reachable = new Set(entity.fees.map((fee) => {
+            const opt = fees.options([entity], fees.paymentType(fee.concept)).find((o) => o.term === fee.term);
+            if (!opt) return null;
+            const calc = fees.calculate(opt, SALE, !fees.lacksIVA(fee));
+            return Math.round(calc.keepMin - waitingCost(SALE, termCalendarDays(fee.term), inflation));
+        }).filter((n) => n !== null));
+        for (const amount of shown) assert.ok(reachable.has(numeric(amount)), `${id}: ${amount} is not commission + IVA + waiting cost of any fee row`);
+    }
+});
+
+test('the Mercado Pago lead for Buenos Aires equals the /guia/ worked example', () => {
+    const guia = pageHtml('guia');
+    const guiaKeep = [...guia.matchAll(/<dl class="g-keep">[\s\S]*?<\/dl>/g)][0][0]
+        .match(/<strong>(\$[\d.]+)<\/strong>/g).map((m) => m.replace(/<\/?strong>/g, ''));
+    assert.equal(guiaKeep.length, 2);
+    assert.deepEqual(keepAmounts(pageHtml('mercado-pago')), guiaKeep);
+});

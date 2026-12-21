@@ -1,11 +1,10 @@
 'use strict';
 
-const { rateHtml, rateCell, providerFootHtml, providerNoteItems, buildTime } = require('../render-provider-html');
-const { topicSectionHtml, entityById, webPageJsonLd } = require('../topic-page');
+const { rateCell } = require('../render-provider-html');
+const { topicSectionHtml, drawerHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
+const { renderLeadMoney } = require('../topic-lead');
 const { pageLastmodIso } = require('../sitemap');
-const { markStale } = require('../verification-date');
 const fees = require('../fees/index.js');
-const { faqTableScrollOpen, faqTableScrollClose } = require('../faq-table-scroll');
 
 const esc = fees.escapeHtml;
 const PAGE_ID = 'mercado-pago';
@@ -41,43 +40,31 @@ function provinceFee(mp, province, concept, term) {
     return row;
 }
 
-function debitExtent(entities) {
-    const mp = entityById(entities, 'mercadopago');
-    const rows = fees.provinces(entities).map((p) => provinceFee(mp, p, 'Point - Débito', 'En el momento'));
-    const pct = (fee) => fees.parseRates(fee.rate)[0] ?? 0;
-    let min = rows[0];
-    let max = rows[0];
-    for (const fee of rows) {
-        if (pct(fee) < pct(min)) min = fee;
-        if (pct(fee) > pct(max)) max = fee;
-    }
-    return { min, max };
-}
-
-function renderProvinceTableBlock(mp, entities, set) {
+// One province table in a closed drawer: 3 columns, 24 rows, no sideways scroll region.
+function renderProvinceDrawer(mp, entities, set) {
     const provinces = fees.provinces(entities);
-    const head = set.columns.map((c) => `<th scope="col">${esc(c.head)}</th>`).join('');
+    const head = set.columns.map((c) => `<th scope="col" class="num">${esc(c.head)}</th>`).join('');
     const body = provinces.map((province) => {
         const cells = set.columns.map((c) => {
             const fee = provinceFee(mp, province, c.concept, c.term);
-            return `<td>${rateCell(fee)}</td>`;
+            return `<td class="num">${rateCell(fee)}</td>`;
         }).join('');
         return `<tr><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
     }).join('\n                    ');
-    return `                <h2 class="topic-table-title">${esc(set.heading)}</h2>
-                ${faqTableScrollOpen(set.ariaLabel)}
-                    <table class="faq-table">
-                        <caption class="sr-only">${esc(set.heading)}</caption>
+    return drawerHtml({
+        summary: `Ver las ${provinces.length} provincias: ${set.heading}`,
+        bodyHtml: `<table class="faq-table">
+                        <caption class="sr-only">${esc(set.ariaLabel)}</caption>
                         <thead><tr><th scope="col">Provincia</th>${head}</tr></thead>
                         <tbody>
                     ${body}
                         </tbody>
-                    </table>
-                ${faqTableScrollClose}`;
+                    </table>`,
+    });
 }
 
-function renderProvinceTables(mp, entities) {
-    return TABLE_SETS.map((set) => renderProvinceTableBlock(mp, entities, set)).join('\n');
+function renderProvinceDrawers(mp, entities) {
+    return TABLE_SETS.map((set) => renderProvinceDrawer(mp, entities, set));
 }
 
 function pageMeta({ entities }) {
@@ -96,20 +83,27 @@ function pageMeta({ entities }) {
 
 function renderBody({ entities }) {
     const mp = entityById(entities, 'mercadopago');
-    const { min, max } = debitExtent(entities);
-    const answerHtml = `Mercado Pago publica comisiones distintas según la provincia de tu domicilio fiscal. En Point débito con acreditación en el momento van de <strong>${rateHtml(min)}</strong> a <strong>${rateHtml(max)}</strong>; las tablas listan las 24 jurisdicciones con Point y QR.`;
+    const answerHtml = `Mercado Pago cobra distinto según la provincia de tu domicilio fiscal. Estos montos son para la provincia de ${fees.DEFAULT_PROVINCE}.`;
 
-    const now = buildTime(entities);
-    markStale(entities, now);
-    const tableHtml = renderProvinceTables(mp, entities);
-    const metaHtml = providerFootHtml(mp, now);
+    const credit = (term) => {
+        const fee = mp.fees.find((f) => f.concept === 'Point - Crédito' && f.term === term);
+        if (!fee) throw new Error(`mercado-pago page: no Point crédito fee at "${term}"`);
+        return fee;
+    };
+    const leadHtml = renderLeadMoney({
+        entity: mp,
+        entities,
+        cases: [
+            { label: 'Crédito, cobrás en el momento', fee: credit('En el momento') },
+            { label: 'Crédito, cobrás a 10 días', fee: credit('10 días') },
+        ],
+    });
 
-    const noteItems = providerNoteItems(mp, entities)
-        .filter((n) => !n.startsWith('Comisiones de la provincia de'));
+    const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(mp, entities);
     const factsRendered = [
         'Las comisiones aplican según la provincia del domicilio fiscal que tenés registrado en Mercado Pago.',
         'Point y QR tienen tablas distintas en la fuente oficial; acá están reunidas por jurisdicción.',
-        ...noteItems,
+        ...noteItems.filter((n) => !n.startsWith('Comisiones de la provincia de')),
     ];
 
     return topicSectionHtml({
@@ -117,9 +111,12 @@ function renderBody({ entities }) {
         breadcrumbLabel: 'Mercado Pago por provincia',
         h1: H1,
         answerHtml,
+        leadHtml,
         metaHtml,
+        tableTitle: `Comisiones de ${fees.displayName(mp.name)}`,
         tableHtml,
         extraFacts: factsRendered,
+        drawers: renderProvinceDrawers(mp, entities),
         guideLink: GUIDE_LINK,
         ctaHref: '/#tu-provincia',
         ctaText: CTA_TEXT,

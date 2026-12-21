@@ -1,6 +1,5 @@
 'use strict';
 
-const { rateHtml } = require('../render-provider-html');
 const {
     topicSectionHtml,
     entityById,
@@ -8,7 +7,9 @@ const {
     renderTopicCuotasSection,
     webPageJsonLd,
 } = require('../topic-page');
+const { renderLeadMoney } = require('../topic-lead');
 const { pageLastmodIso } = require('../sitemap');
+const fees = require('../fees/index.js');
 
 const PAGE_ID = 'uala-bis';
 const SLUG = 'uala-bis';
@@ -41,23 +42,31 @@ function renderBody({ entities }) {
     const uala = entityById(entities, 'uala');
     const debit = needFee(uala, 'mPOS débito', (c) => /mPOS - Débito/.test(c));
     const credit = needFee(uala, 'mPOS crédito', (c) => /mPOS - Crédito/.test(c));
-    const link = needFee(uala, 'link de pago', (c) => /Link de Pago/.test(c));
 
-    const when = 'acreditación en el momento';
-    const answerHtml = `Ualá Bis cobra <strong>${rateHtml(debit)}</strong> en débito con el lector mPOS, <strong>${rateHtml(credit)}</strong> en crédito con el lector y <strong>${rateHtml(link)}</strong> con link de pago, con ${when} en los tres medios.`;
+    const answerHtml = 'Ualá Bis es el lector de Ualá para cobrar con tarjeta y con link de pago, con acreditación en el momento.';
+
+    const leadHtml = renderLeadMoney({
+        entity: uala,
+        entities,
+        cases: [
+            { label: 'Con débito (lector mPOS)', fee: debit },
+            { label: 'Con crédito (lector mPOS)', fee: credit },
+        ],
+    });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(uala, entities);
-    const combinedTable = `${tableHtml}${renderTopicCuotasSection(uala)}`;
-    const extraFacts = noteItems;
 
     return topicSectionHtml({
         pageId: PAGE_ID,
         breadcrumbLabel: 'Ualá Bis',
         h1: H1,
         answerHtml,
+        leadHtml,
         metaHtml,
-        tableHtml: combinedTable,
-        extraFacts,
+        tableTitle: `Comisiones de ${fees.displayName(uala.name)}`,
+        tableHtml,
+        extraFacts: noteItems.filter((line) => !/^Crédito en cuotas sin interés/.test(line)),
+        drawers: [renderTopicCuotasSection(uala)].filter(Boolean),
         guideLink: GUIDE_LINK,
     });
 }

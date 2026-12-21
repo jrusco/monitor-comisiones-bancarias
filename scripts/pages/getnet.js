@@ -1,6 +1,5 @@
 'use strict';
 
-const { rateHtml } = require('../render-provider-html');
 const {
     topicSectionHtml,
     entityById,
@@ -8,10 +7,10 @@ const {
     renderTopicCuotasSection,
     webPageJsonLd,
 } = require('../topic-page');
+const { renderLeadMoney } = require('../topic-lead');
 const { pageLastmodIso } = require('../sitemap');
 const fees = require('../fees/index.js');
 
-const esc = fees.escapeHtml;
 const PAGE_ID = 'getnet';
 const SLUG = 'getnet';
 const H1 = 'Comisiones de Getnet: débito, crédito, QR y cuotas';
@@ -23,16 +22,6 @@ function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
     if (!fee) throw new Error(`getnet page: no ${label} fee for "${entity.id}"`);
     return fee;
-}
-
-function capRate(fee) {
-    return `hasta ${rateHtml(fee)}`;
-}
-
-function whenPhrase(term) {
-    const cell = fees.termCell(term);
-    if (/inmediat|momento/i.test(cell)) return 'con acreditación inmediata';
-    return `con acreditación a ${esc(cell.toLowerCase())}`;
 }
 
 function pageMeta({ entities }) {
@@ -52,15 +41,21 @@ function pageMeta({ entities }) {
 function renderBody({ entities }) {
     const getnet = entityById(entities, 'getnet');
     const isNow = (term) => /inmediat|santander/i.test(String(term));
-    const debitStd = needFee(getnet, 'débito a plazo', (c, t) => c === 'Débito' && !isNow(t));
     const creditStd = needFee(getnet, 'crédito a plazo', (c, t) => c === 'Crédito' && !isNow(t));
-    const qr = needFee(getnet, 'QR', (c) => /^QR/.test(c));
+    const creditNow = needFee(getnet, 'crédito inmediato', (c, t) => c === 'Crédito' && isNow(t));
 
-    const answerHtml = `Getnet publica comisiones máximas de <strong>${capRate(debitStd)}</strong> en débito ${whenPhrase(debitStd.term)}, <strong>${capRate(creditStd)}</strong> en crédito en 1 pago ${whenPhrase(creditStd.term)} y <strong>${capRate(qr)}</strong> en QR con dinero en cuenta ${whenPhrase(qr.term)}. La acreditación inmediata en débito y crédito solo aplica con cuenta en Santander; las cuotas sin interés están en la tabla de más abajo.`;
+    const answerHtml = 'Getnet publica comisiones máximas. La acreditación inmediata en débito y crédito solo aplica con cuenta en Santander.';
+
+    const leadHtml = renderLeadMoney({
+        entity: getnet,
+        entities,
+        cases: [
+            { label: 'Crédito a 8 días hábiles', fee: creditStd },
+            { label: 'Crédito inmediato (Santander)', fee: creditNow },
+        ],
+    });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(getnet, entities);
-    const combinedTable = `${tableHtml}${renderTopicCuotasSection(getnet)}`;
-
     const factsRendered = noteItems.filter((line) => !/^Crédito en cuotas sin interés/.test(line));
 
     return topicSectionHtml({
@@ -68,9 +63,12 @@ function renderBody({ entities }) {
         breadcrumbLabel: 'Getnet',
         h1: H1,
         answerHtml,
+        leadHtml,
         metaHtml,
-        tableHtml: combinedTable,
+        tableTitle: `Comisiones de ${fees.displayName(getnet.name)}`,
+        tableHtml,
         extraFacts: factsRendered,
+        drawers: [renderTopicCuotasSection(getnet)].filter(Boolean),
         guideLink: GUIDE_LINK,
     });
 }

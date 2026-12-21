@@ -1,7 +1,7 @@
 'use strict';
 
-const { rateHtml } = require('../render-provider-html');
 const { topicSectionHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
+const { renderLeadMoney } = require('../topic-lead');
 const { pageLastmodIso } = require('../sitemap');
 const fees = require('../fees/index.js');
 
@@ -36,9 +36,17 @@ function renderBody({ entities }) {
     const nx = entityById(entities, 'naranjax');
     const debit = needFee(nx, 'débito', (c) => /Débito/.test(c));
     const credit = needFee(nx, 'crédito', (c) => /Crédito/.test(c));
-    const qr = needFee(nx, 'QR dinero en cuenta', (c) => /^QR/.test(c));
 
-    const answerHtml = `Naranja X publica <strong>${rateHtml(debit)}</strong> en débito con Tap o QR, <strong>${rateHtml(credit)}</strong> en crédito con Tap o QR y <strong>${rateHtml(qr)}</strong> en QR con dinero en cuenta; los tres medios acreditan en el momento desde la app.`;
+    const answerHtml = 'Naranja X cobra con Tap o QR y acredita en el momento desde la app, en los tres medios.';
+
+    const leadHtml = renderLeadMoney({
+        entity: nx,
+        entities,
+        cases: [
+            { label: 'Con débito (Tap o QR)', fee: debit },
+            { label: 'Con crédito (Tap o QR)', fee: credit },
+        ],
+    });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(nx, entities);
 
@@ -47,7 +55,9 @@ function renderBody({ entities }) {
         breadcrumbLabel: 'Naranja X',
         h1: H1,
         answerHtml,
+        leadHtml,
         metaHtml,
+        tableTitle: `Comisiones de ${fees.displayName(nx.name)}`,
         tableHtml,
         extraFacts: noteItems,
         guideLink: GUIDE_LINK,

@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { formatDate, formatMonth } = require('./verification-date');
+const { waitingCost, STALE_DAYS, BUSINESS_TO_CALENDAR, isStale } = require('./waiting-cost');
 
 const ROOT = path.join(__dirname, '..');
 const PATHS = {
@@ -17,9 +18,6 @@ const PATHS = {
     template: path.join(ROOT, 'docs', 'guia-costos', 'guia.template.md'),
     out: path.join(ROOT, 'docs', 'guia-costos-reales-comercios.md'),
 };
-const STALE_DAYS = 90;
-const DAY_MS = 24 * 60 * 60 * 1000;
-const BUSINESS_TO_CALENDAR = 7 / 5;
 
 function formatNumber(n, decimals) {
     const fixed = Math.abs(n).toFixed(decimals);
@@ -87,10 +85,6 @@ function makeContext({ data, sources }) {
 }
 
 // ---------------------------------------------------------------- model
-
-function waitingCost(amount, calendarDays, monthlyInflation) {
-    return amount * (1 - 1 / Math.pow(1 + monthlyInflation, calendarDays / 30));
-}
 
 function providers(ctx) {
     const iva = ctx.num('iva_general');
@@ -301,11 +295,6 @@ function tables(ctx) {
 }
 
 // ---------------------------------------------------------------- render
-
-function isStale(dateString, referenceTime) {
-    const t = new Date(dateString).getTime();
-    return Number.isNaN(t) || referenceTime - t > STALE_DAYS * DAY_MS;
-}
 
 function formatGuideDate(isoOrDate) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(isoOrDate)) {
