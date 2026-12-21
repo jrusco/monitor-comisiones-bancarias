@@ -264,16 +264,25 @@ a:hover { color: var(--color-ink); }
     .home-answer { font-size: var(--text-title); line-height: var(--text-title--line-height); }
     .lead { font-size: var(--text-title); line-height: var(--text-title--line-height); }
 }
-.calc-grid { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
-@media (min-width: 1024px) {
-    .calc-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-8); align-items: start; margin-top: var(--space-8); }
-    .calc-card { position: sticky; top: var(--space-4); }
+/* One form holds the inputs, the results and the settings, so app.js reads
+   medio, cuotas and orden from it. Phones: one column in DOM order, so live
+   results sit under the amount. 768 px and up: inputs and settings left,
+   results right. */
+.calc-form { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.calc-main, .calc-settings, .results { min-width: 0; }
+@media (min-width: 768px) {
+    .calc-form {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        grid-template-areas: "main results" "settings results";
+        grid-template-rows: auto 1fr;
+        column-gap: var(--space-8);
+        align-items: start;
+        margin-top: var(--space-8);
+    }
+    .calc-main { grid-area: main; }
+    .results { grid-area: results; }
+    .calc-settings { grid-area: settings; }
 }
-.calc-card {
-    background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: var(--space-4);
-    box-shadow: 0 1px 2px rgb(27 27 31 / 0.04), 0 8px 24px rgb(27 27 31 / 0.06);
-}
-@media (min-width: 768px) { .calc-card { padding: var(--space-6); } }
 .calc-label { display: block; font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 600; color: var(--color-ink-soft); }
 
 .amount-field { display: flex; align-items: baseline; gap: var(--space-1); border-bottom: 2px solid var(--color-ink); margin: 0 0 var(--space-4); }
@@ -286,11 +295,6 @@ a:hover { color: var(--color-ink); }
 .amount-field:focus-within { border-bottom-color: var(--color-focus); box-shadow: 0 2px 0 var(--color-focus); }
 .amount-field:has(input[aria-invalid="true"]) { border-bottom-color: var(--color-fee); box-shadow: 0 2px 0 var(--color-fee); }
 .amount-error { font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 600; color: var(--color-fee); margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
-.calc-peek { font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 600; color: var(--color-keep-deep); margin: calc(-1 * var(--space-2)) 0 var(--space-4); min-height: var(--text-meta--line-height); }
-.calc-peek:empty { visibility: hidden; }
-.amount-field:has(input[aria-invalid="true"]) ~ .calc-peek { display: none; }
-@media (min-width: 1024px) { .calc-peek { display: none; } }
-
 /* Segmented control: payment type AND the new sort order share it. */
 .segmented { border: 0; padding: 0; margin: 0; min-width: 0; }
 .segmented + .segmented { margin-top: var(--space-4); }
@@ -300,14 +304,14 @@ a:hover { color: var(--color-ink); }
 .segmented-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .segmented-options span {
     display: inline-flex; align-items: center; justify-content: center; min-height: var(--size-target); min-width: var(--size-target); padding: 0 var(--space-4);
-    border-radius: var(--radius-pill); background: var(--color-sunken); font-weight: 600;
+    border: 1px solid var(--color-ink-muted); border-radius: var(--radius-md); background: var(--color-paper); font-weight: 600;
     font-size: var(--text-body); line-height: var(--text-body--line-height); cursor: pointer;
     transition: background-color var(--duration-state) var(--ease-out), color var(--duration-state) var(--ease-out);
 }
-.segmented-options input:checked + span { background: var(--color-ink); color: var(--color-paper); }
+.segmented-options input:checked + span { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
 .segmented-options input:disabled + span { opacity: 0.5; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) {
-    .segmented-options label:hover input:not(:checked):not(:disabled) + span { background: var(--color-line); }
+    .segmented-options label:hover input:not(:checked):not(:disabled) + span { background: var(--color-sunken); }
     .iva-toggle:hover { color: var(--color-ink); }
 }
 .segmented-options input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
@@ -315,8 +319,8 @@ a:hover { color: var(--color-ink); }
    control groups have 16), so it reads as part of Crédito. The selector beats
    ".segmented + .segmented". */
 .cuotas-picker { display: none; }
-.calc-card .segmented.cuotas-picker { margin-top: var(--space-2); }
-.calc-card:has(input[name="medio"][value="credito"]:checked) .cuotas-picker { display: block; }
+.calc-main .segmented.cuotas-picker { margin-top: var(--space-2); }
+.calc-form:has(input[name="medio"][value="credito"]:checked) .cuotas-picker { display: block; }
 /* Sort order: two equal halves on phones so the longer label never wraps alone. */
 .sort-options label { flex: 1 1 0; }
 .sort-options span { width: 100%; justify-content: center; padding: 0 var(--space-3); white-space: nowrap; }
@@ -364,13 +368,10 @@ a:hover { color: var(--color-ink); }
 .results-list { list-style: none; margin: 0; padding: 0; transition: opacity var(--duration-state) var(--ease-out); }
 .results-list[data-stale] { opacity: 0.35; }
 .result-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-1); border-bottom: 1px solid var(--color-line); }
-.result-row.is-best { background: var(--color-keep-tint); border-radius: var(--radius-lg); border-bottom-color: transparent; padding: var(--space-3); margin: 0 calc(-1 * var(--space-2)) var(--space-1); }
-.result-row.is-best:has(+ .is-best) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; border-bottom-color: rgb(10 125 85 / 0.18); }
-.result-row.is-best + .is-best { border-top-left-radius: 0; border-top-right-radius: 0; }
 /* Logo tile: one treatment for SVG and PNG. 40px, 8px radius, hairline ring
    drawn over the artwork so white tiles (Galicia, Getnet, Payway, NX) still
    have an edge on a white surface. */
-.result-logo, .provider-logo {
+.result-logo {
     width: var(--size-tile); height: var(--size-tile); flex: none; border-radius: var(--radius-md);
     object-fit: contain; overflow: hidden; outline: 1px solid rgb(27 27 31 / 0.08); outline-offset: -1px;
 }
@@ -400,7 +401,6 @@ a:hover { color: var(--color-ink); }
     .result-who { min-width: 7rem; }
 }
 .result-empty { padding: var(--space-4) 0; color: var(--color-ink-muted); }
-.results-promise { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); margin-top: var(--space-3); max-width: 60ch; }
 .results-note { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); margin-top: var(--space-2); }
 .results-aside { font-size: var(--text-meta); line-height: var(--text-meta--line-height); margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-sunken); color: var(--color-ink-soft); }
 @media (min-width: 768px) {
@@ -423,13 +423,6 @@ a:hover { color: var(--color-ink); }
 .section-lead { color: var(--color-ink-soft); font-size: var(--text-body); margin-top: var(--space-1); max-width: 70ch; }
 @media (min-width: 768px) { .section { padding-block: var(--space-12); } .section-title { font-size: var(--text-display); line-height: var(--text-display--line-height); } }
 
-.provider-grid { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
-@media (min-width: 900px) { .provider-grid { grid-template-columns: 1fr 1fr; gap: var(--space-6); } }
-.provider { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: var(--space-4); }
-@media (min-width: 768px) { .provider { padding: var(--space-6); } }
-.provider-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
-.provider-name { font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; }
-.provider-type { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
 .fee-table { width: 100%; border-collapse: collapse; font-size: var(--text-body); }
 .fee-table thead th { font-size: var(--text-meta); font-weight: 600; color: var(--color-ink-muted); text-align: left; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-ink); }
 .fee-table tbody th { font-weight: 600; text-align: left; }
@@ -463,8 +456,13 @@ a:hover { color: var(--color-ink); }
 .notfound a { display: inline-flex; align-items: center; min-height: var(--size-target); font-weight: 600; }
 @media (min-width: 768px) { .notfound h1 { font-size: var(--text-hero); line-height: var(--text-hero--line-height); } }
 
-/* FAQ */
-.faq { margin-top: var(--space-3); border-top: 1px solid var(--color-line); max-width: 48rem; }
+/* FAQ: the home page's plain questions and answers */
+.qa-list { margin-top: var(--space-4); max-width: 48rem; }
+.qa + .qa { margin-top: var(--space-6); }
+.qa h3 { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 700; }
+.qa p { margin-top: var(--space-1); max-width: 65ch; color: var(--color-ink-soft); }
+
+/* Guide notes drawer (details.faq-item on /guia/) */
 .faq-item { border-bottom: 1px solid var(--color-line); }
 .faq-item summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-8) var(--space-3) 0; min-height: var(--size-target); position: relative; }
 .faq-item summary::-webkit-details-marker { display: none; }
@@ -473,16 +471,10 @@ a:hover { color: var(--color-ink); }
 }
 .faq-item summary::after { transform: rotate(90deg); }
 .faq-item[open] summary::after { transform: rotate(0deg); }
-.faq-item summary h3 { transition: color var(--duration-state) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
-    .faq-item summary:hover h3 { color: var(--color-link); }
     .faq-item summary:hover::before, .faq-item summary:hover::after { background: var(--color-ink); }
 }
-.faq-item h3 { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; }
-.faq-body { padding-bottom: var(--space-4); color: var(--color-ink-soft); font-size: var(--text-body); max-width: 70ch; }
-.faq-body > * + * { margin-top: var(--space-3); }
-.faq-lead { color: var(--color-ink); font-size: var(--text-body); }
-.faq-lead strong { font-weight: 700; }
+
 .faq-table-scroll {
     max-width: 100%;
     overflow-x: auto;
@@ -506,34 +498,37 @@ a:hover { color: var(--color-ink); }
 /* 320px: tighter column gaps so a three-column table fits without scrolling inside its region. */
 @media (max-width: 359px) {
     .faq-table th, .faq-table td { padding-right: var(--space-1); }
-    .faq-body .faq-table { font-size: 0.875rem; }
 }
 .faq-table .term { overflow-wrap: break-word; word-break: normal; }
-.faq-sub { display: block; font-weight: 400; font-size: var(--text-meta); color: var(--color-ink-muted); }
-/* End date under a rate ("(vence el 31/12/2026)"). The date stays 13 px (.faq-sub sets
-   it on the span itself, so the table font size below never reaches it). Its longest
-   unbreakable piece, "el 31/12/2026)", sits in two columns of the cuotas table.
-   At every width: 2 px instead of 4 px of cell padding in the table that has one.
-   Below 360 px only: proportional digits and a 14 px table font (measured: 288 of 288
-   px at 320 px, 328 at 360 px). Words never break. .faq-until is the hook for :has(). */
-.faq-table:has(.faq-until) th, .faq-table:has(.faq-until) td { padding-right: 2px; }
-@media (max-width: 359px) {
-    .faq-until { font-variant-numeric: proportional-nums; }
-    .faq-table:has(.faq-until) { font-size: 0.875rem; }
+/* ---------- Unified comparison table (home) ----------
+   One hairline table. Under 768 px each row becomes a labelled 2x2 block:
+   the header row is visually hidden (it stays for screen readers) and each
+   cell shows its own column name in .u-lbl. */
+.u-table { width: 100%; border-collapse: collapse; margin-top: var(--space-4); }
+.u-table thead th { font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 600; color: var(--color-ink-muted); text-align: left; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--color-ink-muted); }
+.u-table tbody th, .u-table td { text-align: left; vertical-align: top; padding: var(--space-3) var(--space-3) var(--space-3) 0; border-bottom: 1px solid var(--color-line); }
+/* A long unbroken word wraps inside its cell instead of widening the table. */
+.u-table th, .u-table td { overflow-wrap: break-word; word-break: normal; min-width: 0; }
+.u-ent { width: 22%; font-weight: 400; }
+.u-name { display: block; font-weight: 700; color: var(--color-ink); }
+.u-line { display: block; }
+.u-line + .u-line { margin-top: var(--space-2); }
+.u-rate { display: block; font-weight: 600; color: var(--color-ink); }
+.u-sub { display: block; font-size: var(--text-meta); line-height: var(--text-meta--line-height); font-weight: 400; color: var(--color-ink-soft); }
+.u-lbl { display: none; }
+.u-sub.provider-stale { margin-top: var(--space-2); color: var(--color-stale); }
+.u-notes, .u-sources, .u-verified { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); margin-top: var(--space-3); max-width: 70ch; }
+.u-sources a { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) { .u-sources a { min-height: var(--size-target); } }
+@media (max-width: 767px) {
+    .u-table, .u-table tbody { display: block; }
+    .u-table thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .u-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); row-gap: var(--space-3); padding: var(--space-4) 0; border-bottom: 1px solid var(--color-line); }
+    .u-table tbody th, .u-table td { display: block; min-width: 0; padding: 0; border: 0; }
+    .u-ent { grid-column: 1 / -1; width: auto; }
+    .u-lbl { display: block; font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
 }
-.faq-points { list-style: disc; padding-left: var(--space-6); }
-.faq-points li + li { margin-top: var(--space-1); }
-.faq-note { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); }
 
-/* How it works */
-.how { display: grid; gap: var(--space-4); margin-top: var(--space-3); }
-@media (min-width: 768px) { .how { grid-template-columns: repeat(3, 1fr); gap: var(--space-8); } }
-.how dt { font-weight: 700; }
-.how dd { margin: var(--space-1) 0 0; color: var(--color-ink-soft); font-size: var(--text-body); }
-.how-changelog-link { display: block; margin-top: var(--space-1); min-height: var(--size-target); }
-@media (pointer: coarse) {
-    .how-changelog-link { display: flex; align-items: center; }
-}
 
 /* Secondary pages */
 .page-column { width: 100%; max-width: 48rem; margin-inline: 0; }

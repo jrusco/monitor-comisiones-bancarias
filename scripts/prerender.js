@@ -1,39 +1,28 @@
 #!/usr/bin/env node
 // Builds the data-driven parts of index.html from data.json:
-// the default calculator results, the full fee table, the FAQ (visible copy
-// and FAQPage JSON-LD), the JSON-LD graph, the title/description month, the
-// verification date and the inlined data the calculator reads. Each part sits
-// between <!-- build:NAME --> and <!-- /build:NAME --> markers, so the script
-// can run again on its own output. prerender.test.js fails when index.html
-// is not what build() makes from data.json.
+// the default calculator results, the unified comparison table, the FAQ
+// (visible copy and FAQPage JSON-LD, from one list), the JSON-LD graph, the
+// title/description month, the verification dates and the inlined data the
+// calculator reads. Each part sits between <!-- build:NAME --> and
+// <!-- /build:NAME --> markers, so the script can run again on its own
+// output. prerender.test.js fails when index.html is not what build() makes
+// from data.json.
 const fs = require('fs');
 const path = require('path');
 const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
-const { formatDate, formatMonth, verificationSummary, isStale, staleWarning, markStale, buildTime } = require('./verification-date');
-const { rateHtml, providerCardArticle, sourceLink } = require('./render-provider-html');
-const { faqTableScrollOpen, faqTableScrollClose } = require('./faq-table-scroll');
+const { formatDate, formatMonth, verificationSummary, isStale, markStale, buildTime } = require('./verification-date');
+const { rateHtml } = require('./render-provider-html');
+const { unifiedTableHtml, verifiedInnerHtml } = require('./render-home-table');
 const { faqPlainTextFromHtml } = require('./faq-plain-text');
 const { siteNavHtml, footerNavHtml } = require('./site-nav');
 const { OG_IMAGE_HOME } = require('./layout');
 
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
-const termEsc = (term) => esc(fees.termCell(term));
 
 // "<" inside a <script> element can close it; < keeps the JSON valid.
 const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
-
-function nameReplacements(entities) {
-    const reps = [];
-    for (const e of entities) {
-        const html = fees.nameHtml(e.name);
-        reps.push({ plain: e.name, html });
-        const display = fees.displayName(e.name);
-        if (display !== e.name) reps.push({ plain: display, html });
-    }
-    return reps.sort((a, b) => b.plain.length - a.plain.length);
-}
 
 function nameReplacementsPlain(entities) {
     const reps = [];
@@ -54,18 +43,8 @@ function applyNameReplacements(fragment, reps) {
     return out;
 }
 
-// Plain text with data.json provider names kept on one line (spec §7b).
-function embedProviderNamesInPlain(text, entities) {
-    return applyNameReplacements(esc(text), nameReplacements(entities));
-}
-
 // MODO sets no fee of its own, so it has a FAQ entry and no data.json row (issue 93).
 const MODO_FEES_URL = 'https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO';
-
-// Mercado Pago charges by province. Everything prerendered uses the default
-// province. The FAQ notes say so and point to the calculator's select.
-const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya</a>';
-const MP_PROVINCE_NOTE = `Las comisiones de Mercado Pago son las de la provincia de ${fees.DEFAULT_PROVINCE}; ${MP_PROVINCE_LINK} en la calculadora`;
 
 // index.html is a function of data.json alone, never of the day it is built.
 // The cuotas end dates (validUntil) are read against the newest lastUpdated
@@ -85,27 +64,16 @@ function build(entities, html) {
 function buildPage(entities, html) {
     const byId = Object.fromEntries(entities.map((e) => [e.id, e]));
 
-    const reps = nameReplacements(entities);
     const repsPlain = nameReplacementsPlain(entities);
 
-    // Visible FAQ prose: provider names from data.json keep non-breaking spaces (spec §7b).
-    function embedProviderNames(fragment) {
-        return applyNameReplacements(fragment, reps);
-    }
-
-    // FAQ table cells: normal spaces so names wrap at word boundaries (not mid-word).
-    function embedProviderNamesInFaqTable(fragment) {
+    // FAQ text: normal spaces so provider names wrap at word boundaries (not mid-word).
+    function embedProviderNamesInFaq(fragment) {
         return applyNameReplacements(fragment, repsPlain);
     }
 
     // Home FAQ visible copy and FAQPage JSON-LD share ASCII spaces only (no U+00A0).
     function faqAsciiHtml(fragment) {
-        return embedProviderNamesInFaqTable(String(fragment)).replace(/\u00a0/g, ' ');
-    }
-
-    function faqHeadCell(h) {
-        if (String(h).includes('<')) return `<th scope="col">${h}</th>`;
-        return `<th scope="col">${faqAsciiHtml(esc(h))}</th>`;
+        return embedProviderNamesInFaq(String(fragment)).replace(/\u00a0/g, ' ');
     }
 
     // Every FAQ answer depends on these fees. A selector that stops matching
@@ -130,37 +98,29 @@ function buildPage(entities, html) {
     const resultsHtml = fees.resultsHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true);
 
     // ---------- Full fee table ----------
-    const tableHtml = entities.map((entity) => providerCardArticle(entity, entities, now)).join('');
+    const summary = verificationSummary(entities);
+    const tableHtml = unifiedTableHtml(entities, now, summary.datetime);
 
-    // ---------- FAQ (visible + JSON-LD from the same text) ----------
+    // ---------- FAQ (visible + JSON-LD from one list) ----------
     const mpDebit = need('mercadopago', 'Point débito', (c) => /Point/.test(c) && /Débito/.test(c));
     const mpQR = need('mercadopago', 'QR', (c) => c === 'QR');
-    const mpCredit10 = need('mercadopago', 'crédito a 10 días', (c, t) => /Crédito/.test(c) && /10 días/.test(t));
-    const mpCreditNow = need('mercadopago', 'crédito en el momento', (c, t) => /Crédito/.test(c) && /momento/i.test(t));
-    const ualaDebit = need('uala', 'débito', (c) => /Débito/.test(c));
-    const ualaCredit = need('uala', 'crédito', (c) => /Crédito/.test(c));
     const bnaDebit = need('bna', 'débito', (c) => /Débito/.test(c));
     const bnaCredit = need('bna', 'crédito', (c) => /Crédito/.test(c));
     const bnaQR = need('bna', 'QR con transferencias', (c) => /Transferencias/.test(c));
-    const baproQR = need('bapro', 'QR', (c) => /QR/.test(c));
-    const baproDNI = need('bapro', 'Clave DNI', (c) => /DNI/.test(c));
     const isNow = (t) => /inmediat|momento/i.test(t);
     const getnetDebit = need('getnet', 'débito a plazo', (c, t) => c === 'Débito' && !isNow(t));
-    const getnetDebitNow = need('getnet', 'débito inmediato', (c, t) => c === 'Débito' && isNow(t));
     const getnetCredit = need('getnet', 'crédito a plazo', (c, t) => c === 'Crédito' && !isNow(t));
-    const getnetCreditNow = need('getnet', 'crédito inmediato', (c, t) => c === 'Crédito' && isNow(t));
-    const getnetQR = need('getnet', 'QR dinero en cuenta', (c) => /^QR/.test(c));
     const nxDebit = need('naranjax', 'débito', (c) => /Débito/.test(c));
     const nxCredit = need('naranjax', 'crédito', (c) => /Crédito/.test(c));
-    const nxQR = need('naranjax', 'QR dinero en cuenta', (c) => /^QR/.test(c));
     const galDebitNow = need('galicia', 'débito inmediato', (c, t) => /Débito/.test(c) && isNow(t));
     const galDebit = need('galicia', 'débito a plazo', (c, t) => /Débito/.test(c) && !isNow(t));
     const galCreditNow = need('galicia', 'crédito inmediato', (c, t) => /Crédito/.test(c) && isNow(t));
     const galCredit = need('galicia', 'crédito a plazo', (c, t) => /Crédito/.test(c) && !isNow(t));
-    const galQR = need('galicia', 'QR dinero en cuenta', (c) => /^QR/.test(c));
     const cloverDebit = need('clover', 'débito', (c) => /Débito/.test(c));
     const cloverCredit = need('clover', 'crédito en 1 pago', (c) => /Crédito/.test(c));
     const cloverQR = need('clover', 'QR con transferencias', (c) => /^QR/.test(c));
+    const cloverMono = (byId.clover.notes || []).find((n) => /^Monotributistas: 0\s*% en débito/.test(n));
+    if (!cloverMono) throw new Error('prerender: no Monotributistas note for "clover" in data.json. Update the Clover FAQ in scripts/prerender.js.');
 
     // capA/capB: the rate is a published ceiling ("hasta"). The real fee can
     // be lower, so a ceiling can prove the other side is not cheaper, but
@@ -182,353 +142,85 @@ function buildPage(entities, html) {
     const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
     // A published ceiling (Getnet's "hasta") must not read as the exact fee.
     const capHtml = (entityId, fee) => `${byId[entityId] && byId[entityId].ratesAreMaximum ? 'hasta ' : ''}${rateHtml(fee)}`;
+    // One row of a provider whose other rows are exact (Galicia's slower rates).
+    const ceilingHtml = (fee) => `hasta ${rateHtml({ ...fee, rate: fee.rate.replace(/\s*\([^)]*máximo[^)]*\)\s*$/i, '') })}`;
     // "1 día hábil" -> "a 1 día hábil"; "Inmediata" -> "inmediata"; "Hasta 18 días" -> "hasta 18 días".
     const whenText = (term) => (/inmediat|momento|^hasta/i.test(term) ? esc(lcFirst(term)) : `a ${esc(term)}`);
     const lower = (s) => esc(s.toLowerCase());
-    const debitSettlement = ualaDebit.term.toLowerCase() === mpDebit.term.toLowerCase()
-        ? `, ambos con acreditación ${lower(mpDebit.term)}`
-        : ` (Ualá Bis acredita ${lower(ualaDebit.term)} y Mercado Pago ${lower(mpDebit.term)})`;
 
     const creditRank = fees.options(entities, 'credito').map((o) => ({
-        name: o.name,
-        term: /momento|inmediat|^hasta/i.test(o.term) ? lcFirst(o.term) : `a ${o.term}`,
         rate: fees.optionRateText(o),
         fee: esc(fees.money(fees.calculate(o, fees.DEFAULT_AMOUNT, true).feeMax))
     }));
 
-    // Cuotas sin interés: one row per provider that publishes the cost, in
-    // the order of the 3-cuotas ranking.
+    // Cuotas sin interés: the providers that publish the cost, cheapest first.
     const cuotasRank = fees.ranking(entities, 'credito-3');
     if (cuotasRank.length < 2) throw new Error('prerender: fewer than 2 providers with a 3-cuotas cost in data.json. Update the cuotas FAQ in scripts/prerender.js.');
-    // "2026-12-31" -> "31/12/2026".
-    const dmy = (iso) => iso.split('-').reverse().join('/');
-    // A rate with an end date (Nave) says so right after the number, in a block
-    // span of its own: it wraps inside the cell, so the column is only as wide
-    // as the short rate and the longest word, and the table fits at 320 px. The
-    // space before the span keeps the JSON-LD text "7,56 % (oferta ...)".
-    // An offer already ended at the data date is not ranked, so it never gets here.
-    const cuotasCell = (entityId, count) => {
-        const row = fees.ranking([byId[entityId]], `credito-${count}`)[0];
-        if (!row) return '—';
-        const until = byId[entityId].cuotas.validUntil;
-        const rate = esc(`${row.isMaximum ? 'hasta ' : ''}${fees.rateText(row)}`);
-        return until ? `${rate} <span class="faq-sub faq-until">(vence el ${esc(dmy(until))})</span>` : rate;
-    };
-    const cuotasTable = cuotasRank.map((r) => [esc(r.name), ...fees.CUOTAS.map((n) => cuotasCell(r.entityId, n))]);
-    const cuotasHasDash = cuotasTable.some((row) => row.includes('—'));
-    const cuotasSilent = entities.filter((e) => !e.cuotas).map((e) => esc(e.name));
 
-    // Each answer follows a template (see docs/faq-estilo.md):
-    //   lead   one sentence that answers the question, key figure in <strong>
-    //   table  optional { head: [...], rows: [[rowHeader, ...cells]] } for numbers to compare
-    //   points optional short bullets ("Depende de…", differences, steps)
-    //   note   optional fine print: caveats, region, contract conditions
-    //   source optional link to the official page
-    // All strings are HTML already escaped. The JSON-LD answer is built from
-    // the same parts, flattened to plain sentences.
+    // The single source of the home FAQ. Each answer is 1 to 2 sentences, in
+    // HTML already escaped; the visible list and the FAQPage JSON-LD are both
+    // made from it, so they cannot drift apart.
     const faq = [
         {
-            // Tasa
             q: '¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?',
-            lead: `Mercado Pago cobra <strong>${rateHtml(mpDebit)}</strong> por ventas con débito en Point, con acreditación ${lower(mpDebit.term)}.`,
-            table: {
-                head: ['Medio', 'Comisión', 'Acreditación'],
-                rows: [
-                    ['Point, débito', rateHtml(mpDebit), termEsc(mpDebit.term)],
-                    ['QR', rateHtml(mpQR), termEsc(mpQR.term)]
-                ]
-            },
-            note: `${MP_PROVINCE_NOTE}. <a href="/mercado-pago/">Ver comisiones por provincia</a>.`,
-            source: sourceLink(byId.mercadopago, 'Página oficial de costos de Mercado Pago')
-        },
-        {
-            // Comparación
-            q: '¿Qué conviene más: Mercado Pago o Ualá Bis para cobrar con tarjeta?',
-            lead: `En débito, <strong>${cheaper(ualaDebit, mpDebit, 'Ualá Bis', 'Mercado Pago')}</strong>: ${rateHtml(ualaDebit)} contra ${rateHtml(mpDebit)}${debitSettlement}.`,
-            table: {
-                head: ['Medio', 'Ualá Bis', 'Mercado Pago'],
-                rows: [
-                    ['Débito', rateHtml(ualaDebit), rateHtml(mpDebit)],
-                    [`Crédito, ${lower(mpCreditNow.term)}`, rateHtml(ualaCredit), rateHtml(mpCreditNow)],
-                    [`Crédito a ${lower(mpCredit10.term)}`, '—', rateHtml(mpCredit10)]
-                ]
-            },
-            points: [
-                'Si necesitás la plata en el momento, Ualá Bis cobra menos en débito y en crédito.',
-                `Si podés esperar ${lower(mpCredit10.term)}, Mercado Pago baja el crédito a ${rateHtml(mpCredit10)}.`
-            ],
-            note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto. <a href="/uala-bis/">Más sobre Ualá Bis</a>.'
+            a: `Mercado Pago cobra ${rateHtml(mpDebit)} por ventas con débito en Point, con acreditación ${lower(mpDebit.term)}. Son las comisiones de la provincia de ${esc(fees.DEFAULT_PROVINCE)}: <a href="/mercado-pago/">mirá las de tu provincia</a>.`
         },
         creditRank.length && {
-            // Ranking
             q: '¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?',
-            lead: `Por una venta de ${fees.money(fees.DEFAULT_AMOUNT)} con crédito te descuentan <strong>entre ${creditRank[0].fee} y ${creditRank[creditRank.length - 1].fee}</strong>, IVA incluido.`,
-            table: {
-                head: ['Opción', 'Comisión', 'Te descuentan'],
-                rows: creditRank.map((r) => [`${esc(r.name)} <span class="faq-sub">${esc(r.term)}</span>`, esc(r.rate), r.fee])
-            },
-            note: `${creditRank.some((r) => /^hasta /i.test(r.rate)) ? '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor. ' : ''}No hay tope legal a la comisión desde el DNU 70/2023: el BCRA solo regula el intercambio entre bancos. A la comisión se le suma 21 % de IVA.`
+            a: `Por una venta de ${fees.money(fees.DEFAULT_AMOUNT)} con crédito te descuentan entre ${creditRank[0].fee} y ${creditRank[creditRank.length - 1].fee}, IVA incluido, según el proveedor y el plazo de acreditación.${creditRank.some((r) => /^hasta /i.test(r.rate)) ? ' «Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.' : ''}`
         },
         {
-            // Ranking
             q: '¿Cuánto cobran de comisión por ofrecer cuotas sin interés?',
-            lead: `Por una venta con crédito en 3 cuotas, el costo publicado va de <strong>${esc(fees.rateText(cuotasRank[0]))} a ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA</strong>, según el proveedor.`,
-            table: {
-                head: ['Opción', ...fees.CUOTAS.map((n) => `${n} cuotas`)],
-                rows: cuotasTable
-            },
-            points: [
-                'Cada número suma la comisión por la venta y el costo financiero. Tu cliente no paga interés.',
-                '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.'
-            ],
-            note: `${cuotasHasDash ? '«—» significa que ese proveedor no ofrece ese plan. ' : ''}A todos los números se les suma 21 % de IVA. No incluyen retenciones impositivas.${cuotasSilent.length ? ` No publican este costo: ${cuotasSilent.join(' y ')}.` : ''} ${MP_PROVINCE_NOTE}.`
+            a: `Por una venta con crédito en 3 cuotas, el costo publicado va de ${esc(fees.rateText(cuotasRank[0]))} a ${esc(fees.rateText(cuotasRank[cuotasRank.length - 1]))} + IVA, según el proveedor. Suma la comisión y el costo financiero: tu cliente no paga interés.`
         },
         {
-            // Tasa (procesador)
             q: '¿Cuáles son las comisiones de Payway si adherís por Banco Nación?',
-            lead: `Payway cobra <strong>${rateHtml(bnaDebit)}</strong> en débito y <strong>${rateHtml(bnaCredit)}</strong> en crédito. Son sus comisiones máximas públicas.`,
-            table: {
-                head: ['Medio', 'Arancel máximo', 'Acreditación'],
-                rows: [
-                    ['Débito', rateHtml(bnaDebit), termEsc(bnaDebit.term)],
-                    ['Crédito', rateHtml(bnaCredit), termEsc(bnaCredit.term)],
-                    ['QR con transferencias', rateHtml(bnaQR), termEsc(bnaQR.term)]
-                ]
-            },
-            note: 'Banco Nación no publica una comisión propia: ofrece terminales Payway. Tu contrato puede tener otras condiciones. <a href="/payway/">Ver todas las comisiones de Payway</a>.',
-            source: sourceLink(byId.bna, 'Comisiones públicas de Payway')
+            a: `Payway cobra ${rateHtml(bnaDebit)} en débito y ${rateHtml(bnaCredit)} en crédito, sus comisiones máximas públicas. Banco Nación no publica una comisión propia: ofrece terminales Payway. <a href="/payway/">Ver todas las comisiones de Payway</a>.`
         },
         {
-            // Tasa (adquirente, aranceles máximos)
             q: '¿Cuánto cobra Getnet por cobrar con débito y crédito?',
-            lead: `Getnet cobra hasta <strong>${rateHtml(getnetDebit)}</strong> en débito ${whenText(getnetDebit.term)} y hasta <strong>${rateHtml(getnetCredit)}</strong> en crédito ${whenText(getnetCredit.term)}.`,
-            table: {
-                head: ['Medio', 'Arancel máximo', 'Acreditación'],
-                rows: [
-                    ['Débito', capHtml('getnet', getnetDebit), termEsc(getnetDebit.term)],
-                    ['Débito', capHtml('getnet', getnetDebitNow), termEsc(getnetDebitNow.term)],
-                    ['Crédito en 1 pago', capHtml('getnet', getnetCredit), termEsc(getnetCredit.term)],
-                    ['Crédito en 1 pago', capHtml('getnet', getnetCreditNow), termEsc(getnetCreditNow.term)],
-                    ['QR con dinero en cuenta', capHtml('getnet', getnetQR), termEsc(getnetQR.term)]
-                ]
-            },
-            note: 'Son las comisiones máximas que publica Getnet: tu contrato puede tener una comisión menor. Getnet no publica una comisión aparte para link de pago. <a href="/getnet/">Ver todas las comisiones de Getnet</a>.',
-            source: sourceLink(byId.getnet, 'Comisiones públicas de Getnet')
+            a: `Getnet cobra hasta ${rateHtml(getnetDebit)} en débito ${whenText(getnetDebit.term)} y hasta ${rateHtml(getnetCredit)} en crédito ${whenText(getnetCredit.term)}: son máximos publicados y tu contrato puede tener una comisión menor. <a href="/getnet/">Ver todas las comisiones de Getnet</a>.`
         },
         {
-            // Comparación
-            q: '¿Qué conviene más: Getnet o Mercado Pago?',
-            lead: `Si podés esperar la acreditación, <strong>${cheaper(getnetCredit, mpCredit10, 'Getnet', 'Mercado Pago', true, false)}</strong> en crédito: hasta ${rateHtml(getnetCredit)} a ${termEsc(getnetCredit.term)} contra ${rateHtml(mpCredit10)} a ${termEsc(mpCredit10.term)}.`,
-            table: {
-                head: ['Medio', 'Getnet', 'Mercado Pago'],
-                rows: [
-                    ['Débito, en el momento', capHtml('getnet', getnetDebitNow), rateHtml(mpDebit)],
-                    ['Débito, a plazo', `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`, '—'],
-                    ['Crédito, en el momento', capHtml('getnet', getnetCreditNow), rateHtml(mpCreditNow)],
-                    ['Crédito, a plazo', `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`, `${rateHtml(mpCredit10)}, ${whenText(mpCredit10.term)}`]
-                ]
-            },
-            points: [
-                `En el momento, en crédito ${cheaper(getnetCreditNow, mpCreditNow, 'Getnet', 'Mercado Pago', true, false)}. Getnet acredita en el momento solo en cuentas Santander.`,
-                'Getnet es un adquirente: liquida a nombre de tu comercio y se negocia. Mercado Pago es un agregador: alta simple desde el celular.'
-            ],
-            note: `Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor. ${MP_PROVINCE_NOTE}.`
-        },
-        {
-            // Tasa
             q: '¿Cuánto cobra Naranja X por cobrar con débito y crédito?',
-            lead: `Naranja X cobra <strong>${rateHtml(nxDebit)}</strong> en débito y <strong>${rateHtml(nxCredit)}</strong> en crédito, con acreditación ${lower(nxDebit.term)}.`,
-            table: {
-                head: ['Medio', 'Comisión', 'Acreditación'],
-                rows: [
-                    ['Débito con Tap o QR', rateHtml(nxDebit), termEsc(nxDebit.term)],
-                    ['Crédito con Tap o QR', rateHtml(nxCredit), termEsc(nxCredit.term)],
-                    ['QR con dinero en cuenta', rateHtml(nxQR), termEsc(nxQR.term)]
-                ]
-            },
-            note: 'Son las comisiones para cobrar desde la app Naranja X con Tap (el celular como terminal) o QR. No incluye la terminal Payway que Naranja X ofrece para aceptar su tarjeta. <a href="/naranja-x/">Más sobre Naranja X</a>.',
-            source: sourceLink(byId.naranjax, 'Comisiones de Naranja X')
+            a: `Naranja X cobra ${rateHtml(nxDebit)} en débito y ${rateHtml(nxCredit)} en crédito con Tap o QR desde su app, con acreditación ${lower(nxDebit.term)}. <a href="/naranja-x/">Más sobre Naranja X</a>.`
         },
         {
-            // Comparación
-            q: '¿Naranja X o Ualá Bis: cuál cobra menos?',
-            lead: `En débito, <strong>${cheaper(nxDebit, ualaDebit, 'Naranja X', 'Ualá Bis')}</strong>: ${rateHtml(nxDebit)} contra ${rateHtml(ualaDebit)}.`,
-            table: {
-                head: ['Medio', 'Naranja X', 'Ualá Bis'],
-                rows: [
-                    ['Débito', `${rateHtml(nxDebit)}, ${whenText(nxDebit.term)}`, `${rateHtml(ualaDebit)}, ${whenText(ualaDebit.term)}`],
-                    ['Crédito', `${rateHtml(nxCredit)}, ${whenText(nxCredit.term)}`, `${rateHtml(ualaCredit)}, ${whenText(ualaCredit.term)}`],
-                    ['QR con dinero en cuenta', rateHtml(nxQR), '—']
-                ]
-            },
-            points: [
-                `En crédito, ${cheaper(nxCredit, ualaCredit, 'Naranja X', 'Ualá Bis')}.`,
-                'Naranja X cobra con el celular (Tap) o QR; Ualá Bis usa un lector que se conecta al celular.'
-            ],
-            note: '<a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
-        },
-        {
-            // Tasa
             q: '¿Cuánto cobra Banco Galicia por cobrar con débito y crédito?',
-            lead: `Con Nave, Galicia cobra <strong>${rateHtml(galDebitNow)}</strong> en débito y <strong>${rateHtml(galCreditNow)}</strong> en crédito con acreditación ${lower(galDebitNow.term)}.`,
-            table: {
-                head: ['Medio', 'Comisión', 'Acreditación'],
-                rows: [
-                    ['Débito', rateHtml(galDebitNow), termEsc(galDebitNow.term)],
-                    ['Débito', rateHtml(galDebit), termEsc(galDebit.term)],
-                    ['Crédito en 1 pago', rateHtml(galCreditNow), termEsc(galCreditNow.term)],
-                    ['Crédito en 1 pago', rateHtml(galCredit), termEsc(galCredit.term)],
-                    ['QR con dinero en cuenta', rateHtml(galQR), termEsc(galQR.term)]
-                ]
-            },
-            note: 'Nave es la plataforma de cobros de Galicia: las comisiones valen para Nave Point, QR y link de pago. Necesitás una cuenta en Banco Galicia.',
-            source: sourceLink(byId.galicia, 'Comisiones de Nave en Banco Galicia')
+            a: `Con Nave, Galicia cobra ${rateHtml(galDebitNow)} en débito y ${rateHtml(galCreditNow)} en crédito con acreditación ${lower(galDebitNow.term)}; a plazo, cobra ${ceilingHtml(galDebit)} en débito (${whenText(galDebit.term)}) y ${ceilingHtml(galCredit)} en crédito (${whenText(galCredit.term)}), máximos publicados. Nave necesita una cuenta en Banco Galicia.`
         },
         {
-            // Comparación
             q: '¿Banco Galicia o Mercado Pago: cuál conviene?',
-            lead: `Con acreditación en el momento, <strong>${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago', isCap('galicia', galDebitNow), false)}</strong> en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}.`,
-            table: {
-                head: ['Medio', esc(byId.galicia.name), esc(byId.mercadopago.name)],
-                rows: [
-                    ['Débito, en el momento', rateHtml(galDebitNow), rateHtml(mpDebit)],
-                    ['Crédito, en el momento', rateHtml(galCreditNow), rateHtml(mpCreditNow)],
-                    ['Crédito, a plazo', `${rateHtml(galCredit)}, ${whenText(galCredit.term)}`, `${rateHtml(mpCredit10)}, ${whenText(mpCredit10.term)}`]
-                ]
-            },
-            points: [
-                `En crédito en el momento, ${cheaper(galCreditNow, mpCreditNow, 'Galicia', 'Mercado Pago', isCap('galicia', galCreditNow), false)}.`,
-                'Elegí Galicia si ya tenés cuenta ahí: Nave la necesita. Mercado Pago no pide cuenta bancaria.'
-            ],
-            note: `${MP_PROVINCE_NOTE}.`
+            a: `Con acreditación en el momento, ${cheaper(galDebitNow, mpDebit, 'Galicia', 'Mercado Pago', isCap('galicia', galDebitNow), false)} en débito: ${rateHtml(galDebitNow)} contra ${rateHtml(mpDebit)}. Elegí Galicia si ya tenés cuenta ahí, porque Nave la necesita; Mercado Pago no la pide y cobra según tu provincia (<a href="/mercado-pago/">ver las comisiones de tu provincia</a>).`
         },
         {
-            // Tasa
             q: '¿Cuánto cobra Clover de comisión por cobrar con débito, crédito y QR?',
-            lead: `Clover cobra <strong>${rateHtml(cloverDebit)}</strong> en débito, con acreditación ${whenText(cloverDebit.term)}, y <strong>${rateHtml(cloverCredit)}</strong> en crédito en 1 pago, con acreditación ${whenText(cloverCredit.term)}.`,
-            table: {
-                head: ['Medio', 'Comisión', 'Acreditación'],
-                rows: [
-                    ['Débito', rateHtml(cloverDebit), termEsc(cloverDebit.term)],
-                    ['Crédito en 1 pago', rateHtml(cloverCredit), termEsc(cloverCredit.term)],
-                    ['QR con transferencias', rateHtml(cloverQR), termEsc(cloverQR.term)]
-                ]
-            },
-            points: (byId.clover.notes || []).filter((n) => /^(Monotributistas|QR)/.test(n)).map(esc),
-            note: 'Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). La tabla tiene las comisiones para comercios que no son monotributistas. <a href="/posnet/">Compará los posnet</a>.',
-            source: sourceLink(byId.clover, 'Comisiones de Clover')
+            a: `Clover cobra ${rateHtml(cloverDebit)} en débito, con acreditación ${whenText(cloverDebit.term)}, y ${rateHtml(cloverCredit)} en crédito en 1 pago, con acreditación ${whenText(cloverCredit.term)}. ${esc(cloverMono.match(/^[^,.]*/)[0])}. <a href="/posnet/">Compará el posnet Clover</a>.`
         },
         {
-            // Comparación
-            q: '¿Clover o Getnet: cuál conviene?',
-            lead: `En crédito en 1 pago, <strong>${cheaper(cloverCredit, getnetCredit, 'Clover', 'Getnet', isCap('clover', cloverCredit), isCap('getnet', getnetCredit))}</strong>: ${capHtml('clover', cloverCredit)} ${whenText(cloverCredit.term)} contra ${capHtml('getnet', getnetCredit)} ${whenText(getnetCredit.term)}.`,
-            table: {
-                head: ['Medio', 'Clover', 'Getnet'],
-                rows: [
-                    ['Débito', `${capHtml('clover', cloverDebit)}, ${whenText(cloverDebit.term)}`, `${capHtml('getnet', getnetDebit)}, ${whenText(getnetDebit.term)}`],
-                    ['Crédito en 1 pago', `${capHtml('clover', cloverCredit)}, ${whenText(cloverCredit.term)}`, `${capHtml('getnet', getnetCredit)}, ${whenText(getnetCredit.term)}`],
-                    ['QR', `${capHtml('clover', cloverQR)}, con transferencias`, `${capHtml('getnet', getnetQR)}, con dinero en cuenta`]
-                ]
-            },
-            points: [
-                `En débito, ${cheaper(cloverDebit, getnetDebit, 'Clover', 'Getnet', isCap('clover', cloverDebit), isCap('getnet', getnetDebit))}.`,
-                'Los dos son adquirentes: liquidan a nombre de tu comercio. Getnet acredita en el momento solo en cuentas Santander.'
-            ],
-            note: 'Las comisiones de Getnet son máximos publicados: tu contrato puede tener una comisión menor. <a href="#calculadora">Usá la calculadora</a> para ver cuánto te queda con tu monto.'
-        },
-        {
-            // Tasa (red de pago sin comisión propia: las cifras salen de Payway y Clover)
+            // MODO sets no fee of its own: the figures are Payway's and Clover's QR rows.
             q: '¿Cuánto cobra MODO de comisión a los comercios?',
-            lead: 'MODO <strong>no cobra comisión propia</strong>: pagás la que cobra tu procesadora por los pagos con QR.',
-            table: {
-                head: ['Medio', fees.displayName(byId.bna.name), fees.displayName(byId.clover.name)],
-                rows: [
-                    ['QR con transferencias', capHtml('bna', bnaQR), capHtml('clover', cloverQR)],
-                    ['QR con débito', capHtml('bna', bnaDebit), capHtml('clover', cloverDebit)],
-                    ['QR con crédito en 1 pago', capHtml('bna', bnaCredit), capHtml('clover', cloverCredit)]
-                ]
-            },
-            points: [
-                'Por eso MODO no está en el ranking: buscá la comisión de tu procesadora.',
-                'Si cobrás con otra procesadora, pagás la comisión de esa procesadora.'
-            ],
-            note: 'La tabla tiene las comisiones para comercios que no son monotributistas. Las de Payway son máximos publicados: tu contrato puede tener una comisión menor. Las comisiones de Clover son las de su página oficial; si cobrás con MODO por el QR de Fiserv, tu comisión puede ser distinta.',
-            source: `<a href="${MODO_FEES_URL}" rel="noopener" target="_blank">Comisiones para aceptar MODO</a>`
+            a: `MODO no cobra comisión propia: pagás la que cobra tu procesadora por los pagos con QR. Con QR por transferencias, Payway cobra ${capHtml('bna', bnaQR)} y Clover ${capHtml('clover', cloverQR)} (<a href="${MODO_FEES_URL}" rel="noopener" target="_blank">comisiones para aceptar MODO</a>).`
         },
         {
-            // Definición
-            q: '¿Qué es un agregador de pagos y en qué se diferencia de un banco adquirente?',
-            lead: 'Un agregador, como Mercado Pago o Ualá Bis, cobra tus ventas con su propia cuenta. Un banco adquirente, como Banco Provincia, las procesa a nombre de tu comercio.',
-            table: {
-                head: ['Aspecto', 'Agregador', 'Banco adquirente'],
-                rows: [
-                    ['Comisión', 'Más alta, la fija el agregador', 'Más baja, se negocia con tu comercio'],
-                    ['Alta', 'Simple, desde el celular', 'Con cuenta y trámite en el banco'],
-                    ['Acreditación', 'Suele ser en el momento', 'Suele tardar días hábiles']
-                ]
-            }
-        },
-        {
-            // Cómo funciona
-            q: '¿Cada cuánto se actualizan las comisiones en este sitio?',
-            lead: '<strong>Todas las semanas</strong>, los domingos.',
-            points: [
-                'Un proceso automático revisa la página oficial de cada entidad y actualiza los datos si cambiaron.',
-                'Cada entidad muestra su fecha de verificación y el enlace a la fuente.',
-                'El <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">código es abierto</a>.',
-                'Mirá el <a href="/cambios/">registro de cambios</a>.',
-            ]
-        },
-        {
-            // Decisión
             q: '¿Qué conviene más, cobrar con QR o con Point?',
-            lead: 'Depende de cómo te pague tu cliente: <strong>el QR es más barato cuando paga con saldo en cuenta</strong>. Con tarjeta, el QR cuesta parecido al Point.',
-            table: {
-                head: ['Opción', 'Comisión'],
-                rows: [
-                    ['Mercado Pago, QR', rateHtml(mpQR)],
-                    ['Mercado Pago, Point débito', rateHtml(mpDebit)],
-                    ['Banco Provincia, QR con saldo en cuenta', rateHtml(baproQR)],
-                    ['Banco Provincia, Clave DNI', rateHtml(baproDNI)]
-                ]
-            },
-            points: [
-                'Elegí QR si tus clientes pagan con billeteras o saldo en cuenta: no necesitás lector.',
-                'Elegí Point si tus clientes pagan con tarjeta física y sin celular.'
-            ],
-            note: `La Clave DNI ${esc(fees.CLAVE_DNI_NOT_QR)} <a href="/mercado-pago/">Ver comisiones por provincia</a>.`
+            a: `Depende de cómo te pague tu cliente: el QR es más barato cuando paga con saldo en cuenta. Con tarjeta, el QR cuesta parecido al Point: en Mercado Pago, ${rateHtml(mpQR)} contra ${rateHtml(mpDebit)} en débito con Point.`
         }
     ].filter(Boolean);
 
-    function answerHtml(item) {
-        const parts = [`<p class="faq-lead">${faqAsciiHtml(item.lead)}</p>`];
-        if (item.table) {
-            const head = item.table.head.map((h) => faqHeadCell(h)).join('');
-            const rows = item.table.rows.map(([th, ...cells]) => {
-                const rowHead = String(th).includes('<') ? faqAsciiHtml(th) : faqAsciiHtml(esc(th));
-                return `<tr><th scope="row">${rowHead}</th>${cells.map((c) => `<td>${faqAsciiHtml(c)}</td>`).join('')}</tr>`;
-            }).join('');
-            const tableLabel = `Tabla: ${item.q}`;
-            parts.push(`${faqTableScrollOpen(tableLabel)}<table class="faq-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>${faqTableScrollClose}`);
-        }
-        if (item.points) parts.push(`<ul class="faq-points">${item.points.map((p) => `<li>${faqAsciiHtml(p)}</li>`).join('')}</ul>`);
-        const fine = [item.note, item.source].filter(Boolean).join(' ');
-        if (fine) parts.push(`<p class="faq-note">${faqAsciiHtml(fine)}</p>`);
-        return parts.join('');
-    }
-
-    const faqHtml = faq.map((item, i) => {
-        const questionHtml = faqAsciiHtml(esc(item.q));
-        const bodyHtml = answerHtml(item);
-        return `
-            <details class="faq-item"${i === 0 ? ' open' : ''}>
-                <summary><h3>${questionHtml}</h3></summary>
-                <div class="faq-body">${bodyHtml}</div>
-            </details>`;
-    }).join('');
+    // Visible copy and JSON-LD share ASCII spaces only (no U+00A0), and the
+    // provider names in them wrap at word boundaries.
+    const faqEntries = faq.map((item) => ({
+        question: faqAsciiHtml(esc(item.q)),
+        answer: faqAsciiHtml(item.a)
+    }));
+    const faqHtml = faqEntries.map(({ question, answer }) => `
+            <div class="qa">
+                <h3>${question}</h3>
+                <p>${answer}</p>
+            </div>`).join('');
 
     // ---------- JSON-LD ----------
-    const summary = verificationSummary(entities);
     const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
 
     const jsonLd = {
@@ -578,15 +270,11 @@ function buildPage(entities, html) {
             },
             {
                 '@type': 'FAQPage',
-                mainEntity: faq.map((item) => {
-                    const questionHtml = faqAsciiHtml(esc(item.q));
-                    const bodyHtml = answerHtml(item);
-                    return {
-                        '@type': 'Question',
-                        name: faqPlainTextFromHtml(questionHtml),
-                        acceptedAnswer: { '@type': 'Answer', text: faqPlainTextFromHtml(bodyHtml) },
-                    };
-                })
+                mainEntity: faqEntries.map(({ question, answer }) => ({
+                    '@type': 'Question',
+                    name: faqPlainTextFromHtml(question),
+                    acceptedAnswer: { '@type': 'Answer', text: faqPlainTextFromHtml(answer) },
+                }))
             }
         ]
     };
@@ -613,7 +301,6 @@ function buildPage(entities, html) {
     fill('footer-nav', footerNavHtml({ currentId: 'home' }));
     fill('results', resultsHtml);
     fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));
-    fill('peek', esc(fees.winnerText(checked, 'debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
     const provinceOptions = fees.provinces(entities).map((name) =>
@@ -631,12 +318,13 @@ function buildPage(entities, html) {
     }));
     fill(
         'lead',
-        `Compará las comisiones oficiales de ${entities.length} formas de cobro, incluidas las terminales <a href="/posnet/">posnet</a>, actualizadas a ${esc(monthLabel)}.`,
+        `Compará las comisiones oficiales de ${entities.length} formas de cobro, incluidas las terminales <a href="/posnet/">posnet</a>.`,
     );
     fill(
         'comparacion-lead',
-        'Comisiones publicadas por cada entidad; a cada una se le suma 21 % de IVA.',
+        'Comisiones publicadas por cada entidad, más 21&nbsp;% de IVA, y cuándo te acreditan la plata.',
     );
+    fill('footer-verified', verifiedInnerHtml(summary.datetime));
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
     fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);

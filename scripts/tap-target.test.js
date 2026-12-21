@@ -34,31 +34,19 @@ test('the compiled stylesheet carries both rules (PR #117)', () => {
 
 test('the cuotas picker sits 8 px (--space-2) under the Crédito chips, and wins over the 16 px group gap (PR #117)', () => {
     const css = read('input.css');
-    assert.match(css, /\.calc-card \.segmented\.cuotas-picker \{ margin-top: var\(--space-2\); \}/);
+    assert.match(css, /\.calc-main \.segmented\.cuotas-picker \{[^}]*margin-top: var\(--space-2\);/);
     assert.doesNotMatch(css, /\.cuotas-picker \{ margin-top: var\(--space-4\)/);
     assert.match(css, /--space-2:\s*0\.5rem/);
     // Other groups keep 16 px, and the picker rule is more specific than that one.
     assert.match(css, /\.segmented \+ \.segmented \{ margin-top: var\(--space-4\); \}/);
     const min = read('tailwind.min.css');
-    assert.match(min, /\.calc-card \.segmented\.cuotas-picker\{margin-top:var\(--space-2\)\}/);
+    assert.match(min, /\.calc-main \.segmented\.cuotas-picker\{[^}]*margin-top:var\(--space-2\)/);
     assert.doesNotMatch(min, /cuotas-picker\{margin-top:var\(--space-4\)/);
 });
 
-test('the cuotas FAQ table: 2 px cell padding at every width, 14 px font below 360 px, date stays 13 px (PR #117)', () => {
+test('the home page ships no FAQ table or cuotas-until styles it no longer uses (issue 158)', () => {
+    const html = read('index.html');
+    assert.doesNotMatch(html, /faq-until|class="faq-table"|<details/);
     const css = read('input.css');
-    // Padding applies outside any media query.
-    assert.match(css, /^\.faq-table:has\(\.faq-until\) th, \.faq-table:has\(\.faq-until\) td \{ padding-right: 2px; \}$/m);
-    const block = css.match(/@media \(max-width: 359px\) \{\s*\.faq-until \{([^}]*)\}\s*\.faq-table:has\(\.faq-until\) \{ font-size: 0\.875rem; \}\s*\}/);
-    assert.ok(block, 'the 320 px rules are missing');
-    assert.match(block[1], /proportional-nums/);
-    assert.doesNotMatch(block[1], /font-size|line-height|word-break|overflow-wrap/);
-    // The date is .faq-sub, which sets 13 px on the span itself; nothing narrower overrides it.
-    assert.match(css, /\.faq-sub \{ display: block; font-weight: 400; font-size: var\(--text-meta\)/);
-    assert.match(css, /--text-meta: 0\.8125rem;/);
-    assert.doesNotMatch(css, /\.faq-until \{[^}]*font-size/);
-    const min = read('tailwind.min.css');
-    assert.match(min, /\.faq-table:has\(\.faq-until\) th,\.faq-table:has\(\.faq-until\) td\{padding-right:2px\}@media \(max-width:359px\)\{\.faq-until\{font-variant-numeric:proportional-nums\}\.faq-table:has\(\.faq-until\)\{font-size:\.875rem\}\}/);
-    assert.doesNotMatch(min, /\.faq-until\{font-size/);
-    assert.match(read('index.html'), /<span class="faq-sub faq-until">\(vence el 31\/12\/2026\)<\/span>/);
+    assert.doesNotMatch(css, /\.faq-until|\.faq-sub/);
 });
-
