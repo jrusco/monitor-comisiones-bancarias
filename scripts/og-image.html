@@ -13,7 +13,7 @@
   body::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: var(--color-keep); }
   .col { width: 600px; display: flex; flex-direction: column; align-items: center; }
   .wordmark { display: flex; align-items: center; font-weight: 700; font-size: 32px; letter-spacing: -0.02em; }
-  .wordmark-mark { width: 22px; height: 22px; background: var(--color-keep); border-radius: 6px; margin-right: 14px; }
+  .wordmark-mark { width: 36px; height: 36px; flex: none; margin-right: 14px; color: var(--color-keep); }
   .wordmark-tld { color: var(--color-ink-muted); font-weight: 400; }
   h1 { margin-top: 32px; font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -0.03em; }
   .lead { margin-top: 24px; font-size: 25px; line-height: 32px; color: var(--color-ink-soft); }
@@ -22,7 +22,7 @@
   .names { margin-top: 16px; font-size: 20px; line-height: 28px; color: var(--color-ink-muted); }
 </style></head>
 <body><div class="col">
-  <div class="wordmark"><span class="wordmark-mark"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></div>
+  <div class="wordmark"><svg class="wordmark-mark" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M6,6H26A4,4 0 0 1 30,10A4,4 0 0 1 26,14H6A4,4 0 0 1 2,10A4,4 0 0 1 6,6ZM6,18H14A4,4 0 0 1 18,22A4,4 0 0 1 14,26H6A4,4 0 0 1 2,22A4,4 0 0 1 6,18ZM22,22A4,4 0 1 0 30,22A4,4 0 1 0 22,22Z"/></svg>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></div>
   <h1>¿Cuánto te cobran por vender con tarjeta?</h1>
   <p class="lead">Calculá cuánto te queda de cada venta con débito, crédito o QR.</p>
   <div class="tiles">

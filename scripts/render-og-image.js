@@ -19,7 +19,7 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 const root = path.resolve(__dirname, '..');
 const source = path.join(__dirname, 'og-image.html');
-const output = path.join(root, 'og-image-v4.png');
+const output = path.join(root, 'og-image-v5.png');
 
 function ogNamesLine(entities) {
     const parts = entities.map((e) => fees.namePlain(e.name));

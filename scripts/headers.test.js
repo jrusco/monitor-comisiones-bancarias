@@ -152,7 +152,7 @@ test('HTML and data revalidate; hashed-name-free assets cache for one day', () =
     }
     for (const url of ['/tailwind.min.css', '/scripts/app.js', '/scripts/fees.js', '/scripts/guia-details.js', '/assets/fonts/x.woff2',
         '/site.webmanifest', '/favicon.ico', '/favicon.svg', '/favicon-32x32.png', '/icon-192.png',
-        '/og-image-v4.png', '/og-default.png', '/apple-touch-icon.png']) {
+        '/og-image-v4.png', '/og-image-v5.png', '/og-default.png', '/apple-touch-icon.png']) {
         assert.equal(cache(url), 'public, max-age=86400', url);
     }
 });
