@@ -13,10 +13,6 @@
     const form = document.getElementById('calculadora');
     const amountInput = document.getElementById('monto');
     const ivaInput = document.getElementById('iva');
-    // Mercado Pago's rates depend on the seller's province. The select is
-    // disabled in the HTML (it does nothing without JavaScript) and enabled
-    // once the data is read.
-    const provinceInput = document.getElementById('tu-provincia');
     const list = document.getElementById('resultados');
     const aside = document.getElementById('resultados-aparte');
     const amountError = document.getElementById('monto-error');
@@ -32,7 +28,13 @@
     let entities = null;
     let trackTimer = null;
     let announceTimer = null;
+    // Mercado Pago's rates depend on the seller's province. The picker is a
+    // select inside the Mercado Pago result row, so every redraw rebuilds it;
+    // the choice lives here. The prerendered select is disabled (it does
+    // nothing without JavaScript) and is enabled once the data is read.
+    let province = DEFAULT_PROVINCE;
     let lastAnnouncedProvince = DEFAULT_PROVINCE;
+    let lastDrawnProvince = DEFAULT_PROVINCE;
     let lastAmountValue = amountInput.value;
     // The last amount that stayed in the field for a moment. A dimmed list
     // shows this one, not a keystroke on the way to an error ("1.000.000.00").
@@ -47,8 +49,12 @@
             error,
             type: medio === 'credito' && cuotas !== '1' ? `credito-${cuotas}` : medio,
             iva: ivaInput.checked,
-            province: provinceInput && !provinceInput.disabled ? provinceInput.value : DEFAULT_PROVINCE
+            province
         };
+    }
+
+    function provinceSelect() {
+        return list.querySelector('#tu-provincia');
     }
 
     // entities as ranked for the chosen province.
@@ -88,16 +94,22 @@
         // An empty or invalid amount dims the last results instead of
         // collapsing the list, so one Backspace does not move the page.
         const waiting = Boolean(s.error || !s.amount);
+        // Redrawing the list rebuilds the province select: if the keyboard
+        // was on it (arrow keys change a closed select one option at a time),
+        // put the focus back on the new one.
+        const keepFocus = Boolean(document.activeElement && document.activeElement.id === 'tu-provincia');
         if (waiting && list.querySelector('.result-row')) {
             list.innerHTML = resultsHtml(shown, s.type, settledAmount, s.iva, null);
             list.dataset.stale = '';
             list.setAttribute('aria-hidden', 'true');
+            list.setAttribute('inert', '');
             title.textContent = s.error
                 ? 'Corregí el monto para ver cuánto te queda'
                 : 'Ingresá el monto para ver cuánto te queda';
         } else {
             delete list.dataset.stale;
             list.removeAttribute('aria-hidden');
+            list.removeAttribute('inert');
             list.innerHTML = resultsHtml(shown, s.type, s.amount, s.iva, s.error);
             title.textContent = resultsTitle(s.type, s.amount, s.iva);
             if (resultsPanel) {
@@ -105,6 +117,12 @@
                 resultsPanel.dataset.order = orden ? orden.value : 'costo';
             }
             if (cue === true) cueChange();
+            if (cue === true && s.province !== lastDrawnProvince) flashMercadoPagoRow();
+        }
+        lastDrawnProvince = s.province;
+        if (keepFocus) {
+            const select = provinceSelect();
+            if (select) select.focus({ preventScroll: true });
         }
         // aria-live: write only on change, or each keystroke re-announces it.
         const asideNow = asideText(shown, s.type);
@@ -112,6 +130,17 @@
             aside.textContent = asideNow;
             aside.hidden = !asideNow;
         }
+    }
+
+    // The province changes one row, so that row blinks once: the number that
+    // moved is the one the eye goes to.
+    function flashMercadoPagoRow() {
+        const row = list.querySelector('.result-row[data-entity="mercadopago"]');
+        if (!row || !row.animate || reduceMotion.matches) return;
+        row.animate(
+            [{ backgroundColor: 'var(--color-keep-tint)' }, { backgroundColor: 'transparent' }],
+            { duration: 1600, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+        );
     }
 
     function cueChange() {
@@ -151,7 +180,7 @@
                 return;
             }
             let msg = winnerText(view(s), s.type, s.amount, s.iva) || 'Ingresá el monto de la venta.';
-            if (provinceInput && s.province !== lastAnnouncedProvince) {
+            if (s.province !== lastAnnouncedProvince) {
                 const mpMsg = mercadoPagoProvinceAnnounce(view(s), s.type, s.amount, s.iva, s.province);
                 if (mpMsg) msg = `${msg} ${mpMsg}`;
                 lastAnnouncedProvince = s.province;
@@ -161,8 +190,9 @@
     }
 
     function focusProvinceSelect() {
-        if (!provinceInput || provinceInput.disabled) return;
-        provinceInput.focus({ preventScroll: false });
+        const select = provinceSelect();
+        if (!select || select.disabled) return;
+        select.focus({ preventScroll: false });
     }
 
     function onProvinceHash() {
@@ -253,6 +283,13 @@
 
     amountInput.addEventListener('input', formatWhileTyping);
     amountInput.addEventListener('blur', formatAmountField);
+    // Runs before the form's own listener below, so render() reads the new province.
+    list.addEventListener('change', (event) => {
+        if (event.target && event.target.id === 'tu-provincia') {
+            province = event.target.value;
+            if (window.provinceMemory) window.provinceMemory.set(province);
+        }
+    });
     form.addEventListener('change', (event) => render(event.target !== amountInput));
     amountInput.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') showResults();
@@ -295,9 +332,20 @@
         form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         return;
     }
-    if (provinceInput) {
-        provinceInput.disabled = false;
-        lastAnnouncedProvince = state().province;
+    const firstSelect = provinceSelect();
+    if (firstSelect) {
+        firstSelect.disabled = false;
+        // The browser may have restored a province (back button, autofill).
+        // A province the browser restored wins; otherwise use the one remembered from
+        // an earlier visit or from /mercado-pago/.
+        const saved = window.provinceMemory && window.provinceMemory.get();
+        if ((!firstSelect.value || firstSelect.value === DEFAULT_PROVINCE) && saved
+            && Array.from(firstSelect.options || []).some((o) => o.value === saved)) {
+            firstSelect.value = saved;
+        }
+        province = firstSelect.value || DEFAULT_PROVINCE;
+        lastAnnouncedProvince = province;
+        lastDrawnProvince = province;
         window.addEventListener('hashchange', onProvinceHash);
         onProvinceHash();
     }

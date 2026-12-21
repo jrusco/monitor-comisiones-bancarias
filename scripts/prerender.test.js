@@ -379,18 +379,19 @@ test('Mercado Pago says which province the page shows and links to the province 
     const debitFaq = homeFaqLd(html).find((q) => q.name === '¿Cuánto cobra Mercado Pago por cobrar con tarjeta de débito?');
     assert.match(debitFaq.acceptedAnswer.text, /Son las comisiones de la provincia de Buenos Aires: mirá las de tu provincia\./);
     assert.match(faqRegion(html), /href="\/mercado-pago\/">mirá las de tu provincia<\/a>/);
-    assert.match(html, /id="provincia-ayuda"[^>]*>Mercado Pago cobra según tu provincia\.</);
+    // The province picker lives in the Mercado Pago result row, not in a settings block.
+    assert.doesNotMatch(html, /province-field|provincia-ayuda|build:provinces/);
     const select = html.match(/<select id="tu-provincia"[^>]*>([\s\S]*?)<\/select>/);
     assert.ok(select && /disabled/.test(select[0]), 'the select is disabled until app.js runs');
     assert.equal((select[1].match(/<option /g) || []).length, 24);
-    assert.match(select[1], /<option value="Buenos Aires" selected>Buenos Aires \(provincia\)<\/option>/);
-    // The city reads "Ciudad de Buenos Aires" (key unchanged), distinct from the province.
-    assert.match(select[1], /<option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option>/);
-    assert.doesNotMatch(select[1], /CABA/);
-    // The list is alphabetical by visible label.
-    assert.match(select[1], /<option value="Chubut">Chubut<\/option><option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires<\/option><option value="Córdoba">/);
+    // The province reads "Provincia de Buenos Aires" and the city "CABA", right after it.
+    assert.match(select[1], /^<option value="Buenos Aires" selected>Provincia de Buenos Aires<\/option><option value="Ciudad de Buenos Aires">CABA<\/option><option value="Catamarca">/);
+    // The rest is alphabetical by visible label.
+    assert.match(select[1], /<option value="Chubut">Chubut<\/option><option value="Córdoba">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
-    assert.match(results, /data-entity="mercadopago"[\s\S]*?Comisiones de la provincia de\sBuenos\sAires/);
+    const mpRow = results.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
+    assert.match(mpRow, /<label for="tu-provincia">Tu provincia:<\/label> <span class="province-inline"><select id="tu-provincia"/);
+    assert.equal((results.match(/id="tu-provincia"/g) || []).length, 1, 'one picker, in the Mercado Pago row only');
 });
 
 test('the cuotas FAQ answer and the table column are built from data.json (issue 91)', () => {

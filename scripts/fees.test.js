@@ -550,17 +550,20 @@ test('each Point group shows its published rate at $10.000 (issue 92)', () => {
     }
 });
 
-test('the Mercado Pago row names its province; other rows do not (issue 92)', () => {
-    const santaFe = fees.resultsHtml(fees.withProvince(siteData, 'Santa Fe'), 'credito', 10000, true);
+test('the Mercado Pago row holds the province picker; other rows do not (issue 92)', () => {
     const row = (html, id) => html.split('<li ').find((li) => li.includes(`data-entity="${id}"`));
-    assert.match(row(santaFe, 'mercadopago'), /Comisiones de\u00a0Santa Fe/);
-    assert.doesNotMatch(row(santaFe, 'uala'), /Comisiones de|Tasas de/);
-    assert.doesNotMatch(santaFe, /Tasas de/);
-    assert.match(row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago'), /Comisiones de la provincia de\u00a0Buenos Aires/);
-    assert.match(
-        row(fees.resultsHtml(fees.withProvince(siteData, 'Ciudad de Buenos Aires'), 'debito', 10000, true), 'mercadopago'),
-        /Comisiones de la Ciudad de\u00a0Buenos Aires/
-    );
+    const santaFe = fees.resultsHtml(fees.withProvince(siteData, 'Santa Fe'), 'credito', 10000, true);
+    assert.match(row(santaFe, 'mercadopago'), /<label for="tu-provincia">Tu provincia:<\/label> <span class="province-inline"><select id="tu-provincia" name="provincia">/);
+    assert.match(row(santaFe, 'mercadopago'), /<option value="Santa Fe" selected>Santa Fe<\/option>/);
+    assert.doesNotMatch(row(santaFe, 'uala'), /province|tu-provincia/);
+    assert.equal((santaFe.match(/id="tu-provincia"/g) || []).length, 1);
+    const baires = row(fees.resultsHtml(siteData, 'debito', 10000, true), 'mercadopago');
+    assert.match(baires, /<option value="Buenos Aires" selected>Provincia de Buenos Aires<\/option>/);
+    assert.doesNotMatch(baires, /<select[^>]* disabled/, 'enabled unless asked');
+    const caba = row(fees.resultsHtml(fees.withProvince(siteData, 'Ciudad de Buenos Aires'), 'debito', 10000, true), 'mercadopago');
+    assert.match(caba, /<option value="Ciudad de Buenos Aires" selected>CABA<\/option>/);
+    const off = row(fees.resultsHtml(siteData, 'debito', 10000, true, null, { provinceDisabled: true }), 'mercadopago');
+    assert.match(off, /<select id="tu-provincia" name="provincia" disabled>/);
 });
 
 test('mercadoPagoProvinceAnnounce reads the Mercado Pago row (issue 92)', () => {
@@ -817,9 +820,24 @@ test('published ceilings read "Hasta" in every calculator tab (issues #117, #119
     assert.match(spaces(fees.resultsHtml(mk('QR'), 'qr', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
 });
 
-test('province labels say "Comisiones de", with a no-break space before the place (PR #117)', () => {
-    assert.equal(fees.resultProvinceLine('Buenos Aires'), 'Comisiones de la provincia de\u00a0Buenos\u00a0Aires');
-    assert.equal(fees.resultProvinceLine('Ciudad de Buenos Aires'), 'Comisiones de la Ciudad de\u00a0Buenos Aires');
-    assert.equal(fees.resultProvinceLine('Santa Fe'), 'Comisiones de\u00a0Santa\u00a0Fe');
-    for (const name of ['Buenos Aires', 'Ciudad de Buenos Aires', 'Santa Fe']) assert.doesNotMatch(fees.resultProvinceLine(name), /Tasas/);
+test('the province reads "Provincia de Buenos Aires" and the city "CABA", right after it', () => {
+    assert.equal(fees.provinceLabel('Buenos Aires'), 'Provincia de Buenos Aires');
+    assert.equal(fees.provinceLabel('Ciudad de Buenos Aires'), 'CABA');
+    assert.equal(fees.provinceLabel('Santa Fe'), 'Santa Fe');
+    const order = fees.provinces(siteData);
+    assert.deepEqual(order.slice(0, 3), ['Buenos Aires', 'Ciudad de Buenos Aires', 'Catamarca']);
+    const rest = order.slice(2).map(fees.provinceLabel);
+    assert.deepEqual(rest, [...rest].sort((a, b) => a.localeCompare(b, 'es')), 'the rest is alphabetical by visible label');
+    assert.equal(new Set(order).size, 24);
+});
+
+test('provinceSelectHtml lists every province, selects one and can start disabled', () => {
+    const html = fees.provinceSelectHtml(siteData, 'Santa Fe', { ariaLabel: 'Tu provincia', disabled: true });
+    assert.match(html, /^<span class="province-inline"><select id="tu-provincia" name="provincia" aria-label="Tu provincia" disabled>/);
+    assert.equal((html.match(/<option /g) || []).length, 24);
+    assert.equal((html.match(/ selected>/g) || []).length, 1);
+    assert.match(html, /<option value="Santa Fe" selected>Santa Fe<\/option>/);
+    const open = fees.provinceSelectHtml(siteData, 'Buenos Aires', { id: 'otra' });
+    assert.match(open, /<select id="otra" name="provincia">/);
+    assert.doesNotMatch(open, /disabled|aria-label/);
 });
