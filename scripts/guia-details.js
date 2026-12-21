@@ -4,5 +4,5 @@
   if (!notas) return;
   function open(id) { var el = id && document.getElementById(id); if (el && notas.contains(el)) notas.open = true; }
   document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#fn-"]'); if (a) open(a.hash.slice(1)); });
-  open(decodeURIComponent(location.hash.slice(1)));
+  try { open(decodeURIComponent(location.hash.slice(1))); } catch {}
 })();

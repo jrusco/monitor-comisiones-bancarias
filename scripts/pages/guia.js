@@ -113,11 +113,12 @@ function withoutProfileTables(body) {
 function replaceSectionRefs(html) {
     const icydId = 'impuesto-sobre-los-creditos-y-debitos-impuesto-al-cheque';
     return html
-        .replace(/\bsección 5\.2\b/gi, `<a href="#${icydId}">más sobre el impuesto al cheque</a>`)
-        .replace(/\bsección 7\b/gi, '<a href="#7-cuanto-pagas-por-mes-segun-tu-comercio">más sobre el costo mensual</a>')
-        .replace(/\bsección 5\b/gi, '<a href="#5-impuestos-y-retenciones">más sobre impuestos y retenciones</a>')
-        .replace(/\bsección 4\b/gi, '<a href="#4-costos-fijos-y-letra-chica">más sobre costos fijos</a>')
-        .replace(/\bsección 3\b/gi, '<a href="#3-cuanto-te-cuesta-esperar-la-plata">más sobre el costo de esperar</a>');
+        .replace(/\bver sección 4\b/gi, 'ver <a href="#4-costos-fijos-y-letra-chica">costos fijos y letra chica</a>')
+        .replace(/\bver sección 3\b/gi, 'ver <a href="#3-cuanto-te-cuesta-esperar-la-plata">cuánto te cuesta esperar la plata</a>')
+        .replace(/En los cálculos de la sección 7\b/gi, 'En los cálculos de <a href="#7-cuanto-pagas-por-mes-segun-tu-comercio">cuánto pagás por mes según tu comercio</a>')
+        .replace(/la fórmula de la sección 3\b/gi, 'la fórmula de <a href="#3-cuanto-te-cuesta-esperar-la-plata">cuánto te cuesta esperar la plata</a>')
+        .replace(/\(sección 5\.2\)/gi, `(<a href="#${icydId}">impuesto al cheque</a>)`)
+        .replace(/\(sección 5\)/gi, '(<a href="#5-impuestos-y-retenciones">impuestos y retenciones</a>)');
 }
 
 function renderSectionBody(body, ctx, sectionNum) {
@@ -323,15 +324,11 @@ function rankedRows(ctx, profile, monotributista) {
     const rows = profileRows(ctx, profile.key, monotributista);
     const complete = rows.filter(({ p }) => !p.fixedUnknown);
     const partial = rows.filter(({ p }) => p.fixedUnknown);
-    const maxTotal = Math.max(...rows.map(({ c }) => c.total));
-    return [...complete, ...partial].map(({ p, c }, i) => ({
+    return [...complete, ...partial].map(({ p, c }) => ({
         row: {
             name: p.name,
             totalText: p.fixedUnknown ? `${ars(c.total)} + terminal` : ars(c.total),
-            widthPercent: (c.total / maxTotal) * 100,
-            subText: `${pct(c.share)} de las ventas. Comisión ${ars(c.fees)}, costo fijo ${p.fixedUnknown ? 'no publicado' : ars(c.fixed)}, costo de esperar ${ars(c.waiting)}.`,
             noteText: p.fixedUnknown ? `Falta sumar la terminal: ${providerName(p)} no publica su costo.` : '',
-            best: !p.fixedUnknown && i === 0,
         },
         share: c.share,
         partial: Boolean(p.fixedUnknown),

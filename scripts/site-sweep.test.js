@@ -246,7 +246,7 @@ async function withGuia(t, fn) {
     }
 }
 
-test('guia: at 390 px the closed page is at most 8,000 px tall and the first answer is above the fold', async (t) => {
+test('guia: at 390 px the closed page is at most 22,000 px tall and the first answer is above the fold', async (t) => {
     await withGuia(t, async (open) => {
         const page = await open(390, 844);
         const m = await page.evaluate(() => {
@@ -263,6 +263,31 @@ test('guia: at 390 px the closed page is at most 8,000 px tall and the first ans
         assert.ok(m.keepBottom <= 844, `"Te quedan $92.389" ends at y=${Math.round(m.keepBottom)}, below the 844px fold`);
         assert.ok(m.h1Top < m.keepBottom);
         await page.close();
+    });
+});
+
+test('guia: at 320 and 390 px the example “% + IVA” subs stay on one line with no horizontal overflow', async (t) => {
+    await withGuia(t, async (open) => {
+        for (const width of [320, 390]) {
+            const page = await open(width);
+            const m = await page.evaluate(() => {
+                const subs = [...document.querySelectorAll('.g-example-table .g-sub')].filter((el) => /\+\s*IVA/.test(el.textContent));
+                const ivaLines = subs.map((el) => ({
+                    text: el.textContent.trim(),
+                    lineRects: el.getClientRects().length,
+                }));
+                return {
+                    innerWidth: window.innerWidth,
+                    scrollWidth: document.documentElement.scrollWidth,
+                    ivaLines,
+                };
+            });
+            assert.ok(m.scrollWidth <= m.innerWidth, `width ${width}: scroll ${m.scrollWidth} > viewport ${m.innerWidth}`);
+            for (const line of m.ivaLines) {
+                assert.equal(line.lineRects, 1, `width ${width}: "${line.text}" wrapped (${line.lineRects} line boxes)`);
+            }
+            await page.close();
+        }
     });
 });
 

@@ -81,6 +81,7 @@ test('contents list links all point at ids on the page, with no accented fragmen
     const toc = html.match(/<ul class="g-jump">[\s\S]*?<\/ul>/)[0];
     assert.equal((toc.match(/<li>/g) || []).length, 9);
     assert.doesNotMatch(html, /sección \d/i);
+    assert.doesNotMatch(html, /más sobre/i);
 });
 
 test('footnotes: markers numbered by first appearance match the source list, ids are unique', () => {
@@ -121,7 +122,7 @@ test('monthly table shows three commerce groups and Banco Provincia last per gro
     assert.doesNotMatch(body, /Menor costo/);
 });
 
-test('rankedRows never marks an incomplete row best, even when it is the lowest total', () => {
+test('rankedRows keeps incomplete terminal rows last', () => {
     const ctx = guide.render().ctx;
     for (const profile of guide.PROFILES) {
         for (const mono of [true, false]) {
@@ -129,8 +130,6 @@ test('rankedRows never marks an incomplete row best, even when it is the lowest 
             const partial = rows.filter((r) => r.partial);
             assert.ok(partial.length >= 1);
             assert.ok(rows.slice(-partial.length).every((r) => r.partial), 'incomplete rows are last');
-            assert.ok(partial.every((r) => !r.row.best));
-            assert.equal(rows.filter((r) => r.row.best).length, 1);
             assert.ok(!rows[0].partial);
         }
     }
