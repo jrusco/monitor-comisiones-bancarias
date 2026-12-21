@@ -2,7 +2,7 @@
 
 const fees = require('./fees/index.js');
 const { pageUrl, ORIGIN } = require('./site-urls');
-const { siblingTopicLinks, publishedGuideAndChangelog, isPublishedPage } = require('./site-nav');
+const { RI_NOTE } = require('./topic-lead');
 const {
     renderProviderFeeTable,
     providerFootHtml,
@@ -26,7 +26,6 @@ function breadcrumbVisible(shortLabel) {
 
 const CEILING_NOTE = /^Son las comisiones máximas que publica la fuente/;
 const ANSWER_MAX = 150;
-const FACTS_VISIBLE = 3;
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 
@@ -52,7 +51,8 @@ function drawerHtml({ summary, bodyHtml, open = false }) {
 
 /**
  * Provider topic page, top to bottom: breadcrumb, H1, one-sentence answer, lead amounts,
- * verification line, fee table, call to action, a few facts, drawers, guide link, sibling links.
+ * fee table with its source line, then closed drawers (notes first). Nothing else: the header
+ * and footer already link to the calculator, the guide and the other providers.
  */
 function topicSectionHtml({
     pageId,
@@ -61,59 +61,28 @@ function topicSectionHtml({
     answerHtml,
     leadHtml,
     metaHtml,
-    tableTitle,
+    providerName,
     tableHtml,
     extraFacts = [],
     drawers = [],
-    guideLink,
-    ctaHref = '/#calculadora',
-    ctaText = 'Calculá cuánto te queda de una venta',
 }) {
     const answerLength = plainText(answerHtml).length;
     if (answerLength > ANSWER_MAX) {
         throw new Error(`topic-page: the answer on "${pageId}" is ${answerLength} characters; the limit is ${ANSWER_MAX}`);
     }
     if (!leadHtml) throw new Error(`topic-page: "${pageId}" needs the lead amounts (renderLeadMoney)`);
-    if (!tableTitle) throw new Error(`topic-page: "${pageId}" needs a table title`);
+    if (!providerName) throw new Error(`topic-page: "${pageId}" needs a provider name`);
 
-    const shownFacts = extraFacts.slice(0, FACTS_VISIBLE);
-    const moreFacts = extraFacts.slice(FACTS_VISIBLE);
-    const moreFactsDrawer = moreFacts.length
-        ? drawerHtml({
-            summary: `Ver ${moreFacts.length} ${moreFacts.length === 1 ? 'nota más' : 'notas más'}`,
-            bodyHtml: `<ul class="provider-notes">
-                    ${moreFacts.map((line) => `<li>${line}</li>`).join('\n                    ')}
+    const notes = [RI_NOTE, ...extraFacts];
+    const notesDrawer = drawerHtml({
+        summary: `Ver las ${notes.length} notas sobre ${providerName}`,
+        bodyHtml: `<ul class="provider-notes">
+                    ${notes.map((line) => `<li>${line}</li>`).join('\n                    ')}
                 </ul>`,
-        })
-        : '';
-    const factsBlock = shownFacts.length
-        ? `        <section class="topic-facts" aria-labelledby="topic-facts-title">
-            <h2 id="topic-facts-title" class="section-title">Qué más hay que saber</h2>
-            <ul class="provider-notes">
-                ${shownFacts.map((line) => `<li>${line}</li>`).join('\n                ')}
-            </ul>${moreFactsDrawer ? `
-            ${moreFactsDrawer}` : ''}
-        </section>`
-        : '';
-    const drawersBlock = drawers.length
-        ? `        <div class="topic-drawers">
-            ${drawers.join('\n            ')}
-        </div>`
-        : '';
-    const guideBlock = guideLink && isPublishedPage('guia')
-        ? `        <p class="topic-guide"><a href="${esc(guideLink.href)}">${esc(guideLink.text)}</a></p>`
-        : '';
-
-    const siblingTopics = siblingTopicLinks(pageId);
-    const siblings = [...siblingTopics, ...publishedGuideAndChangelog()];
-    const siblingsBlock = siblings.length
-        ? `        <section class="topic-siblings" aria-labelledby="topic-siblings-title">
-            <h2 id="topic-siblings-title" class="section-title">Otras comisiones por tema</h2>
-            <ul class="topic-links">
-                ${siblings.map((link) => `<li><a href="${esc(link.href)}">${esc(link.label)}</a></li>`).join('\n                ')}
-            </ul>
-        </section>`
-        : '';
+    });
+    const drawersBlock = `        <div class="topic-drawers">
+            ${[notesDrawer, ...drawers].join('\n            ')}
+        </div>`;
 
     return `        <div class="wrap">
             <div class="topic-page">
@@ -121,13 +90,12 @@ ${breadcrumbVisible(breadcrumbLabel || h1)}
                 <h1>${esc(h1)}</h1>
                 <p class="topic-answer">${answerHtml}</p>
 ${leadHtml}
-                ${metaHtml}
                 <section class="topic-table" aria-labelledby="topic-table-title">
-                    <h2 id="topic-table-title" class="section-title">${esc(tableTitle)}</h2>
+                    <h2 id="topic-table-title" class="sr-only">Comisiones de ${esc(providerName)}</h2>
 ${tableHtml}
+                    ${metaHtml}
                 </section>
-                <p class="topic-cta"><a href="${esc(ctaHref)}">${esc(ctaText)}</a></p>
-${[factsBlock, drawersBlock, guideBlock, siblingsBlock].filter(Boolean).join('\n')}
+${drawersBlock}
             </div>
         </div>`;
 }
@@ -209,7 +177,6 @@ module.exports = {
     plainText,
     sharedValue,
     ANSWER_MAX,
-    FACTS_VISIBLE,
     entityById,
     renderEntitySurfaceTable,
     renderTopicCuotasSection,

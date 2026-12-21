@@ -10,6 +10,8 @@ const { waitingCost, termCalendarDays, inflationSource, isStale, STALE_DAYS } = 
 
 const esc = fees.escapeHtml;
 const SALE = 100000;
+// Goes in the page's notes drawer, not under the amounts.
+const RI_NOTE = 'Si sos responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA.';
 
 // The option `fees.calculate` takes, built from one data.json fee row.
 function feeOption(entity, fee) {
@@ -52,7 +54,7 @@ function leadCells(entity, cases, opts) {
 const nbspPct = (text) => String(text).replace(/ %/g, ' %');
 
 /**
- * Lead block: two amounts, then one assumptions line, then who it applies to.
+ * Lead block: two amounts, one assumptions line, and one line for providers that publish ceilings.
  * `cases`: [{ label, fee }, { label, fee }] where `fee` is a row of entity.fees.
  * `fork`: optional extra line under the cells ("Si sos monotributista, …").
  */
@@ -66,7 +68,7 @@ function renderLeadMoney({ entity, cases, entities, inflation = inflationSource(
     const cellHtml = cells.map((c) => `
                     <div><dt>${esc(c.label)}</dt><dd>${c.atLeast ? 'Te quedan al menos' : 'Te quedan'} <strong>${pesos(c.keep)}</strong></dd></div>`).join('');
     const assumptions = `Venta de ${pesos(amount)}, con IVA y el costo de esperar la plata (INDEC: inflación de ${inflationText} por mes, verificada el ${esc(verified)}). La calculadora no suma ese costo.`;
-    const who = `${atLeast ? 'Tu contrato puede tener una comisión menor. ' : ''}Si sos responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA.`;
+    const ceiling = atLeast ? 'Tu contrato puede tener una comisión menor.' : '';
 
     return `
                 <section class="topic-lead" aria-labelledby="topic-lead-title">
@@ -74,10 +76,10 @@ function renderLeadMoney({ entity, cases, entities, inflation = inflationSource(
                     <dl class="g-keep">${cellHtml}
                     </dl>
                     <p class="topic-lead-note">${assumptions}</p>
-                    <p class="topic-lead-note">${who}</p>${fork ? `
+${ceiling ? `                    <p class="topic-lead-note">${ceiling}</p>\n` : ''}${fork ? `
                     <p class="topic-lead-note topic-lead-fork">${fork}</p>` : ''}${stale ? `
                     <p class="provider-stale">La inflación del cálculo se verificó hace más de ${STALE_DAYS} días. Puede estar desactualizada.</p>` : ''}
                 </section>`;
 }
 
-module.exports = { renderLeadMoney, leadAmount, leadCells, feeOption, SALE };
+module.exports = { RI_NOTE, renderLeadMoney, leadAmount, leadCells, feeOption, SALE };

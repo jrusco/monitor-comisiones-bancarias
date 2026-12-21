@@ -11,7 +11,6 @@ const H1 = '¿Qué posnet cobra menos comisión?';
 const TITLE = '¿Qué posnet cobra menos comisión? Comparativa 2026';
 const DESCRIPTION = 'Compará las comisiones de los posnet y terminales para cobrar con débito, crédito y QR en Argentina, con plazos de acreditación y fuentes oficiales.';
 const TERMINAL_UNPUBLISHED = 'Fiserv no publica la comisión de la terminal.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
 
 function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
@@ -65,10 +64,9 @@ function renderBody({ entities }) {
         answerHtml,
         leadHtml,
         metaHtml,
-        tableTitle: `Comisiones de ${fees.displayName(clover.name)}`,
+        providerName: fees.displayName(clover.name),
         tableHtml,
         extraFacts: factsRendered,
-        guideLink: GUIDE_LINK,
     });
 }
 

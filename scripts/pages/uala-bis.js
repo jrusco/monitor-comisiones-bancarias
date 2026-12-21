@@ -16,7 +16,6 @@ const SLUG = 'uala-bis';
 const H1 = 'Comisiones de Ualá Bis: lector, link de pago y cuotas';
 const TITLE = 'Comisiones de Ualá Bis: lector, link de pago y cuotas (2026)';
 const DESCRIPTION = 'Conocé cuánto cobra Ualá Bis de comisión por cobrar con débito y crédito en el lector y con link de pago, y cuánto cuestan las cuotas sin interés.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
 
 function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
@@ -63,11 +62,10 @@ function renderBody({ entities }) {
         answerHtml,
         leadHtml,
         metaHtml,
-        tableTitle: `Comisiones de ${fees.displayName(uala.name)}`,
+        providerName: fees.displayName(uala.name),
         tableHtml,
         extraFacts: noteItems.filter((line) => !/^Crédito en cuotas sin interés/.test(line)),
         drawers: [renderTopicCuotasSection(uala)].filter(Boolean),
-        guideLink: GUIDE_LINK,
     });
 }
 

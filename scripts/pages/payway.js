@@ -10,7 +10,6 @@ const SLUG = 'payway';
 const H1 = 'Comisiones de Payway: débito, crédito, QR y cuotas';
 const TITLE = 'Comisiones de Payway: débito, crédito, QR y cuotas (2026)';
 const DESCRIPTION = 'Consultá las comisiones máximas publicadas de Payway para cobrar con débito, crédito, QR y cuotas, con los plazos de acreditación de cada medio de pago.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
 
 function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
@@ -62,10 +61,9 @@ function renderBody({ entities }) {
         answerHtml,
         leadHtml,
         metaHtml,
-        tableTitle: `Comisiones de ${fees.displayName(payway.name)}`,
+        providerName: fees.displayName(payway.name),
         tableHtml,
         extraFacts: factsRendered,
-        guideLink: GUIDE_LINK,
     });
 }
 

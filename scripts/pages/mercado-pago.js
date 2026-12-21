@@ -12,8 +12,6 @@ const SLUG = 'mercado-pago';
 const H1 = 'Comisiones de Mercado Pago por provincia';
 const TITLE = 'Comisiones de Mercado Pago por provincia: Point y QR (2026)';
 const DESCRIPTION = 'Consultá cuánto cobra Mercado Pago de comisión por cobrar con Point y QR en cada provincia, con los plazos de acreditación. Datos verificados cada semana.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
-const CTA_TEXT = 'Calculá cuánto te queda en tu provincia';
 
 const TABLE_SETS = [
     {
@@ -101,7 +99,7 @@ function renderBody({ entities }) {
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(mp, entities);
     const factsRendered = [
-        'Las comisiones aplican según la provincia del domicilio fiscal que tenés registrado en Mercado Pago.',
+        'Las comisiones aplican según la provincia del domicilio fiscal que tenés registrado en Mercado Pago. <a href="/#tu-provincia">Calculá en tu provincia</a>.',
         'Point y QR tienen tablas distintas en la fuente oficial; acá están reunidas por jurisdicción.',
         ...noteItems.filter((n) => !n.startsWith('Comisiones de la provincia de')),
     ];
@@ -113,13 +111,10 @@ function renderBody({ entities }) {
         answerHtml,
         leadHtml,
         metaHtml,
-        tableTitle: `Comisiones de ${fees.displayName(mp.name)}`,
+        providerName: fees.displayName(mp.name),
         tableHtml,
         extraFacts: factsRendered,
         drawers: renderProvinceDrawers(mp, entities),
-        guideLink: GUIDE_LINK,
-        ctaHref: '/#tu-provincia',
-        ctaText: CTA_TEXT,
     });
 }
 
@@ -131,6 +126,5 @@ module.exports = {
     H1,
     TITLE,
     DESCRIPTION,
-    CTA_TEXT,
     TABLE_SETS,
 };

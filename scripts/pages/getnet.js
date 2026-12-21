@@ -16,7 +16,6 @@ const SLUG = 'getnet';
 const H1 = 'Comisiones de Getnet: débito, crédito, QR y cuotas';
 const TITLE = 'Comisiones de Getnet: débito, crédito, QR y cuotas (2026)';
 const DESCRIPTION = 'Mirá las comisiones máximas publicadas de Getnet para débito, crédito, QR y cuotas, con plazos de acreditación y la condición de cuenta Santander.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
 
 function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
@@ -65,11 +64,10 @@ function renderBody({ entities }) {
         answerHtml,
         leadHtml,
         metaHtml,
-        tableTitle: `Comisiones de ${fees.displayName(getnet.name)}`,
+        providerName: fees.displayName(getnet.name),
         tableHtml,
         extraFacts: factsRendered,
         drawers: [renderTopicCuotasSection(getnet)].filter(Boolean),
-        guideLink: GUIDE_LINK,
     });
 }
 

@@ -7,7 +7,7 @@ const path = require('path');
 const fees = require('./fees/index.js');
 const { buildPageHtml } = require('./build-pages');
 const { publishedPageDefs } = require('./page-registry');
-const { renderLeadMoney, leadAmount, leadCells, SALE } = require('./topic-lead');
+const { RI_NOTE, renderLeadMoney, leadAmount, leadCells, SALE } = require('./topic-lead');
 const { waitingCost, termCalendarDays, inflationSource } = require('./waiting-cost');
 
 const root = path.join(__dirname, '..');
@@ -87,7 +87,8 @@ test('the assumptions line states the waiting cost, the inflation rate and its v
     assert.match(html, /inflación de 3 % por mes/);
     assert.match(html, /verificada el 1 de nov de 2026/);
     assert.match(html, /La calculadora no suma ese costo/);
-    assert.match(html, /responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA/);
+    assert.doesNotMatch(html, /responsable inscripto/, 'that sentence lives in the notes drawer');
+    assert.match(RI_NOTE, /responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA/);
     assert.doesNotMatch(html, /Tu contrato puede tener una comisión menor/);
     assert.doesNotMatch(html, /Te quedan al menos/);
 });

@@ -10,7 +10,6 @@ const SLUG = 'naranja-x';
 const H1 = 'Comisiones de Naranja X para comercios: Tap y QR';
 const TITLE = 'Comisiones de Naranja X para comercios: Tap y QR (2026)';
 const DESCRIPTION = 'Conocé cuánto cobra Naranja X a los comercios por cobrar con débito, crédito y QR desde la app, con Tap o código QR y acreditación en el momento.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
 
 function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
@@ -57,10 +56,9 @@ function renderBody({ entities }) {
         answerHtml,
         leadHtml,
         metaHtml,
-        tableTitle: `Comisiones de ${fees.displayName(nx.name)}`,
+        providerName: fees.displayName(nx.name),
         tableHtml,
         extraFacts: noteItems,
-        guideLink: GUIDE_LINK,
     });
 }
 

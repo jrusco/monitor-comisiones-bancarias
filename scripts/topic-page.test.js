@@ -7,7 +7,8 @@ const path = require('path');
 const { build, buildPageHtml } = require('./build-pages');
 const { PAGES, publishedPageDefs } = require('./page-registry');
 const { inlineHashes } = require('./inline-hashes');
-const { topicSectionHtml, drawerHtml, plainText, sharedValue, ANSWER_MAX, FACTS_VISIBLE } = require('./topic-page');
+const { topicSectionHtml, drawerHtml, plainText, sharedValue, ANSWER_MAX } = require('./topic-page');
+const { RI_NOTE } = require('./topic-lead');
 const posnet = require('./pages/posnet');
 const getnet = require('./pages/getnet');
 const mercadoPago = require('./pages/mercado-pago');
@@ -60,23 +61,21 @@ test('posnet page matches SEO title, description and WebPage JSON-LD', () => {
     assert.match(html, new RegExp(`<h1>${posnet.H1.replace(/[?]/g, '\\?')}</h1>`));
 });
 
-test('posnet topic section order: answer, lead, verification, table, cta, then facts (no duplicate table notes)', () => {
+test('posnet page: lead before the table, source line under it, notes only in drawers', () => {
     const entities = readData();
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
-    const tablePos = main.indexOf('class="topic-table"');
-    const factsPos = main.indexOf('class="topic-facts"');
-    assert.ok(tablePos >= 0 && factsPos > tablePos);
-    const tableBlock = main.slice(tablePos, factsPos);
+    const at = ['class="topic-answer"', 'class="topic-lead"', 'class="topic-table"', 'class="provider-foot"', 'class="topic-drawers"'].map((n) => main.indexOf(n));
+    assert.ok(at.every((n) => n >= 0) && [...at].sort((x, y) => x - y).join() === at.join());
+    const tableBlock = main.slice(at[2], at[4]);
     assert.doesNotMatch(tableBlock, /<ul class="provider-notes">/);
 });
 
-test('posnet links to /guia/ when the guide page is published', () => {
+test('posnet reaches /guia/ through the header and footer links', () => {
     const entities = readData();
     const guiaPage = PAGES.find((p) => p.id === 'guia');
     assert.equal(guiaPage?.publish, true, 'registry must mark guia published for this check');
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
-    assert.match(html, /class="topic-guide"/);
     assert.match(html, /href="\/guia\/"/);
 });
 
@@ -121,14 +120,15 @@ test('getnet page matches SEO title, description and WebPage JSON-LD', () => {
     assert.match(html, new RegExp(`<h1>${getnet.H1}</h1>`));
 });
 
-test('getnet topic section order: answer, lead, verification, fee table, cta, facts, then the cuotas drawer', () => {
+test('getnet topic section order: answer, lead, fee table, source line, notes drawer, then the cuotas drawer', () => {
     const entities = readData();
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'getnet'), { entities, changelog: [] });
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
     const pos = (needle) => main.indexOf(needle);
-    const order = ['class="topic-answer"', 'class="topic-lead"', 'class="provider-foot"', 'class="topic-table"', 'class="topic-cta"', 'class="topic-facts"', 'Ver las 5 opciones de cuotas sin interés'].map(pos);
-    assert.ok(order.every((n) => n >= 0), `missing section: ${order}`);
-    assert.deepEqual([...order].sort((x, y) => x - y), order);
+    const order = ['class="topic-answer"', 'class="topic-lead"', 'class="topic-table"', 'class="provider-foot"', 'class="topic-drawers"', 'Ver las 1 notas', 'Ver las 5 opciones de cuotas sin interés'];
+    const at = order.map((n) => (n.startsWith('Ver las 1 ') ? main.search(/Ver las \d+ notas sobre Getnet/) : pos(n)));
+    assert.ok(at.every((n) => n >= 0), `missing section: ${at}`);
+    assert.deepEqual([...at].sort((x, y) => x - y), at);
 });
 
 test('getnet page is ad-free, lists cuotas plans, and matches data.json rates', () => {
@@ -173,7 +173,7 @@ test('mercado-pago page matches SEO title, description and WebPage JSON-LD', () 
     assert.match(html, new RegExp(`<h1>${mercadoPago.H1}</h1>`));
 });
 
-test('mercado-pago keeps its two province tables in closed drawers, with the updated CTA, and matches data.json', () => {
+test('mercado-pago keeps its two province tables in closed drawers and matches data.json', () => {
     const entities = readData();
     const mp = entities.find((e) => e.id === 'mercadopago');
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'mercado-pago'), { entities, changelog: [] });
@@ -192,7 +192,6 @@ test('mercado-pago keeps its two province tables in closed drawers, with the upd
     }
     const captions = [...html.matchAll(/<caption class="sr-only">([^<]+)<\/caption>/g)].map((m) => m[1]);
     assert.equal(new Set(captions).size, captions.length, 'table captions must be unique');
-    assert.match(html, new RegExp(`>${mercadoPago.CTA_TEXT}</a>`));
     assert.doesNotMatch(html, /Calculá cuánto te queda de una venta/);
     assert.match(html, /href="\/#tu-provincia"/);
     const provinces = require('./fees').provinces(entities);
@@ -325,13 +324,8 @@ test('uala-bis topic section order and cuotas drawer', () => {
     const entities = readData();
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'uala-bis'), { entities, changelog: [] });
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
-    const answerPos = main.indexOf('class="topic-answer"');
-    const leadPos = main.indexOf('class="topic-lead"');
-    const footPos = main.indexOf('class="provider-foot"');
-    const tablePos = main.indexOf('class="topic-table"');
-    const ctaPos = main.indexOf('class="topic-cta"');
-    const drawerPos = main.indexOf('class="topic-drawers"');
-    assert.ok(answerPos >= 0 && leadPos > answerPos && footPos > leadPos && tablePos > footPos && ctaPos > tablePos && drawerPos > ctaPos);
+    const at = ['class="topic-answer"', 'class="topic-lead"', 'class="topic-table"', 'class="provider-foot"', 'class="topic-drawers"'].map((n) => main.indexOf(n));
+    assert.ok(at.every((n) => n >= 0) && [...at].sort((x, y) => x - y).join() === at.join());
     assert.match(main, /<summary>Ver las 5 opciones de cuotas sin interés<\/summary>/);
     assert.match(main, /2 cuotas/);
     assert.match(main, /12 cuotas/);
@@ -453,24 +447,17 @@ const topicMain = (id) => {
     return html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
 };
 
-test('template: every provider page renders the section map in order', () => {
-    const sections = [
-        '<nav class="breadcrumb"', '<h1>', 'class="topic-answer"', 'class="topic-lead"', 'class="provider-foot"',
-        'class="topic-table"', 'class="topic-cta"', 'class="topic-facts"', 'class="topic-guide"', 'class="topic-siblings"',
-    ];
-    const optional = new Set(['class="topic-facts"']);
+test('template: every provider page renders breadcrumb, H1, answer, lead, table, source line, drawers, in that order', () => {
+    const sections = ['<nav class="breadcrumb"', '<h1>', 'class="topic-answer"', 'class="topic-lead"', 'class="topic-table"', 'class="provider-foot"', 'class="topic-drawers"'];
     for (const id of TOPIC_IDS) {
         const main = topicMain(id);
-        const found = sections.map((needle) => ({ needle, pos: main.indexOf(needle) }));
-        const present = found.filter((f) => f.pos >= 0 || !optional.has(f.needle));
-        assert.ok(present.every((f) => f.pos >= 0), `${id}: missing section ${present.find((f) => f.pos < 0)?.needle}`);
-        const at = present.map((f) => f.pos);
+        const at = sections.map((needle) => main.indexOf(needle));
+        assert.ok(at.every((n) => n >= 0), `${id}: missing section ${sections[at.findIndex((n) => n < 0)]}`);
         assert.deepEqual([...at].sort((a, b) => a - b), at, `${id}: sections out of order`);
-        const drawers = main.indexOf('class="topic-drawers"');
-        const guide = main.indexOf('class="topic-guide"');
-        const cta = main.indexOf('class="topic-cta"');
-        if (drawers >= 0) assert.ok(drawers > cta && drawers < guide, `${id}: drawers sit after the cta and before the guide link`);
-        assert.match(main, /<h2 id="topic-table-title" class="section-title">Comisiones de [^<]+<\/h2>/, `${id}: table H2 names the provider`);
+        assert.match(main, /<h2 id="topic-table-title" class="sr-only">Comisiones de [^<]+<\/h2>/, `${id}: table H2 names the provider`);
+        for (const gone of ['topic-cta', 'topic-guide', 'topic-siblings', 'topic-facts', 'Otras comisiones por tema', 'Qué más hay que saber']) {
+            assert.doesNotMatch(main, new RegExp(gone), `${id}: "${gone}" is stripped; the header and footer carry those links`);
+        }
     }
 });
 
@@ -484,16 +471,16 @@ test('template: .topic-answer is one short sentence of at most 150 characters of
 });
 
 test('template: an answer over 150 characters fails the build', () => {
-    const base = { pageId: 'x', h1: 'H', leadHtml: '<p>lead</p>', metaHtml: '', tableTitle: 'T', tableHtml: '' };
+    const base = { pageId: 'x', h1: 'H', leadHtml: '<p>lead</p>', metaHtml: '', providerName: 'X', tableHtml: '' };
     assert.throws(() => topicSectionHtml({ ...base, answerHtml: 'a'.repeat(151) }), /151 characters; the limit is 150/);
     assert.doesNotThrow(() => topicSectionHtml({ ...base, answerHtml: `${'a'.repeat(139)} <strong>${'b'.repeat(10)}</strong>` }));
     assert.equal(plainText('Uno&nbsp;dos <strong>tres</strong> &amp; cuatro'), 'Uno dos tres & cuatro');
 });
 
-test('template: a page without lead amounts or a table title fails the build', () => {
+test('template: a page without lead amounts or a provider name fails the build', () => {
     const base = { pageId: 'x', h1: 'H', answerHtml: 'ok', metaHtml: '', tableHtml: '' };
-    assert.throws(() => topicSectionHtml({ ...base, tableTitle: 'T' }), /needs the lead amounts/);
-    assert.throws(() => topicSectionHtml({ ...base, leadHtml: '<p>l</p>' }), /needs a table title/);
+    assert.throws(() => topicSectionHtml({ ...base, providerName: 'X' }), /needs the lead amounts/);
+    assert.throws(() => topicSectionHtml({ ...base, leadHtml: '<p>l</p>' }), /needs a provider name/);
 });
 
 test('template: drawerHtml makes a closed details.faq-item whose summary names its content with a count', () => {
@@ -515,23 +502,18 @@ test('template: every drawer summary on the provider pages names its content wit
     }
 });
 
-test('template: at most 3 facts show, and bullets 4 and up share one drawer', () => {
-    assert.equal(FACTS_VISIBLE, 3);
-    const facts = ['a', 'b', 'c', 'd', 'e'];
-    const html = topicSectionHtml({ pageId: 'x', h1: 'H', answerHtml: 'ok', leadHtml: '<p>l</p>', metaHtml: '', tableTitle: 'T', tableHtml: '', extraFacts: facts });
-    const visible = html.slice(html.indexOf('class="topic-facts"'), html.indexOf('<details'));
-    assert.equal((visible.match(/<li>/g) || []).length, 3);
+test('template: every note sits in one closed drawer that starts with the responsable inscripto sentence', () => {
+    const base = { pageId: 'x', h1: 'H', answerHtml: 'ok', leadHtml: '<p>l</p>', metaHtml: '', providerName: 'Prov', tableHtml: '' };
+    const html = topicSectionHtml({ ...base, extraFacts: ['a', 'b', 'c', 'd'] });
+    assert.match(html, /<summary>Ver las 5 notas sobre Prov<\/summary>/);
     assert.equal((html.match(/<details/g) || []).length, 1);
-    assert.match(html, /<summary>Ver 2 notas más<\/summary>/);
-    const one = topicSectionHtml({ pageId: 'x', h1: 'H', answerHtml: 'ok', leadHtml: '<p>l</p>', metaHtml: '', tableTitle: 'T', tableHtml: '', extraFacts: ['a', 'b', 'c', 'd'] });
-    assert.match(one, /<summary>Ver 1 nota más<\/summary>/);
-    const none = topicSectionHtml({ pageId: 'x', h1: 'H', answerHtml: 'ok', leadHtml: '<p>l</p>', metaHtml: '', tableTitle: 'T', tableHtml: '', extraFacts: ['a', 'b', 'c'] });
-    assert.doesNotMatch(none, /<details/);
+    assert.doesNotMatch(html, /<details[^>]* open/);
+    assert.ok(html.indexOf(RI_NOTE) < html.indexOf('<li>a</li>'));
     for (const id of TOPIC_IDS) {
         const main = topicMain(id);
-        const block = main.match(/class="topic-facts"[\s\S]*?<\/section>/)?.[0] ?? '';
-        const shown = block.replace(/<details[\s\S]*?<\/details>/, '');
-        assert.ok((shown.match(/<li>/g) || []).length <= 3, `${id}: more than 3 facts visible`);
+        assert.match(main, /<summary>Ver las \d+ notas sobre [^<]+<\/summary>/, `${id}: notes drawer`);
+        assert.ok(main.indexOf(RI_NOTE) >= 0, `${id}: responsable inscripto sentence`);
+        assert.equal((main.match(/<ul class="provider-notes">/g) || []).length, 1, `${id}: notes are not shown outside the drawer`);
     }
 });
 
