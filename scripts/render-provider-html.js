@@ -102,19 +102,34 @@ function sourceLink(entity, text) {
         : esc(text);
 }
 
-// Fee table body for topic pages (surface layout).
+// The one value every row shares, or null. A column that repeats one value on every row
+// is dropped from the table and printed once in the caption.
+function sharedValue(values) {
+    if (values.length < 2) return null;
+    const first = values[0];
+    return first && values.every((v) => v === first) ? first : null;
+}
+
+// Fee table body for topic pages (surface layout). Two columns when every row has the same
+// Acreditación: the term moves to the caption. Three columns otherwise.
 function renderProviderFeeTable(entity, entities, now, { includeNotes = true, includeFoot = true } = {}) {
     const commissionHeader = entity.ratesAreMaximum ? 'Comisión máxima + IVA' : 'Comisión + IVA';
+    const sharedTerm = sharedValue(entity.fees.map((fee) => fees.termLabel(fee.term)));
+    const name = esc(fees.displayName(entity.name));
+    const caption = sharedTerm
+        ? `<caption class="g-caption">Acreditación en todos los medios: ${esc(sharedTerm)}.</caption>`
+        : `<caption class="sr-only">Comisiones de ${name}</caption>`;
+    const termHead = sharedTerm ? '' : '<th scope="col" role="columnheader" class="term">Acreditación</th>';
     const rows = entity.fees.map((fee) => `
                     <tr role="row">
-                        <th scope="row" role="rowheader">${esc(displayConcept(fee.concept))}</th>
-                        <td role="cell" class="term">${esc(fees.termCell(fee.term))}</td>
+                        <th scope="row" role="rowheader">${esc(displayConcept(fee.concept))}</th>${sharedTerm ? '' : `
+                        <td role="cell" class="term">${esc(fees.termCell(fee.term))}</td>`}
                         <td role="cell" class="num">${rateCell(fee)}</td>
                     </tr>`).join('');
     return `
                 <table class="fee-table" role="table">
-                    <caption class="sr-only">Comisiones de ${esc(fees.displayName(entity.name))}</caption>
-                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th><th scope="col" role="columnheader" class="term">Acreditación</th><th scope="col" role="columnheader" class="num">${commissionHeader}</th></tr></thead>
+                    ${caption}
+                    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Medio</th>${termHead}<th scope="col" role="columnheader" class="num">${commissionHeader}</th></tr></thead>
                     <tbody role="rowgroup">${rows}
                     </tbody>
                 </table>${entity.fees.some(lacksIVA) ? `
@@ -125,6 +140,7 @@ module.exports = {
     rateHtml,
     rateCell,
     renderProviderFeeTable,
+    sharedValue,
     providerNoteItems,
     providerFootHtml,
     sourceLink,

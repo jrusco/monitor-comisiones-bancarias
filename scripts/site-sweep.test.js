@@ -24,6 +24,8 @@ try {
 const root = path.join(__dirname, '..');
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const WIDTHS = [320, 390, 1440];
+const TOPIC_SLUGS = ['posnet', 'mercado-pago', 'uala-bis', 'getnet', 'naranja-x', 'payway'];
+const TOPIC_WIDTHS = [320, 360, 390, 1440];
 const headersText = fs.readFileSync(path.join(root, '_headers'), 'utf8');
 const cspPolicy = headersText.match(/Content-Security-Policy(?:-Report-Only)?: (.+)$/m)[1];
 
@@ -130,7 +132,8 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
     try {
         for (const rel of PAGE_PATHS) {
             const route = rel === 'index.html' ? '/' : `/${rel.replace(/index\.html$/, '')}`;
-            for (const w of WIDTHS) {
+            const isTopic = TOPIC_SLUGS.includes(rel.replace(/\/index\.html$/, ''));
+            for (const w of isTopic ? TOPIC_WIDTHS : WIDTHS) {
                 const page = await browser.newPage();
                 const logs = [];
                 page.on('console', (msg) => {
@@ -150,7 +153,7 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
                     waitUntil: 'networkidle0',
                     timeout: 120000,
                 });
-                if (rel === 'index.html' || rel === 'guia/index.html') {
+                if (rel === 'index.html' || rel === 'guia/index.html' || isTopic) {
                     await page.evaluate(() => {
                         document.querySelectorAll('details.faq-item').forEach((d) => { d.open = true; });
                     });
@@ -397,5 +400,183 @@ test('guia: guia-details.js opens the sources drawer for a footnote link', async
         });
         assert.equal(opened, true);
         await page.close();
+    });
+});
+
+
+// ---- Provider topic pages (#161). Same browser setup as /guia/, every drawer open unless a test says closed.
+
+async function withTopicPages(t, fn) {
+    const required = process.env.REQUIRE_BROWSER_TESTS === '1';
+    if (!puppeteer) {
+        assert.ok(!required, 'puppeteer-core is required in CI');
+        t.skip('puppeteer not installed');
+        return;
+    }
+    if (!fs.existsSync(CHROME)) {
+        assert.ok(!required, `Chrome not found at ${CHROME}`);
+        t.skip('Chrome missing');
+        return;
+    }
+    const server = staticServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}/`;
+    const browser = await puppeteer.launch({
+        executablePath: CHROME,
+        headless: true,
+        args: ['--no-sandbox', '--font-render-hinting=none'],
+    });
+    const open = async (slug, width, { height = 900, drawers = true } = {}) => {
+        const page = await browser.newPage();
+        await page.setRequestInterception(true);
+        page.on('request', (req) => (req.url().startsWith(origin) || req.url().startsWith('data:') ? req.continue() : req.abort()));
+        await page.setViewport({ width, height, deviceScaleFactor: 1 });
+        await page.goto(`${origin}${slug}/`, { waitUntil: 'networkidle0', timeout: 120000 });
+        await page.evaluate(() => document.fonts.ready);
+        if (drawers) await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+        return page;
+    };
+    try {
+        await fn(open);
+    } finally {
+        await browser.close();
+        await new Promise((resolve) => server.close(resolve));
+    }
+}
+
+test('topic pages: at 390x844 the first screen shows the H1, the answer and the first "Te quedan" amount', async (t) => {
+    await withTopicPages(t, async (open) => {
+        for (const slug of TOPIC_SLUGS) {
+            const page = await open(slug, 390, { height: 844, drawers: false });
+            const m = await page.evaluate(() => {
+                const rect = (sel) => document.querySelector(sel).getBoundingClientRect();
+                return {
+                    h1Top: rect('h1').top,
+                    answerBottom: rect('.topic-answer').bottom,
+                    keepTop: rect('.g-keep strong').top,
+                    keepBottom: rect('.g-keep strong').bottom,
+                    keepText: document.querySelector('.g-keep strong').textContent,
+                };
+            });
+            assert.match(m.keepText, /^\$\d{2}\.\d{3}$/, `${slug}: first amount is in pesos`);
+            assert.ok(m.keepTop < 844, `${slug}: first amount starts at y=${Math.round(m.keepTop)}`);
+            assert.ok(m.keepBottom <= 844, `${slug}: first amount ends at y=${Math.round(m.keepBottom)}, below the fold`);
+            assert.ok(m.h1Top < m.answerBottom && m.answerBottom < m.keepTop, `${slug}: H1, answer, then amount`);
+            await page.close();
+        }
+    });
+});
+
+test('topic pages: at 390 px no visible paragraph or list item runs past 3 lines (closed drawers excluded)', async (t) => {
+    await withTopicPages(t, async (open) => {
+        for (const slug of TOPIC_SLUGS) {
+            const page = await open(slug, 390, { drawers: false });
+            const long = await page.evaluate(() => [...document.querySelectorAll('main p, main li')]
+                .filter((el) => el.getClientRects().length && !el.closest('.sr-only') && !el.closest('details:not([open])') && !el.querySelector('ul, ol'))
+                .map((el) => ({ lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), text: el.textContent.trim().slice(0, 60) }))
+                .filter((x) => x.lines > 3));
+            assert.deepEqual(long, [], `${slug}: paragraphs over 3 lines`);
+            await page.close();
+        }
+    });
+});
+
+test('topic pages: with every drawer open there is no overflow, no odd type size, no wide table at 320, 360, 390 and 1440 px', async (t) => {
+    await withTopicPages(t, async (open) => {
+        for (const slug of TOPIC_SLUGS) {
+            for (const width of TOPIC_WIDTHS) {
+                const page = await open(slug, width);
+                const m = await page.evaluate(() => {
+                    const de = document.documentElement;
+                    const sizes = new Set();
+                    const families = new Set();
+                    for (const el of document.querySelectorAll('body *')) {
+                        if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue;
+                        const cs = getComputedStyle(el);
+                        if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('.sr-only') || !el.getBoundingClientRect().width) continue;
+                        sizes.add(cs.fontSize);
+                        families.add(cs.fontFamily.split(',')[0].replace(/["']/g, ''));
+                    }
+                    const tables = [...document.querySelectorAll('main table')];
+                    return {
+                        overflow: de.scrollWidth - de.clientWidth,
+                        sizes: [...sizes],
+                        families: [...families],
+                        maxColumns: Math.max(...tables.map((tb) => Math.max(...[...tb.rows].map((r) => [...r.cells].reduce((n, c) => n + c.colSpan, 0))))),
+                        tableOverflow: Math.max(...tables.map((tb) => tb.scrollWidth - tb.parentElement.clientWidth)),
+                        scrollRegions: document.querySelectorAll('.faq-table-scroll').length,
+                        styleAttrs: document.querySelectorAll('[style]').length,
+                        handlers: [...document.querySelectorAll('*')].filter((e) => [...e.attributes].some((a) => /^on/i.test(a.name))).length,
+                    };
+                });
+                const at = `${slug} at ${width}px`;
+                assert.equal(m.overflow, 0, `horizontal overflow ${at}`);
+                assert.deepEqual(m.sizes.filter((size) => !ALLOWED_SIZES.includes(size)), [], `font sizes ${at}`);
+                assert.deepEqual(m.families, ['Figtree'], `font family ${at}`);
+                assert.ok(m.maxColumns <= 3, `${m.maxColumns} columns ${at}`);
+                assert.ok(m.tableOverflow <= 0, `a table is ${m.tableOverflow}px wider than its box ${at}`);
+                assert.equal(m.scrollRegions, 0, `sideways-scroll region ${at}`);
+                assert.equal(m.styleAttrs, 0, `style attributes ${at}`);
+                assert.equal(m.handlers, 0, `inline handlers ${at}`);
+                await page.close();
+            }
+        }
+    });
+});
+
+test('topic pages: text contrast is 4.5:1 or more and "Te quedan" amounts are 7:1 or more', async (t) => {
+    await withTopicPages(t, async (open) => {
+        for (const slug of TOPIC_SLUGS) {
+            const page = await open(slug, 390);
+            const ratios = await page.evaluate(() => {
+                const parse = (c) => {
+                    const a = c.match(/rgba?\(([^)]+)\)/)[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+                    return { r: a[0], g: a[1], b: a[2], a: a.length > 3 ? a[3] : 1 };
+                };
+                const lin = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+                const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+                const bg = (el) => {
+                    for (let x = el; x; x = x.parentElement) {
+                        const c = parse(getComputedStyle(x).backgroundColor);
+                        if (c.a === 1) return c;
+                    }
+                    return { r: 255, g: 255, b: 255 };
+                };
+                const out = [];
+                for (const el of document.querySelectorAll('main *')) {
+                    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+                    if (getComputedStyle(el).display === 'none' || !el.getClientRects().length) continue;
+                    const a = lum(parse(getComputedStyle(el).color));
+                    const b = lum(bg(el));
+                    out.push({ text: el.textContent.trim().slice(0, 30), keep: el.matches('.g-keep strong'), ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) });
+                }
+                return out;
+            });
+            assert.deepEqual(ratios.filter((r) => r.ratio < 4.5), [], `${slug}: text under 4.5:1`);
+            const keeps = ratios.filter((r) => r.keep);
+            assert.equal(keeps.length, 2, `${slug}: two lead amounts`);
+            for (const k of keeps) assert.ok(k.ratio >= 7, `${slug}: ${k.text} is ${k.ratio.toFixed(2)}:1`);
+            await page.close();
+        }
+    });
+});
+
+test('topic pages: axe finds 0 violations at 320, 390 and 1440 px with every drawer open', async (t) => {
+    if (!AxePuppeteer) {
+        assert.ok(process.env.REQUIRE_BROWSER_TESTS !== '1', '@axe-core/puppeteer is required in CI');
+        t.skip('axe not installed');
+        return;
+    }
+    await withTopicPages(t, async (open) => {
+        const failures = [];
+        for (const slug of TOPIC_SLUGS) {
+            for (const width of [320, 390, 1440]) {
+                const page = await open(slug, width);
+                const { violations } = await new AxePuppeteer(page).analyze();
+                if (violations.length) failures.push(`${slug}@${width}px: ${violations.map((v) => `${v.id} (${v.impact})`).join(', ')}`);
+                await page.close();
+            }
+        }
+        assert.deepEqual(failures, []);
     });
 });
