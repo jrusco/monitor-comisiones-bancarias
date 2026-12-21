@@ -77,7 +77,6 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
     list.classList.add('results');
     const title = createElement('h2', { id: 'resultados-titulo' });
     title.textContent = 'Te quedan';
-    const peek = createElement('p', { id: 'calc-peek' });
     const status = createElement('p', { id: 'resultados-estado' });
     const aside = createElement('p', { id: 'resultados-aparte' });
     const amountError = createElement('p', { id: 'monto-error' });
@@ -94,7 +93,6 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
         'tu-provincia': provincia,
         resultados: list,
         'resultados-titulo': title,
-        'calc-peek': peek,
         'resultados-estado': status,
         'resultados-aparte': aside,
         'monto-error': amountError,
@@ -142,7 +140,7 @@ test('app.js init runs without throwing', () => {
     assert.doesNotThrow(() => bootApp());
 });
 
-test('corrupt fee data clears the results title and peek line (issue 98)', () => {
+test('corrupt fee data clears the results title (issue 98)', () => {
     const form = createElement('form', { id: 'calculadora' });
     const monto = createElement('input', { id: 'monto', value: '10.000' });
     const iva = createElement('input', { id: 'iva', type: 'checkbox', checked: true });
@@ -151,8 +149,6 @@ test('corrupt fee data clears the results title and peek line (issue 98)', () =>
     const list = createElement('ul', { id: 'resultados' });
     const title = createElement('h2', { id: 'resultados-titulo' });
     title.textContent = 'Te quedan de $10.000 con débito';
-    const peek = createElement('p', { id: 'calc-peek' });
-    peek.textContent = 'Menor costo: Banco Provincia';
     const datosEl = createElement('script', { id: 'datos', type: 'application/json' });
     datosEl.textContent = '{not json';
     const byId = {
@@ -161,7 +157,6 @@ test('corrupt fee data clears the results title and peek line (issue 98)', () =>
         iva,
         resultados: list,
         'resultados-titulo': title,
-        'calc-peek': peek,
         datos: datosEl,
     };
     const document = {
@@ -191,7 +186,6 @@ test('corrupt fee data clears the results title and peek line (issue 98)', () =>
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), ctx);
     assert.match(title.textContent, /No pudimos cargar las comisiones/);
     assert.doesNotMatch(title.textContent, /\$10\.000/);
-    assert.equal(peek.textContent, '');
 });
 
 test('restored calculator values trigger a redraw after init', () => {

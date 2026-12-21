@@ -102,7 +102,7 @@ function sourceLink(entity, text) {
         : esc(text);
 }
 
-// Table body shared by the home provider cards and topic pages (surface layout).
+// Fee table body for topic pages (surface layout).
 function renderProviderFeeTable(entity, entities, now, { includeNotes = true, includeFoot = true } = {}) {
     const commissionHeader = entity.ratesAreMaximum ? 'Comisión máxima + IVA' : 'Comisión + IVA';
     const rows = entity.fees.map((fee) => `
@@ -121,27 +121,10 @@ function renderProviderFeeTable(entity, entities, now, { includeNotes = true, in
                 <p class="provider-note" aria-hidden="true">* ${NO_IVA_NOTE}</p>` : ''}${includeNotes ? providerNotes(entity, entities) : ''}${includeFoot ? providerFootHtml(entity, now) : ''}`;
 }
 
-function providerCardArticle(entity, entities, now) {
-    const logo = entity.logoUrl
-        ? `<img src="${esc(entity.logoUrl)}" alt="" width="40" height="40" class="provider-logo ${esc(entity.color)}" loading="lazy">`
-        : `<span class="provider-logo logo-fallback ${esc(entity.color)}" aria-hidden="true">${esc(entity.logo || '')}</span>`;
-    return `
-            <article class="provider" id="entidad-${esc(entity.id)}" data-entity="${esc(entity.id)}" data-updated="${esc(entity.lastUpdated || '')}">
-                <header class="provider-head">
-                    ${logo}
-                    <div>
-                        <h3 class="provider-name">${fees.nameHtml(entity.name)}</h3>
-                        <p class="provider-type">${esc(entity.type)}</p>
-                    </div>
-                </header>${renderProviderFeeTable(entity, entities, now)}
-            </article>`;
-}
-
 module.exports = {
     rateHtml,
     rateCell,
     renderProviderFeeTable,
-    providerCardArticle,
     providerNoteItems,
     providerFootHtml,
     sourceLink,
