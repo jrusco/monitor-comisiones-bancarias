@@ -95,7 +95,8 @@ function buildPage(entities, html) {
     const checked = markStale(entities, now);
 
     // ---------- Default calculator results ----------
-    const resultsHtml = fees.resultsHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true);
+    // The province select is disabled until app.js runs: without JavaScript it does nothing.
+    const resultsHtml = fees.resultsHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true, null, { provinceDisabled: true });
 
     // ---------- Full fee table ----------
     const summary = verificationSummary(entities);
@@ -303,9 +304,6 @@ function buildPage(entities, html) {
     fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
-    const provinceOptions = fees.provinces(entities).map((name) =>
-        `<option value="${esc(name)}"${name === fees.DEFAULT_PROVINCE ? ' selected' : ''}>${esc(fees.provinceLabel(name))}</option>`).join('');
-    fill('provinces', provinceOptions || `<option selected>${esc(fees.DEFAULT_PROVINCE)}</option>`);
     function entityNameList(list) {
         const names = list.map((e) => fees.displayName(e.name));
         if (names.length < 2) return names.join('');

@@ -46,6 +46,7 @@ const PUBLISHED = [
     'scripts/fees.js',
     'scripts/faq-table-focus.js',
     'scripts/guia-details.js',  // opens the drawer that holds a footnote or section target
+    'scripts/mercado-pago-province.js',  // /mercado-pago/: swaps the amounts when the reader picks a province
     'scripts/verification-date.js'
 ];
 

@@ -38,6 +38,14 @@ function plainText(html) {
         .trim();
 }
 
+// A <select> in the answer reads as its chosen option, not as all its options.
+function collapseSelects(html) {
+    return String(html).replace(/<select\b[^>]*>([\s\S]*?)<\/select>/g, (all, options) => {
+        const chosen = options.match(/<option\b[^>]*\bselected\b[^>]*>([^<]*)<\/option>/) || options.match(/<option\b[^>]*>([^<]*)<\/option>/);
+        return chosen ? chosen[1] : '';
+    });
+}
+
 /**
  * One drawer: `<details class="faq-item">`, closed unless `open`. The summary names what is
  * inside and says how many ("Ver las 5 opciones de cuotas sin interés"), never just "Ver más".
@@ -66,7 +74,7 @@ function topicSectionHtml({
     extraFacts = [],
     drawers = [],
 }) {
-    const answerLength = plainText(answerHtml).length;
+    const answerLength = plainText(collapseSelects(answerHtml)).length;
     if (answerLength > ANSWER_MAX) {
         throw new Error(`topic-page: the answer on "${pageId}" is ${answerLength} characters; the limit is ${ANSWER_MAX}`);
     }
@@ -175,6 +183,7 @@ module.exports = {
     topicSectionHtml,
     drawerHtml,
     plainText,
+    collapseSelects,
     sharedValue,
     ANSWER_MAX,
     entityById,

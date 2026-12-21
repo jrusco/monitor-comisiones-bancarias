@@ -90,22 +90,11 @@ const IVA = 0.21;
 
     // Option text for a jurisdiction key. The key stays as Mercado Pago
     // spells it; only the visible label changes. The province reads
-    // "Buenos Aires (provincia)", distinct from "Ciudad de Buenos Aires".
-    const PROVINCE_LABEL = { 'Buenos Aires': 'Buenos Aires (provincia)' };
+    // "Provincia de Buenos Aires" and the city "CABA", so the two never read
+    // as the same place.
+    const PROVINCE_LABEL = { [DEFAULT_PROVINCE]: 'Provincia de Buenos Aires', [CABA]: 'CABA' };
     function provinceLabel(name) {
         return PROVINCE_LABEL[name] ?? name;
-    }
-
-    // Result-row line under Mercado Pago: "Comisiones de la provincia de …",
-    // "Comisiones de la Ciudad de Buenos Aires" or "Comisiones de Santa Fe".
-    function resultProvinceLine(province) {
-        if (province === DEFAULT_PROVINCE) {
-            return `Comisiones de la provincia de\u00a0${nbsp(DEFAULT_PROVINCE)}`;
-        }
-        if (province === CABA) {
-            return 'Comisiones de la Ciudad de\u00a0Buenos Aires';
-        }
-        return `Comisiones de\u00a0${nbsp(province)}`;
     }
 
     function provinceAnnounceWhere(province) {
@@ -114,14 +103,31 @@ const IVA = 0.21;
         return province;
     }
 
-    // Every jurisdiction any entity has rates for, alphabetical (es) by label.
+    // Every jurisdiction any entity has rates for: the province of Buenos
+    // Aires, CABA right after it, then the rest alphabetical (es) by label.
     function provinces(entities) {
         const names = new Set();
         for (const entity of entities) {
             for (const name of Object.keys(entity.ratesByProvince || {})) names.add(name);
         }
-        // Ordered by the visible label.
-        return [...names].sort((a, b) => provinceLabel(a).localeCompare(provinceLabel(b), 'es'));
+        const rest = [...names]
+            .filter((name) => name !== DEFAULT_PROVINCE && name !== CABA)
+            .sort((a, b) => provinceLabel(a).localeCompare(provinceLabel(b), 'es'));
+        return [DEFAULT_PROVINCE, CABA].filter((name) => names.has(name)).concat(rest);
+    }
+
+    // The province picker: a native select that reads as a link, where the
+    // province changes a number (the Mercado Pago result row on the home page,
+    // the first sentence of /mercado-pago/). Native, so 24 options get the
+    // system picker on a phone. The caller gives it an accessible name: a
+    // <label for> next to it, or ariaLabel when a sentence already frames it.
+    // `disabled` is for prerendered HTML: the select does nothing without
+    // JavaScript, so a script enables it.
+    function provinceSelectHtml(entities, selected, { id = 'tu-provincia', ariaLabel = '', disabled = false } = {}) {
+        const options = provinces(entities).map((name) =>
+            `<option value="${escapeHtml(name)}"${name === selected ? ' selected' : ''}>${escapeHtml(provinceLabel(name))}</option>`).join('');
+        const label = ariaLabel ? ` aria-label="${escapeHtml(ariaLabel)}"` : '';
+        return `<span class="province-inline"><select id="${escapeHtml(id)}" name="provincia"${label}${disabled ? ' disabled' : ''}>${options}</select></span>`;
     }
 
     // entities with regional providers switched to one province: each fee
@@ -613,7 +619,7 @@ const IVA = 0.21;
 
     // One <li> per option, or one empty-state <li>. Same markup in the
     // prerender and the browser. error is validateAmount's error, if any.
-    function resultsHtml(entities, type, amount, includeIVA, error) {
+    function resultsHtml(entities, type, amount, includeIVA, error, { provinceDisabled = false } = {}) {
         if (error) {
             return '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>';
         }
@@ -643,7 +649,7 @@ const IVA = 0.21;
                 ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
                 : '';
             const province = option.province
-                ? `<p class="result-province">${escapeHtml(resultProvinceLine(option.province))}</p>`
+                ? `<p class="result-province"><label for="tu-provincia">Tu provincia:</label> ${provinceSelectHtml(entities, option.province, { disabled: provinceDisabled })}</p>`
                 : '';
             // A cap row reads "Te quedan" (sr-only) + "como mínimo" (visible, 13px block
             // above the amount) + the amount, once each. The space after the block span
@@ -856,7 +862,7 @@ const IVA = 0.21;
         DEFAULT_PROVINCE,
         provinces,
         provinceLabel,
-        resultProvinceLine,
+        provinceSelectHtml,
         mercadoPagoProvinceAnnounce,
         withProvince,
         parseRates,

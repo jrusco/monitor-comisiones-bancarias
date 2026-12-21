@@ -485,7 +485,7 @@
                     
                     <p class="result-name">Mercado Pago <span class="result-product">Point</span></p>
                     <p class="result-meta">3,14 % + IVA</p>
-                    <p class="result-payout">Acreditación en el momento</p><p class="result-province">Comisiones de la provincia de Buenos Aires</p>
+                    <p class="result-payout">Acreditación en el momento</p><p class="result-province"><label for="tu-provincia">Tu provincia:</label> <span class="province-inline"><select id="tu-provincia" name="provincia" disabled><option value="Buenos Aires" selected>Provincia de Buenos Aires</option><option value="Ciudad de Buenos Aires">CABA</option><option value="Catamarca">Catamarca</option><option value="Chaco">Chaco</option><option value="Chubut">Chubut</option><option value="Córdoba">Córdoba</option><option value="Corrientes">Corrientes</option><option value="Entre Ríos">Entre Ríos</option><option value="Formosa">Formosa</option><option value="Jujuy">Jujuy</option><option value="La Pampa">La Pampa</option><option value="La Rioja">La Rioja</option><option value="Mendoza">Mendoza</option><option value="Misiones">Misiones</option><option value="Neuquén">Neuquén</option><option value="Río Negro">Río Negro</option><option value="Salta">Salta</option><option value="San Juan">San Juan</option><option value="San Luis">San Luis</option><option value="Santa Cruz">Santa Cruz</option><option value="Santa Fe">Santa Fe</option><option value="Santiago del Estero">Santiago del Estero</option><option value="Tierra del Fuego">Tierra del Fuego</option><option value="Tucumán">Tucumán</option></select></span></p>
                 </div>
                 <div class="result-money">
                     <p class="result-keep"><span class="sr-only">Te quedan </span>$9.620</p>
@@ -511,12 +511,6 @@
                         <input type="checkbox" id="iva" checked>
                         <span>Sumar IVA (21 %) a la comisión</span>
                     </label>
-
-                    <div class="province-field">
-                        <label class="calc-label" for="tu-provincia">Tu provincia</label>
-                        <select id="tu-provincia" name="provincia" aria-describedby="provincia-ayuda" disabled><!-- build:provinces --><option value="Buenos Aires" selected>Buenos Aires (provincia)</option><option value="Catamarca">Catamarca</option><option value="Chaco">Chaco</option><option value="Chubut">Chubut</option><option value="Ciudad de Buenos Aires">Ciudad de Buenos Aires</option><option value="Córdoba">Córdoba</option><option value="Corrientes">Corrientes</option><option value="Entre Ríos">Entre Ríos</option><option value="Formosa">Formosa</option><option value="Jujuy">Jujuy</option><option value="La Pampa">La Pampa</option><option value="La Rioja">La Rioja</option><option value="Mendoza">Mendoza</option><option value="Misiones">Misiones</option><option value="Neuquén">Neuquén</option><option value="Río Negro">Río Negro</option><option value="Salta">Salta</option><option value="San Juan">San Juan</option><option value="San Luis">San Luis</option><option value="Santa Cruz">Santa Cruz</option><option value="Santa Fe">Santa Fe</option><option value="Santiago del Estero">Santiago del Estero</option><option value="Tierra del Fuego">Tierra del Fuego</option><option value="Tucumán">Tucumán</option><!-- /build:provinces --></select>
-                        <p id="provincia-ayuda" class="province-help">Mercado Pago cobra según tu provincia.</p>
-                    </div>
                 </div>
             </form>
         </section>
