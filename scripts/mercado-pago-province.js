@@ -49,8 +49,15 @@
         }
     }
 
+    const memory = window.provinceMemory;
     select.disabled = false;
-    select.addEventListener('change', () => show(select.value, true));
-    // The browser may restore the select (back button): show that province, not Buenos Aires.
+    select.addEventListener('change', () => {
+        show(select.value, true);
+        if (memory) memory.set(select.value);
+    });
+    // The browser may restore the select (back button): that wins. Otherwise use the
+    // province the reader picked on the home page or on an earlier visit.
+    const saved = memory && memory.get();
+    if (select.value === data.default && saved && data.provinces[saved]) select.value = saved;
     show(select.value, false);
 })();

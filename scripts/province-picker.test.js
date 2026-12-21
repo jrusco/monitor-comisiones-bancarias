@@ -97,6 +97,7 @@ test('home: the province picker sits in the Mercado Pago row, works, keeps focus
             const page = await browser.newPage();
             const errors = [];
             page.on('pageerror', (e) => errors.push(e.message));
+            await page.evaluateOnNewDocument(() => localStorage.clear()); // each width starts with no remembered province
             await page.setViewport({ width, height: 900 });
             await page.goto(`${base}/`, { waitUntil: 'load' });
             await page.waitForFunction(() => document.querySelector('#tu-provincia') && !document.querySelector('#tu-provincia').disabled);
@@ -121,5 +122,35 @@ test('home: the province picker sits in the Mercado Pago row, works, keeps focus
             assert.deepEqual(errors, []);
             await page.close();
         }
+    });
+});
+
+test('the picked province follows the reader between the home page and /mercado-pago/', async (t) => {
+    await withBrowser(t, async (browser, base) => {
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.setViewport({ width: 390, height: 800 });
+        await page.goto(`${base}/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => document.querySelector('#tu-provincia') && !document.querySelector('#tu-provincia').disabled);
+        await page.select('#tu-provincia', 'Chaco');
+        // Home -> picker page.
+        await page.goto(`${base}/mercado-pago/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => !document.querySelector('#tu-provincia').disabled);
+        assert.equal(await page.evaluate(() => document.querySelector('#tu-provincia').value), 'Chaco');
+        assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.topic-lead .g-keep strong')].map((n) => n.textContent)), ['$92.861', '$94.280']);
+        // Picker page -> home.
+        await page.select('#tu-provincia', 'Santa Fe');
+        await page.goto(`${base}/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => document.querySelector('#tu-provincia') && !document.querySelector('#tu-provincia').disabled);
+        await page.waitForFunction(() => document.querySelector('#tu-provincia').value === 'Santa Fe');
+        assert.match(await page.evaluate(() => document.querySelector('[data-entity="mercadopago"]').textContent.replace(/\s+/g, ' ')), /3,05/);
+        // A value the select does not offer is ignored, and blocked storage does not break the page.
+        await page.evaluate(() => localStorage.setItem('cc:provincia', 'Atlantida'));
+        await page.goto(`${base}/mercado-pago/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => !document.querySelector('#tu-provincia').disabled);
+        assert.equal(await page.evaluate(() => document.querySelector('#tu-provincia').value), 'Buenos Aires');
+        assert.deepEqual(errors, []);
+        await page.close();
     });
 });

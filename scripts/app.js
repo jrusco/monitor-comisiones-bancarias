@@ -285,7 +285,10 @@
     amountInput.addEventListener('blur', formatAmountField);
     // Runs before the form's own listener below, so render() reads the new province.
     list.addEventListener('change', (event) => {
-        if (event.target && event.target.id === 'tu-provincia') province = event.target.value;
+        if (event.target && event.target.id === 'tu-provincia') {
+            province = event.target.value;
+            if (window.provinceMemory) window.provinceMemory.set(province);
+        }
     });
     form.addEventListener('change', (event) => render(event.target !== amountInput));
     amountInput.addEventListener('keydown', (event) => {
@@ -333,6 +336,13 @@
     if (firstSelect) {
         firstSelect.disabled = false;
         // The browser may have restored a province (back button, autofill).
+        // A province the browser restored wins; otherwise use the one remembered from
+        // an earlier visit or from /mercado-pago/.
+        const saved = window.provinceMemory && window.provinceMemory.get();
+        if ((!firstSelect.value || firstSelect.value === DEFAULT_PROVINCE) && saved
+            && Array.from(firstSelect.options || []).some((o) => o.value === saved)) {
+            firstSelect.value = saved;
+        }
         province = firstSelect.value || DEFAULT_PROVINCE;
         lastAnnouncedProvince = province;
         lastDrawnProvince = province;

@@ -108,7 +108,7 @@ function pageMeta({ entities }) {
         description: DESCRIPTION,
         breadcrumbNames: ['Mercado Pago por provincia'],
         ads: 'none',
-        scripts: ['/scripts/mercado-pago-province.js'],
+        scripts: ['/scripts/province-memory.js', '/scripts/mercado-pago-province.js'],
         extraJsonLd: [
             webPageJsonLd({ name: TITLE, slug: SLUG, dateModified }),
         ],
