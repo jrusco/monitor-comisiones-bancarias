@@ -7,7 +7,7 @@ const path = require('path');
 const { build, buildPageHtml } = require('./build-pages');
 const { PAGES, publishedPageDefs } = require('./page-registry');
 const { inlineHashes } = require('./inline-hashes');
-const { topicSectionHtml, drawerHtml, plainText, sharedValue, ANSWER_MAX } = require('./topic-page');
+const { topicSectionHtml, drawerHtml, plainText, collapseSelects, sharedValue, ANSWER_MAX } = require('./topic-page');
 const { RI_NOTE } = require('./topic-lead');
 const posnet = require('./pages/posnet');
 const getnet = require('./pages/getnet');
@@ -191,7 +191,7 @@ test('mercado-pago keeps its two province tables in closed drawers and matches d
     const tables = [...drawers.matchAll(/<table class="faq-table">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/g)];
     assert.equal(tables.length, 2);
     for (const [, tbody] of tables) {
-        assert.equal((tbody.match(/<tr>/g) || []).length, 24);
+        assert.equal((tbody.match(/<tr\b/g) || []).length, 24);
     }
     assert.doesNotMatch(drawers, /<details[^>]* open/, 'province drawers start closed');
     assert.doesNotMatch(main, /faq-table-scroll/, 'no sideways-scroll wrapper');
@@ -202,12 +202,26 @@ test('mercado-pago keeps its two province tables in closed drawers and matches d
     const captions = [...html.matchAll(/<caption class="sr-only">([^<]+)<\/caption>/g)].map((m) => m[1]);
     assert.equal(new Set(captions).size, captions.length, 'table captions must be unique');
     assert.doesNotMatch(html, /Calculá cuánto te queda de una venta/);
-    assert.match(html, /href="\/#tu-provincia"/);
+    assert.doesNotMatch(html, /href="\/#tu-provincia"/, 'the picker is on the page, no link to the home select');
+    // The picker sits in the answer, disabled until the script runs, and the payload carries every province.
+    const answer = main.match(/<p class="topic-answer">([\s\S]*?)<\/p>/)[1];
+    const select = answer.match(/<select id="tu-provincia"[^>]*>([\s\S]*?)<\/select>/);
+    assert.ok(select && /aria-label="Tu provincia"/.test(select[0]) && /disabled/.test(select[0]));
+    assert.equal((select[1].match(/<option /g) || []).length, 24);
+    assert.match(select[1], /^<option value="Buenos Aires" selected>Provincia de Buenos Aires<\/option><option value="Ciudad de Buenos Aires">CABA<\/option>/);
+    assert.match(html, /<script src="\/scripts\/mercado-pago-province\.js"/);
+    const { default: defaultProvince, provinces: payload } = JSON.parse(html.match(/<script type="application\/json" id="provincias-mp">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(defaultProvince, 'Buenos Aires');
+    assert.equal(Object.keys(payload).length, 24);
+    const lead = main.match(/<div class="topic-lead"[\s\S]*?<\/div>\s*<\/div>/)?.[0] ?? main;
+    for (const cell of payload['Buenos Aires'].keep) assert.ok(lead.includes(cell), `default lead shows ${cell}`);
+    assert.equal(payload['Buenos Aires'].cells.length, 4);
+    assert.match(html, /<p class="sr-only" id="provincia-estado" role="status"><\/p>/);
     const provinces = require('./fees').provinces(entities);
     assert.equal(provinces.length, 24);
     for (const province of provinces) {
         const label = require('./fees').provinceLabel(province);
-        const rowCount = (html.match(new RegExp(`<th scope="row">${label.replace(/[()]/g, '\\$&')}</th>`, 'g')) || []).length;
+        const rowCount = (html.match(new RegExp(`<tr data-province="${province}"><th scope="row">${label.replace(/[()]/g, '\\$&')}</th>`, 'g')) || []).length;
         assert.equal(rowCount, 2, `${province} should appear in both tables`);
         const debit = mp.ratesByProvince[province].find((f) => f.concept === 'Point - Débito').rate.match(/[\d.,]+/)?.[0];
         if (debit) assert.match(html, new RegExp(debit.replace('.', '[.,]')));
@@ -474,7 +488,8 @@ test('template: .topic-answer is one short sentence of at most 150 characters of
     assert.equal(ANSWER_MAX, 150);
     for (const id of TOPIC_IDS) {
         const answer = topicMain(id).match(/<p class="topic-answer">([\s\S]*?)<\/p>/)[1];
-        assert.ok(plainText(answer).length <= ANSWER_MAX, `${id}: answer is ${plainText(answer).length} characters`);
+        const text = plainText(collapseSelects(answer));
+        assert.ok(text.length <= ANSWER_MAX, `${id}: answer is ${text.length} characters`);
         assert.doesNotMatch(answer, /\d\s?%/, `${id}: rates live in the table, not in the answer`);
     }
 });
@@ -561,7 +576,7 @@ test('template: no style attribute, inline handler or inline script in the page 
         const main = topicMain(id);
         assert.doesNotMatch(main, /\sstyle=/, `${id}: style attribute`);
         assert.doesNotMatch(main, /\son[a-z]+=/i, `${id}: inline handler`);
-        assert.doesNotMatch(main, /<script/i, `${id}: script in main`);
+        assert.doesNotMatch(main, /<script(?![^>]*type="application\/json")/i, `${id}: executable script in main`);
     }
 });
 

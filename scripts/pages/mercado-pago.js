@@ -2,7 +2,9 @@
 
 const { rateCell } = require('../render-provider-html');
 const { topicSectionHtml, drawerHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
-const { renderLeadMoney } = require('../topic-lead');
+const { renderLeadMoney, leadCells, SALE } = require('../topic-lead');
+const { inflationSource } = require('../waiting-cost');
+const { pesos } = require('../guide-components');
 const { pageLastmodIso } = require('../sitemap');
 const fees = require('../fees/index.js');
 
@@ -47,7 +49,7 @@ function renderProvinceDrawer(mp, entities, set) {
             const fee = provinceFee(mp, province, c.concept, c.term);
             return `<td class="num">${rateCell(fee)}</td>`;
         }).join('');
-        return `<tr><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
+        return `<tr data-province="${esc(province)}"><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
     }).join('\n                    ');
     return drawerHtml({
         summary: `Comisión según tu provincia: ${set.heading}`,
@@ -61,6 +63,39 @@ function renderProvinceDrawer(mp, entities, set) {
     });
 }
 
+// The two lead amounts: crédito paid on the spot, and crédito paid at 10 days.
+function leadCases(mp) {
+    const credit = (term) => {
+        const fee = mp.fees.find((f) => f.concept === 'Point - Crédito' && f.term === term);
+        if (!fee) throw new Error(`mercado-pago page: no Point crédito fee at "${term}"`);
+        return fee;
+    };
+    return [
+        { label: 'con crédito y cobrás en el momento', fee: credit('En el momento') },
+        { label: 'con crédito y cobrás a los 10 días', fee: credit('10 días') },
+    ];
+}
+
+// What the page shows for every province, read by scripts/mercado-pago-province.js when the
+// reader picks one: the two lead amounts and the four commission cells of the table.
+// Built from the same renderers as the page, so Buenos Aires matches the HTML next to it.
+function provincePayload(entities) {
+    const inflation = inflationSource().monthly;
+    const provinces = {};
+    for (const province of fees.provinces(entities)) {
+        const view = fees.withProvince(entities, province);
+        const mp = entityById(view, 'mercadopago');
+        const keep = leadCells(mp, leadCases(mp), { amount: SALE, inflation }).map((c) => pesos(c.keep));
+        const cells = [...renderEntitySurfaceTable(mp, view).tableHtml.matchAll(/<td role="cell" class="num">([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+        if (cells.length !== 4) throw new Error(`mercado-pago page: expected 4 commission cells for ${province}, got ${cells.length}`);
+        provinces[province] = { label: fees.provinceLabel(province), keep, cells };
+    }
+    return { default: fees.DEFAULT_PROVINCE, provinces };
+}
+
+// "<" inside a <script> element can close it; \u003c keeps the JSON valid.
+const scriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+
 function renderProvinceDrawers(mp, entities) {
     return TABLE_SETS.map((set) => renderProvinceDrawer(mp, entities, set));
 }
@@ -73,6 +108,7 @@ function pageMeta({ entities }) {
         description: DESCRIPTION,
         breadcrumbNames: ['Mercado Pago por provincia'],
         ads: 'none',
+        scripts: ['/scripts/province-memory.js', '/scripts/mercado-pago-province.js'],
         extraJsonLd: [
             webPageJsonLd({ name: TITLE, slug: SLUG, dateModified }),
         ],
@@ -81,30 +117,20 @@ function pageMeta({ entities }) {
 
 function renderBody({ entities }) {
     const mp = entityById(entities, 'mercadopago');
-    const answerHtml = `Mercado Pago cobra distinto según la provincia de tu domicilio fiscal. Estos montos son para la provincia de ${fees.DEFAULT_PROVINCE}.`;
+    // The province is a select inside the sentence. It is disabled until the script runs.
+    const picker = fees.provinceSelectHtml(entities, fees.DEFAULT_PROVINCE, { ariaLabel: 'Tu provincia', disabled: true });
+    const answerHtml = `Mercado Pago cobra distinto según la provincia de tu domicilio fiscal. Estos montos son para ${picker}.`;
 
-    const credit = (term) => {
-        const fee = mp.fees.find((f) => f.concept === 'Point - Crédito' && f.term === term);
-        if (!fee) throw new Error(`mercado-pago page: no Point crédito fee at "${term}"`);
-        return fee;
-    };
-    const leadHtml = renderLeadMoney({
-        entity: mp,
-        entities,
-        cases: [
-            { label: 'con crédito y cobrás en el momento', fee: credit('En el momento') },
-            { label: 'con crédito y cobrás a los 10 días', fee: credit('10 días') },
-        ],
-    });
+    const leadHtml = renderLeadMoney({ entity: mp, entities, cases: leadCases(mp) });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(mp, entities);
     const factsRendered = [
-        'Las comisiones aplican según la provincia del domicilio fiscal que tenés registrado en Mercado Pago. <a href="/#tu-provincia">Calculá en tu provincia</a>.',
+        'Las comisiones aplican según la provincia del domicilio fiscal que tenés registrado en Mercado Pago.',
         'Point y QR tienen tablas distintas en la fuente oficial; acá están reunidas por jurisdicción.',
         ...noteItems.filter((n) => !n.startsWith('Comisiones de la provincia de')),
     ];
 
-    return topicSectionHtml({
+    const html = topicSectionHtml({
         pageId: PAGE_ID,
         breadcrumbLabel: 'Mercado Pago por provincia',
         h1: H1,
@@ -116,6 +142,10 @@ function renderBody({ entities }) {
         extraFacts: factsRendered,
         drawers: renderProvinceDrawers(mp, entities),
     });
+    // Right after the status line the script fills when the province changes.
+    return `${html}
+        <p class="sr-only" id="provincia-estado" role="status"></p>
+        <script type="application/json" id="provincias-mp">${scriptJson(provincePayload(entities))}</script>`;
 }
 
 module.exports = {

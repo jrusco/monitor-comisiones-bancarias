@@ -46,6 +46,8 @@ const PUBLISHED = [
     'scripts/fees.js',
     'scripts/faq-table-focus.js',
     'scripts/guia-details.js',  // opens the drawer that holds a footnote or section target
+    'scripts/province-memory.js',  // remembers the picked province across pages and visits
+    'scripts/mercado-pago-province.js',  // /mercado-pago/: swaps the amounts when the reader picks a province
     'scripts/verification-date.js'
 ];
 
@@ -73,7 +75,7 @@ const KEPT_OUT = {
     'wrangler.jsonc': 'Cloudflare Workers deploy config, not a page asset',
     '.node-version': 'pins the Node version for Cloudflare builds',
     'input.css': 'Tailwind source of tailwind.min.css',
-    'scripts/': 'build scripts and tests (except the five the pages load)'
+    'scripts/': 'build scripts and tests (except the ones the pages load)'
 };
 
 function listFiles(entry) {

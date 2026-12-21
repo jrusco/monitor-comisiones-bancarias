@@ -19,17 +19,19 @@ test('size-target is 44 px and every segmented chip is at least that wide and ta
     assert.match(rule, /justify-content:\s*center/);
 });
 
-test('the province select keeps its label below the top edge after the jump (PR #117)', () => {
+test('the province picker has a 44 px target and leaves the row in view after the jump (PR #117)', () => {
     const css = read('input.css');
-    // label line height (20 px) + gap (8 px) = 28 px; html scroll-padding-top adds 16 px.
-    assert.match(css, /\.province-field select \{ scroll-margin-top: calc\(var\(--text-meta--line-height\) \+ var\(--space-2\)\); \}/);
-    assert.match(css, /html \{[^}]*scroll-padding-top:\s*var\(--space-4\)/);
+    const rule = css.match(/\.province-inline select \{([^}]*)\}/)[1];
+    assert.match(rule, /padding: calc\(\(var\(--size-target\) - 1lh\) \/ 2\) 18px calc\(\(var\(--size-target\) - 1lh\) \/ 2\) 0;/);
+    assert.match(rule, /margin-block: calc\(\(var\(--size-target\) - 1lh\) \/ -2\)/);
+    assert.match(rule, /scroll-margin-top: calc\(var\(--space-16\) \+ var\(--space-4\)\)/);
+    assert.doesNotMatch(css, /province-field|province-help/);
 });
 
-test('the compiled stylesheet carries both rules (PR #117)', () => {
+test('the compiled stylesheet carries the chip and picker rules (PR #117)', () => {
     const min = read('tailwind.min.css');
-    assert.match(min, /\.segmented-options span\{[^}]*min-width:var\(--size-target\)/);
-    assert.match(min, /\.province-field select\{[^}]*scroll-margin-top:calc\(var\(--text-meta--line-height\) \+ var\(--space-2\)\)/);
+    assert.match(min, /\.province-inline select\{[^}]*scroll-margin-top:calc\(var\(--space-16\) \+ var\(--space-4\)\)/);
+    assert.doesNotMatch(min, /province-field/);
 });
 
 test('the cuotas picker sits 8 px (--space-2) under the Crédito chips, and wins over the 16 px group gap (PR #117)', () => {
