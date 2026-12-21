@@ -26,6 +26,7 @@ const PUBLISHED = [
     'robots.txt',
     'sitemap.xml',
     'favicon.svg',
+    'favicon-32x32.png',
     'favicon.ico',
     'apple-touch-icon.png',
     'icon-192.png',
@@ -35,6 +36,7 @@ const PUBLISHED = [
     'og-image-v2.png',
     'og-image-v3.png',
     'og-image-v4.png',
+    'og-default.png',
     'tailwind.min.css',
     'data.json',             // the Dataset download in the page's JSON-LD
     'assets/fonts/',
