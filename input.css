@@ -238,6 +238,7 @@ a:hover { color: var(--color-ink); }
 .topic-table { margin-top: var(--space-6); }
 .topic-lead { margin-top: var(--space-6); }
 .topic-lead .g-keep { align-items: end; }
+.topic-lead .g-keep dt { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 400; color: var(--color-ink); }
 .topic-lead-note { margin-top: var(--space-3); max-width: 60ch; font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
 .topic-lead-note + .topic-lead-note { margin-top: var(--space-2); }
 .topic-lead .provider-stale { max-width: 60ch; }

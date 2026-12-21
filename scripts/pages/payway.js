@@ -42,8 +42,8 @@ function renderBody({ entities }) {
         entity: payway,
         entities,
         cases: [
-            { label: 'Con débito (terminal o QR)', fee: debit },
-            { label: 'Con crédito en 1 pago', fee: credit },
+            { label: 'con débito (terminal o QR)', fee: debit },
+            { label: 'con crédito en 1 pago', fee: credit },
         ],
     });
 

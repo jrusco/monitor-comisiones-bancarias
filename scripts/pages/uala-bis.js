@@ -48,8 +48,8 @@ function renderBody({ entities }) {
         entity: uala,
         entities,
         cases: [
-            { label: 'Con débito (lector mPOS)', fee: debit },
-            { label: 'Con crédito (lector mPOS)', fee: credit },
+            { label: 'con débito en el lector', fee: debit },
+            { label: 'con crédito en el lector', fee: credit },
         ],
     });
 

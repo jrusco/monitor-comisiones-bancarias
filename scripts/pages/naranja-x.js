@@ -42,8 +42,8 @@ function renderBody({ entities }) {
         entity: nx,
         entities,
         cases: [
-            { label: 'Con débito (Tap o QR)', fee: debit },
-            { label: 'Con crédito (Tap o QR)', fee: credit },
+            { label: 'con débito (Tap o QR)', fee: debit },
+            { label: 'con crédito (Tap o QR)', fee: credit },
         ],
     });
 

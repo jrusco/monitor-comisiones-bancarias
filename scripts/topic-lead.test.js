@@ -17,7 +17,7 @@ const SYNTHETIC = (extra = {}) => ({ id: 'x', name: 'X', lastUpdated: '2026-12-2
 const FEE = (rate, term, concept = 'Crédito') => ({ concept, term, rate });
 
 const pageHtml = (id) => buildPageHtml(publishedPageDefs().find((p) => p.id === id), { entities, changelog: [] });
-const keepAmounts = (html) => [...html.matchAll(/<dd>Te quedan(?: al menos)? <strong>(\$[\d.]+)<\/strong><\/dd>/g)].map((m) => m[1]);
+const keepAmounts = (html) => [...html.matchAll(/<dd><strong>(\$[\d.]+)<\/strong><\/dd>/g)].map((m) => m[1]);
 const numeric = (text) => Number(text.replace(/[$.]/g, ''));
 
 test('lead amount = sale minus commission with IVA (fees.calculate) minus the cost of waiting', () => {
@@ -76,32 +76,31 @@ test('a payout term the build cannot read fails the build', () => {
     assert.throws(() => renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION }), /known format/);
 });
 
-test('the assumptions line states the waiting cost, the inflation rate and its verification date', () => {
+test('each amount reads as a sentence, and one line says what is already taken out, with a link to how', () => {
     const entity = SYNTHETIC();
     const cases = [
         { label: 'a', fee: FEE('2% + IVA', 'En el momento') },
         { label: 'b', fee: FEE('2% + IVA', '10 días') },
     ];
     const html = renderLeadMoney({ entity, cases, entities: [entity], inflation: { monthly: 0.03, verified: '2026-11-01' } });
-    assert.match(html, /el costo de esperar la plata/);
-    assert.match(html, /inflación de 3 % por mes/);
-    assert.match(html, /verificada el 1 de nov de 2026/);
-    assert.match(html, /La calculadora no suma ese costo/);
+    assert.match(html, /<dt>Si vendés \$100\.000 a, te quedan<\/dt>/);
+    assert.match(html, /<dt>Si vendés \$100\.000 b, te quedan<\/dt>/);
+    assert.match(html, /Ya descontamos las comisiones, el IVA y lo que pierde la plata por esperar\. <a href="\/guia\/#ejemplo">Cómo lo calculamos<\/a>\./);
+    assert.doesNotMatch(html, /INDEC|inflación de/, 'the inflation rate and its date live on /guia/');
     assert.doesNotMatch(html, /responsable inscripto/, 'that sentence lives in the notes drawer');
     assert.match(RI_NOTE, /responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA/);
-    assert.doesNotMatch(html, /Tu contrato puede tener una comisión menor/);
-    assert.doesNotMatch(html, /Te quedan al menos/);
+    assert.doesNotMatch(html, /Es el peor caso/);
 });
 
-test('providers that publish ceilings say so once: "Te quedan al menos" and "Tu contrato puede tener una comisión menor"', () => {
+test('providers that publish ceilings say so once: "Es el peor caso. Con tu contrato puede ser más."', () => {
     const entity = SYNTHETIC({ ratesAreMaximum: true });
     const cases = [
         { label: 'a', fee: FEE('2% + IVA', '1 día hábil', 'Débito') },
         { label: 'b', fee: FEE('3% + IVA', '8 días hábiles') },
     ];
     const html = renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION });
-    assert.equal((html.match(/Te quedan al menos/g) || []).length, 2);
-    assert.equal((html.match(/Tu contrato puede tener una comisión menor\./g) || []).length, 1);
+    assert.equal((html.match(/Es el peor caso\. Con tu contrato puede ser más\./g) || []).length, 1);
+    assert.doesNotMatch(html, /Te quedan al menos/);
 });
 
 test('the lead marks inflation older than 90 days as stale, and only then', () => {

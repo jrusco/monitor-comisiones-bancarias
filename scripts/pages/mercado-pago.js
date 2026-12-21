@@ -15,7 +15,7 @@ const DESCRIPTION = 'Consultá cuánto cobra Mercado Pago de comisión por cobra
 
 const TABLE_SETS = [
     {
-        heading: 'Point débito y QR por provincia',
+        heading: 'Point débito y QR',
         ariaLabel: 'Mercado Pago: Point débito y QR por provincia',
         columns: [
             { concept: 'Point - Débito', term: 'En el momento', head: 'Point débito' },
@@ -23,7 +23,7 @@ const TABLE_SETS = [
         ],
     },
     {
-        heading: 'Point crédito por provincia',
+        heading: 'Point crédito',
         ariaLabel: 'Mercado Pago: Point crédito por provincia',
         columns: [
             { concept: 'Point - Crédito', term: 'En el momento', head: 'Point crédito al instante' },
@@ -50,7 +50,7 @@ function renderProvinceDrawer(mp, entities, set) {
         return `<tr><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
     }).join('\n                    ');
     return drawerHtml({
-        summary: `Ver las ${provinces.length} provincias: ${set.heading}`,
+        summary: `Comisión según tu provincia: ${set.heading}`,
         bodyHtml: `<table class="faq-table">
                         <caption class="sr-only">${esc(set.ariaLabel)}</caption>
                         <thead><tr><th scope="col">Provincia</th>${head}</tr></thead>
@@ -92,8 +92,8 @@ function renderBody({ entities }) {
         entity: mp,
         entities,
         cases: [
-            { label: 'Crédito, cobrás en el momento', fee: credit('En el momento') },
-            { label: 'Crédito, cobrás a 10 días', fee: credit('10 días') },
+            { label: 'con crédito y cobrás en el momento', fee: credit('En el momento') },
+            { label: 'con crédito y cobrás a los 10 días', fee: credit('10 días') },
         ],
     });
 

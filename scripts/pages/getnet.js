@@ -49,8 +49,8 @@ function renderBody({ entities }) {
         entity: getnet,
         entities,
         cases: [
-            { label: 'Crédito a 8 días hábiles', fee: creditStd },
-            { label: 'Crédito inmediato (Santander)', fee: creditNow },
+            { label: 'con crédito y cobrás a los 8 días hábiles', fee: creditStd },
+            { label: 'con crédito y cobrás en el momento (cuenta Santander)', fee: creditNow },
         ],
     });
 

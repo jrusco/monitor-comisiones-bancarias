@@ -61,6 +61,15 @@ test('posnet page matches SEO title, description and WebPage JSON-LD', () => {
     assert.match(html, new RegExp(`<h1>${posnet.H1.replace(/[?]/g, '\\?')}</h1>`));
 });
 
+test('posnet page: the answer sentence gives the range of the two lead amounts', () => {
+    const main = topicMain('posnet');
+    const keeps = [...main.matchAll(/<dd><strong>(\$[\d.]+)<\/strong><\/dd>/g)].map((m) => m[1]);
+    assert.equal(keeps.length, 2);
+    const [low, high] = [...keeps].sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, '')));
+    assert.match(main, new RegExp(`<p class="topic-answer">Con Posnet te quedan entre \\${low} y \\${high} de cada \\$100\\.000\\.</p>`));
+    assert.match(main, /<h1>Comisiones de Posnet<\/h1>/);
+});
+
 test('posnet page: lead before the table, source line under it, notes only in drawers', () => {
     const entities = readData();
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
@@ -125,8 +134,8 @@ test('getnet topic section order: answer, lead, fee table, source line, notes dr
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'getnet'), { entities, changelog: [] });
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
     const pos = (needle) => main.indexOf(needle);
-    const order = ['class="topic-answer"', 'class="topic-lead"', 'class="topic-table"', 'class="provider-foot"', 'class="topic-drawers"', 'Ver las 1 notas', 'Ver las 5 opciones de cuotas sin interés'];
-    const at = order.map((n) => (n.startsWith('Ver las 1 ') ? main.search(/Ver las \d+ notas sobre Getnet/) : pos(n)));
+    const order = ['class="topic-answer"', 'class="topic-lead"', 'class="topic-table"', 'class="provider-foot"', 'class="topic-drawers"', 'Cosas a tener en cuenta', 'Ver las 5 opciones de cuotas sin interés'];
+    const at = order.map((n) => pos(n));
     assert.ok(at.every((n) => n >= 0), `missing section: ${at}`);
     assert.deepEqual([...at].sort((x, y) => x - y), at);
 });
@@ -145,10 +154,10 @@ test('getnet page is ad-free, lists cuotas plans, and matches data.json rates', 
     }
     assert.match(html, /solo para cuentas en Santander/);
     assert.doesNotMatch(html, /Crédito en cuotas sin interés \(comisión \+ costo financiero/);
-    const ceilingLine = html.match(/Tu contrato puede tener una comisión menor/g) ?? [];
+    const ceilingLine = html.match(/Es el peor caso\. Con tu contrato puede ser más\./g) ?? [];
     assert.equal(ceilingLine.length, 1, 'the ceiling disclaimer appears once, under the lead amounts');
     assert.doesNotMatch(html, /Son las comisiones máximas que publica la fuente/);
-    assert.match(html, /Te quedan al menos/);
+    assert.doesNotMatch(html, /Te quedan al menos/);
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
@@ -187,7 +196,7 @@ test('mercado-pago keeps its two province tables in closed drawers and matches d
     assert.doesNotMatch(drawers, /<details[^>]* open/, 'province drawers start closed');
     assert.doesNotMatch(main, /faq-table-scroll/, 'no sideways-scroll wrapper');
     for (const set of mercadoPago.TABLE_SETS) {
-        assert.match(html, new RegExp(`<summary>Ver las 24 provincias: ${set.heading.replace(/[()]/g, '\\$&')}</summary>`));
+        assert.match(html, new RegExp(`<summary>Comisión según tu provincia: ${set.heading.replace(/[()]/g, '\\$&')}</summary>`));
         assert.match(html, new RegExp(`<caption class="sr-only">${set.ariaLabel.replace(/[():]/g, '\\$&')}</caption>`));
     }
     const captions = [...html.matchAll(/<caption class="sr-only">([^<]+)<\/caption>/g)].map((m) => m[1]);
@@ -483,20 +492,19 @@ test('template: a page without lead amounts or a provider name fails the build',
     assert.throws(() => topicSectionHtml({ ...base, leadHtml: '<p>l</p>' }), /needs a provider name/);
 });
 
-test('template: drawerHtml makes a closed details.faq-item whose summary names its content with a count', () => {
+test('template: drawerHtml makes a closed details.faq-item whose summary names its content', () => {
     const html = drawerHtml({ summary: 'Ver las 5 opciones de cuotas sin interés', bodyHtml: '<p>x</p>' });
     assert.match(html, /^<details class="faq-item topic-drawer"><summary>Ver las 5 opciones de cuotas sin interés<\/summary>/);
     assert.match(drawerHtml({ summary: 'Ver 2 notas', bodyHtml: '', open: true }), /^<details class="faq-item topic-drawer" open>/);
-    assert.throws(() => drawerHtml({ summary: 'Ver más', bodyHtml: '' }), /needs the count/);
-    assert.throws(() => drawerHtml({ summary: 'Ver notas', bodyHtml: '' }), /needs the count/);
-    assert.throws(() => drawerHtml({ summary: '', bodyHtml: '' }), /needs the count/);
+    assert.throws(() => drawerHtml({ summary: 'Ver más', bodyHtml: '' }), /not "Ver más"/);
+    assert.throws(() => drawerHtml({ summary: '', bodyHtml: '' }), /names what is inside/);
 });
 
-test('template: every drawer summary on the provider pages names its content with a count', () => {
+test('template: every drawer summary on the provider pages names its content', () => {
     for (const id of TOPIC_IDS) {
         const summaries = [...topicMain(id).matchAll(/<summary>([^<]*)<\/summary>/g)].map((m) => m[1]);
         for (const text of summaries) {
-            assert.match(text, /\d/, `${id}: "${text}" has no count`);
+            assert.ok(text.length > 8, `${id}: "${text}" is too short to name its content`);
             assert.doesNotMatch(text, /^Ver más$/i, `${id}: "Ver más"`);
         }
     }
@@ -505,13 +513,13 @@ test('template: every drawer summary on the provider pages names its content wit
 test('template: every note sits in one closed drawer that starts with the responsable inscripto sentence', () => {
     const base = { pageId: 'x', h1: 'H', answerHtml: 'ok', leadHtml: '<p>l</p>', metaHtml: '', providerName: 'Prov', tableHtml: '' };
     const html = topicSectionHtml({ ...base, extraFacts: ['a', 'b', 'c', 'd'] });
-    assert.match(html, /<summary>Ver las 5 notas sobre Prov<\/summary>/);
+    assert.match(html, /<summary>Cosas a tener en cuenta<\/summary>/);
     assert.equal((html.match(/<details/g) || []).length, 1);
     assert.doesNotMatch(html, /<details[^>]* open/);
     assert.ok(html.indexOf(RI_NOTE) < html.indexOf('<li>a</li>'));
     for (const id of TOPIC_IDS) {
         const main = topicMain(id);
-        assert.match(main, /<summary>Ver las \d+ notas sobre [^<]+<\/summary>/, `${id}: notes drawer`);
+        assert.match(main, /<summary>Cosas a tener en cuenta<\/summary>/, `${id}: notes drawer`);
         assert.ok(main.indexOf(RI_NOTE) >= 0, `${id}: responsable inscripto sentence`);
         assert.equal((main.match(/<ul class="provider-notes">/g) || []).length, 1, `${id}: notes are not shown outside the drawer`);
     }

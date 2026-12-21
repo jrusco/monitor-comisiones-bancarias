@@ -44,7 +44,7 @@ function plainText(html) {
  */
 function drawerHtml({ summary, bodyHtml, open = false }) {
     const label = String(summary || '').trim();
-    if (!/\d/.test(label)) throw new Error(`topic-page: drawer summary "${label}" needs the count of what is inside`);
+    if (!label) throw new Error('topic-page: a drawer needs a summary that names what is inside');
     if (/^ver m[aá]s\.?$/i.test(label)) throw new Error('topic-page: a drawer summary must name its content, not "Ver más"');
     return `<details class="faq-item topic-drawer"${open ? ' open' : ''}><summary>${esc(label)}</summary><div class="topic-drawer-body">${bodyHtml}</div></details>`;
 }
@@ -75,7 +75,7 @@ function topicSectionHtml({
 
     const notes = [RI_NOTE, ...extraFacts];
     const notesDrawer = drawerHtml({
-        summary: `Ver las ${notes.length} notas sobre ${providerName}`,
+        summary: 'Cosas a tener en cuenta',
         bodyHtml: `<ul class="provider-notes">
                     ${notes.map((line) => `<li>${line}</li>`).join('\n                    ')}
                 </ul>`,

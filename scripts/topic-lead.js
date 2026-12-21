@@ -5,12 +5,13 @@
 // so it differs from the home calculator by the waiting cost.
 const fees = require('./fees/index.js');
 const { pesos } = require('./guide-components');
-const { formatDate, buildTime } = require('./verification-date');
+const { buildTime } = require('./verification-date');
 const { waitingCost, termCalendarDays, inflationSource, isStale, STALE_DAYS } = require('./waiting-cost');
 
 const esc = fees.escapeHtml;
 const SALE = 100000;
 // Goes in the page's notes drawer, not under the amounts.
+const HOW_HREF = '/guia/#ejemplo';
 const RI_NOTE = 'Si sos responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA.';
 
 // The option `fees.calculate` takes, built from one data.json fee row.
@@ -51,24 +52,22 @@ function leadCells(entity, cases, opts) {
     });
 }
 
-const nbspPct = (text) => String(text).replace(/ %/g, ' %');
-
 /**
- * Lead block: two amounts, one assumptions line, and one line for providers that publish ceilings.
- * `cases`: [{ label, fee }, { label, fee }] where `fee` is a row of entity.fees.
+ * Lead block: two amounts, one line saying what is already taken out, and one line for providers
+ * that publish ceilings.
+ * `cases`: [{ label, fee }, { label, fee }] where `fee` is a row of entity.fees. The label finishes
+ * the sentence "Si vendés $100.000 …, te quedan" ("con débito", "con crédito y cobrás a los 10 días").
  * `fork`: optional extra line under the cells ("Si sos monotributista, …").
  */
 function renderLeadMoney({ entity, cases, entities, inflation = inflationSource(), amount = SALE, fork = '' }) {
     const cells = leadCells(entity, cases, { amount, inflation: inflation.monthly });
     const atLeast = cells.some((c) => c.atLeast);
     const stale = isStale(inflation.verified, buildTime(entities));
-    const verified = formatDate(`${inflation.verified}T12:00:00Z`) || inflation.verified;
-    const inflationText = nbspPct(fees.pct(inflation.monthly * 100));
 
     const cellHtml = cells.map((c) => `
-                    <div><dt>${esc(c.label)}</dt><dd>${c.atLeast ? 'Te quedan al menos' : 'Te quedan'} <strong>${pesos(c.keep)}</strong></dd></div>`).join('');
-    const assumptions = `Venta de ${pesos(amount)}, con IVA y el costo de esperar la plata (INDEC: inflación de ${inflationText} por mes, verificada el ${esc(verified)}). La calculadora no suma ese costo.`;
-    const ceiling = atLeast ? 'Tu contrato puede tener una comisión menor.' : '';
+                    <div><dt>Si vendés ${pesos(amount)} ${esc(c.label)}, te quedan</dt><dd><strong>${pesos(c.keep)}</strong></dd></div>`).join('');
+    const assumptions = `Ya descontamos las comisiones, el IVA y lo que pierde la plata por esperar. <a href="${HOW_HREF}">Cómo lo calculamos</a>.`;
+    const ceiling = atLeast ? 'Es el peor caso. Con tu contrato puede ser más.' : '';
 
     return `
                 <section class="topic-lead" aria-labelledby="topic-lead-title">
