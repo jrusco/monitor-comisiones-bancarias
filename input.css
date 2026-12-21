@@ -236,12 +236,19 @@ a:hover { color: var(--color-ink); }
 .topic-page h1 { margin-top: var(--space-2); font-size: var(--text-display); line-height: var(--text-display--line-height); font-weight: 700; text-wrap: balance; }
 .topic-answer { color: var(--color-ink); margin-top: var(--space-2); font-size: var(--text-body); line-height: var(--text-body--line-height); max-width: 60ch; }
 .topic-table { margin-top: var(--space-6); }
-.topic-cuotas { margin-top: var(--space-6); }
-.topic-table-title { font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; margin-top: var(--space-6); }
-.topic-table-title:first-child { margin-top: 0; }
-.topic-table .faq-table-scroll + .topic-table-title { margin-top: var(--space-8); }
-.topic-facts { margin-top: var(--space-8); }
-.topic-guide { margin-top: var(--space-4); font-size: var(--text-body); }
+.topic-lead { margin-top: var(--space-6); }
+.topic-lead .g-keep { align-items: end; }
+.topic-lead .g-keep dt { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 400; color: var(--color-ink); }
+.topic-lead-note { margin-top: var(--space-3); max-width: 60ch; font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
+.topic-lead-note + .topic-lead-note { margin-top: var(--space-2); }
+.topic-lead .provider-stale { max-width: 60ch; }
+.topic-drawers { margin-top: var(--space-8); }
+.topic-drawers .faq-item:first-child { border-top: 1px solid var(--color-line); }
+.topic-drawer summary { font-weight: 600; color: var(--color-link); }
+.topic-drawer-body { padding-bottom: var(--space-4); }
+.topic-drawer-body .provider-notes { margin-top: 0; }
+.topic-drawer .faq-table .num { text-align: right; padding-right: 0; padding-left: var(--space-3); }
+.g-caption { caption-side: top; text-align: left; padding-bottom: var(--space-2); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
 .breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .breadcrumb a { color: var(--color-link); }
 @media (min-width: 640px) {
@@ -250,7 +257,7 @@ a:hover { color: var(--color-ink); }
 @media (min-width: 768px) {
     .topic-page h1 { font-size: var(--text-hero); line-height: var(--text-hero--line-height); }
     .topic-answer { font-size: var(--text-title); line-height: var(--text-title--line-height); }
-    .topic-facts, .topic-siblings { margin-top: var(--space-12); }
+    .topic-siblings { margin-top: var(--space-12); }
 }
 
 /* ---------- Calculator ---------- */

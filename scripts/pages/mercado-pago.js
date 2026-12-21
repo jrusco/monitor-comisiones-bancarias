@@ -1,11 +1,10 @@
 'use strict';
 
-const { rateHtml, rateCell, providerFootHtml, providerNoteItems, buildTime } = require('../render-provider-html');
-const { topicSectionHtml, entityById, webPageJsonLd } = require('../topic-page');
+const { rateCell } = require('../render-provider-html');
+const { topicSectionHtml, drawerHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
+const { renderLeadMoney } = require('../topic-lead');
 const { pageLastmodIso } = require('../sitemap');
-const { markStale } = require('../verification-date');
 const fees = require('../fees/index.js');
-const { faqTableScrollOpen, faqTableScrollClose } = require('../faq-table-scroll');
 
 const esc = fees.escapeHtml;
 const PAGE_ID = 'mercado-pago';
@@ -13,12 +12,10 @@ const SLUG = 'mercado-pago';
 const H1 = 'Comisiones de Mercado Pago por provincia';
 const TITLE = 'Comisiones de Mercado Pago por provincia: Point y QR (2026)';
 const DESCRIPTION = 'Consultá cuánto cobra Mercado Pago de comisión por cobrar con Point y QR en cada provincia, con los plazos de acreditación. Datos verificados cada semana.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
-const CTA_TEXT = 'Calculá cuánto te queda en tu provincia';
 
 const TABLE_SETS = [
     {
-        heading: 'Point débito y QR por provincia',
+        heading: 'Point débito y QR',
         ariaLabel: 'Mercado Pago: Point débito y QR por provincia',
         columns: [
             { concept: 'Point - Débito', term: 'En el momento', head: 'Point débito' },
@@ -26,7 +23,7 @@ const TABLE_SETS = [
         ],
     },
     {
-        heading: 'Point crédito por provincia',
+        heading: 'Point crédito',
         ariaLabel: 'Mercado Pago: Point crédito por provincia',
         columns: [
             { concept: 'Point - Crédito', term: 'En el momento', head: 'Point crédito al instante' },
@@ -41,43 +38,31 @@ function provinceFee(mp, province, concept, term) {
     return row;
 }
 
-function debitExtent(entities) {
-    const mp = entityById(entities, 'mercadopago');
-    const rows = fees.provinces(entities).map((p) => provinceFee(mp, p, 'Point - Débito', 'En el momento'));
-    const pct = (fee) => fees.parseRates(fee.rate)[0] ?? 0;
-    let min = rows[0];
-    let max = rows[0];
-    for (const fee of rows) {
-        if (pct(fee) < pct(min)) min = fee;
-        if (pct(fee) > pct(max)) max = fee;
-    }
-    return { min, max };
-}
-
-function renderProvinceTableBlock(mp, entities, set) {
+// One province table in a closed drawer: 3 columns, 24 rows, no sideways scroll region.
+function renderProvinceDrawer(mp, entities, set) {
     const provinces = fees.provinces(entities);
-    const head = set.columns.map((c) => `<th scope="col">${esc(c.head)}</th>`).join('');
+    const head = set.columns.map((c) => `<th scope="col" class="num">${esc(c.head)}</th>`).join('');
     const body = provinces.map((province) => {
         const cells = set.columns.map((c) => {
             const fee = provinceFee(mp, province, c.concept, c.term);
-            return `<td>${rateCell(fee)}</td>`;
+            return `<td class="num">${rateCell(fee)}</td>`;
         }).join('');
         return `<tr><th scope="row">${esc(fees.provinceLabel(province))}</th>${cells}</tr>`;
     }).join('\n                    ');
-    return `                <h2 class="topic-table-title">${esc(set.heading)}</h2>
-                ${faqTableScrollOpen(set.ariaLabel)}
-                    <table class="faq-table">
-                        <caption class="sr-only">${esc(set.heading)}</caption>
+    return drawerHtml({
+        summary: `Comisión según tu provincia: ${set.heading}`,
+        bodyHtml: `<table class="faq-table">
+                        <caption class="sr-only">${esc(set.ariaLabel)}</caption>
                         <thead><tr><th scope="col">Provincia</th>${head}</tr></thead>
                         <tbody>
                     ${body}
                         </tbody>
-                    </table>
-                ${faqTableScrollClose}`;
+                    </table>`,
+    });
 }
 
-function renderProvinceTables(mp, entities) {
-    return TABLE_SETS.map((set) => renderProvinceTableBlock(mp, entities, set)).join('\n');
+function renderProvinceDrawers(mp, entities) {
+    return TABLE_SETS.map((set) => renderProvinceDrawer(mp, entities, set));
 }
 
 function pageMeta({ entities }) {
@@ -96,20 +81,27 @@ function pageMeta({ entities }) {
 
 function renderBody({ entities }) {
     const mp = entityById(entities, 'mercadopago');
-    const { min, max } = debitExtent(entities);
-    const answerHtml = `Mercado Pago publica comisiones distintas según la provincia de tu domicilio fiscal. En Point débito con acreditación en el momento van de <strong>${rateHtml(min)}</strong> a <strong>${rateHtml(max)}</strong>; las tablas listan las 24 jurisdicciones con Point y QR.`;
+    const answerHtml = `Mercado Pago cobra distinto según la provincia de tu domicilio fiscal. Estos montos son para la provincia de ${fees.DEFAULT_PROVINCE}.`;
 
-    const now = buildTime(entities);
-    markStale(entities, now);
-    const tableHtml = renderProvinceTables(mp, entities);
-    const metaHtml = providerFootHtml(mp, now);
+    const credit = (term) => {
+        const fee = mp.fees.find((f) => f.concept === 'Point - Crédito' && f.term === term);
+        if (!fee) throw new Error(`mercado-pago page: no Point crédito fee at "${term}"`);
+        return fee;
+    };
+    const leadHtml = renderLeadMoney({
+        entity: mp,
+        entities,
+        cases: [
+            { label: 'con crédito y cobrás en el momento', fee: credit('En el momento') },
+            { label: 'con crédito y cobrás a los 10 días', fee: credit('10 días') },
+        ],
+    });
 
-    const noteItems = providerNoteItems(mp, entities)
-        .filter((n) => !n.startsWith('Comisiones de la provincia de'));
+    const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(mp, entities);
     const factsRendered = [
-        'Las comisiones aplican según la provincia del domicilio fiscal que tenés registrado en Mercado Pago.',
+        'Las comisiones aplican según la provincia del domicilio fiscal que tenés registrado en Mercado Pago. <a href="/#tu-provincia">Calculá en tu provincia</a>.',
         'Point y QR tienen tablas distintas en la fuente oficial; acá están reunidas por jurisdicción.',
-        ...noteItems,
+        ...noteItems.filter((n) => !n.startsWith('Comisiones de la provincia de')),
     ];
 
     return topicSectionHtml({
@@ -117,12 +109,12 @@ function renderBody({ entities }) {
         breadcrumbLabel: 'Mercado Pago por provincia',
         h1: H1,
         answerHtml,
+        leadHtml,
         metaHtml,
+        providerName: fees.displayName(mp.name),
         tableHtml,
         extraFacts: factsRendered,
-        guideLink: GUIDE_LINK,
-        ctaHref: '/#tu-provincia',
-        ctaText: CTA_TEXT,
+        drawers: renderProvinceDrawers(mp, entities),
     });
 }
 
@@ -134,6 +126,5 @@ module.exports = {
     H1,
     TITLE,
     DESCRIPTION,
-    CTA_TEXT,
     TABLE_SETS,
 };

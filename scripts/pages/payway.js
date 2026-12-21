@@ -1,17 +1,15 @@
 'use strict';
 
-const { rateHtml } = require('../render-provider-html');
 const { topicSectionHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
+const { renderLeadMoney } = require('../topic-lead');
 const { pageLastmodIso } = require('../sitemap');
 const fees = require('../fees/index.js');
 
-const esc = fees.escapeHtml;
 const PAGE_ID = 'payway';
 const SLUG = 'payway';
 const H1 = 'Comisiones de Payway: débito, crédito, QR y cuotas';
 const TITLE = 'Comisiones de Payway: débito, crédito, QR y cuotas (2026)';
 const DESCRIPTION = 'Consultá las comisiones máximas publicadas de Payway para cobrar con débito, crédito, QR y cuotas, con los plazos de acreditación de cada medio de pago.';
-const GUIDE_LINK = { href: '/guia/', text: 'Guía de costos ocultos: retenciones, impuestos y terminal' };
 
 function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
@@ -33,21 +31,21 @@ function pageMeta({ entities }) {
     };
 }
 
-function accreditationPhrase(term) {
-    if (/^inmediato$/i.test(String(term).trim())) return 'acreditación en el momento';
-    const cell = fees.termCell(term);
-    if (/inmediat/i.test(cell)) return 'acreditación en el momento';
-    if (/momento/i.test(cell)) return 'acreditación en el momento';
-    return `acreditación a ${esc(cell)}`;
-}
-
 function renderBody({ entities }) {
     const payway = entityById(entities, 'bna');
     const debit = needFee(payway, 'débito', (c) => /Débito/.test(c));
     const credit = needFee(payway, 'crédito', (c) => /Crédito/.test(c));
-    const qr = needFee(payway, 'QR', (c) => /^QR/.test(c));
 
-    const answerHtml = `Payway publica <strong>${rateHtml(debit)}</strong> en débito por terminal o QR con ${accreditationPhrase(debit.term)}, <strong>${rateHtml(credit)}</strong> en crédito en 1 pago con ${accreditationPhrase(credit.term)} y <strong>${rateHtml(qr)}</strong> en pagos con transferencia con ${accreditationPhrase(qr.term)}. Son comisiones máximas de su ayuda oficial: tu contrato puede tener una comisión menor.`;
+    const answerHtml = 'Payway es la empresa de cobro de las terminales de Banco Nación. Publica sus comisiones máximas en su ayuda oficial.';
+
+    const leadHtml = renderLeadMoney({
+        entity: payway,
+        entities,
+        cases: [
+            { label: 'con débito (terminal o QR)', fee: debit },
+            { label: 'con crédito en 1 pago', fee: credit },
+        ],
+    });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(payway, entities);
 
@@ -61,10 +59,11 @@ function renderBody({ entities }) {
         breadcrumbLabel: 'Payway',
         h1: H1,
         answerHtml,
+        leadHtml,
         metaHtml,
+        providerName: fees.displayName(payway.name),
         tableHtml,
         extraFacts: factsRendered,
-        guideLink: GUIDE_LINK,
     });
 }
 
