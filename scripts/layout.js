@@ -11,7 +11,11 @@ const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replac
 
 const ADSENSE_CLIENT = 'ca-pub-9911542239640489';
 const GA_ID = 'G-P3TXD7HDBH';
-const OG_IMAGE = `${ORIGIN}/og-image-v4.png`;
+const OG_IMAGE_HOME = `${ORIGIN}/og-image-v4.png`;
+const OG_IMAGE_DEFAULT = `${ORIGIN}/og-default.png`;
+const OG_DEFAULT_IMAGE_ALT = `${SITE_NAME}: ¿Cuánto te cobran por vender con tarjeta?`;
+
+const WORDMARK_MARK = '<svg class="wordmark-mark" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M6,6H26A4,4 0 0 1 30,10A4,4 0 0 1 26,14H6A4,4 0 0 1 2,10A4,4 0 0 1 6,6ZM6,18H14A4,4 0 0 1 18,22A4,4 0 0 1 14,26H6A4,4 0 0 1 2,22A4,4 0 0 1 6,18ZM22,22A4,4 0 1 0 30,22A4,4 0 1 0 22,22Z"/></svg>';
 
 // Shared head, header, footer and ad slots — same tokens as index.html.
 function adSlotStyles() {
@@ -40,8 +44,8 @@ function analyticsScripts() {
 }
 
 function faviconTags() {
-    return `    <link rel="icon" href="/favicon.ico" sizes="32x32">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    return `    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <meta name="theme-color" content="#fffdf8">
@@ -67,7 +71,7 @@ function headerHtml(updatedHtml, { currentId } = {}) {
     return `    <header class="site-header">
         <div class="wrap site-header-inner">
             <a href="/" class="wordmark" aria-label="${SITE_NAME}, inicio">
-                <span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
+                ${WORDMARK_MARK}cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
             </a>
 ${nav ? `${nav}\n` : ''}            ${updated ? `<p class="site-updated">${updated}</p>` : ''}
         </div>
@@ -78,7 +82,7 @@ function footerHtml({ currentId = 'home' } = {}) {
     const nav = footerNavHtml({ currentId });
     return `    <footer class="site-footer">
         <div class="wrap">
-            <p class="wordmark"><span class="wordmark-mark" aria-hidden="true"></span>cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
+            <p class="wordmark">${WORDMARK_MARK}cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
 ${nav ? `${nav}\n` : ''}            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
         </div>
@@ -160,17 +164,17 @@ function renderPage({
     <meta property="og:url" content="${esc(canonical)}">
     <meta property="og:locale" content="es_AR">
     <meta property="og:site_name" content="${esc(SITE_NAME)}">
-    <meta property="og:image" content="${OG_IMAGE}">
+    <meta property="og:image" content="${OG_IMAGE_DEFAULT}">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="${esc(ogImageAlt || socialTitle)}">
+    <meta property="og:image:alt" content="${esc(ogImageAlt || OG_DEFAULT_IMAGE_ALT)}">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${esc(socialTitle)}">
     <meta name="twitter:description" content="${esc(socialDescription)}">
-    <meta name="twitter:image" content="${OG_IMAGE}">
-    <meta name="twitter:image:alt" content="${esc(ogImageAlt || socialTitle)}">
+    <meta name="twitter:image" content="${OG_IMAGE_DEFAULT}">
+    <meta name="twitter:image:alt" content="${esc(ogImageAlt || OG_DEFAULT_IMAGE_ALT)}">
 
 ${faviconTags()}
 ${adHead}${analyticsScripts()}
@@ -201,4 +205,9 @@ module.exports = {
     footerHtml,
     breadcrumbJsonLd,
     adSlotStyles,
+    WORDMARK_MARK,
+    OG_IMAGE_HOME,
+    OG_IMAGE_DEFAULT,
+    OG_DEFAULT_IMAGE_ALT,
+    faviconTags,
 };
