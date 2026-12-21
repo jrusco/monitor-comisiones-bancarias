@@ -791,21 +791,23 @@ module.exports = (function () {
         const prefix = dateStr
             ? (siteStale ? `Según la última lectura (${dateStr}), ` : `Al ${dateStr}, `)
             : '';
-        let text = `${prefix}con débito la comisión publicada más baja es ${answerRateHtml(debit[0])} (${joinNamesHtml(debit)}, ${answerPayoutHtml(debit[0].term)})`;
+        // Each medium names its winners, unless débito and crédito share them.
+        const sameWinners = credit.length && sameEntityIds(debit, credit);
+        let text = `${prefix}${prefix ? 'la' : 'La'} comisión publicada más baja es ${answerRateHtml(debit[0])} en débito`;
         if (credit.length) {
-            text += ` y con crédito, ${answerRateHtml(credit[0])} (${joinNamesHtml(credit)}, ${answerPayoutHtml(credit[0].term)})`;
+            text += `${sameWinners ? '' : ` (${joinNamesHtml(debit)})`} y ${answerRateHtml(credit[0])} en crédito (${joinNamesHtml(credit)})`;
+        } else {
+            text += ` (${joinNamesHtml(debit)})`;
         }
-        text += '.';
         const fastWinners = rapidoDebitCobroMasRapidoWinners(entities);
         if (fastWinners.length && !sameEntityIds(fastWinners, debit)) {
             const payout = fastestDebitPayoutLabel(entities);
             const rate = answerRateHtml(fastWinners[0]);
-            if (fastWinners.length > 1) {
-                text += ` Si querés cobrar ${payout}, las más baratas son ${joinNamesHtml(fastWinners)}: ${rate}.`;
-            } else {
-                text += ` Si querés cobrar ${payout}, la más barata es ${nameHtml(fastWinners[0].name)}: ${rate}.`;
-            }
+            text += fastWinners.length > 1
+                ? `; para cobrar ${payout}, las más bajas son ${joinNamesHtml(fastWinners)}: ${rate}`
+                : `; para cobrar ${payout}, la más baja es ${nameHtml(fastWinners[0].name)}, ${rate}`;
         }
+        text += '.';
         return text;
     }
 

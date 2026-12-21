@@ -452,10 +452,8 @@ test('home answer copy template (issue 104)', () => {
         mk('slow', 'Lento', '0,5% + IVA', '24 hs hábiles', { credit: '2% + IVA' }),
     ];
     const nonTie = fees.homeCheapestAnswer(instantTie, meta());
-    assert.match(nonTie, /^Al 15 de ene de 2026, con débito la comisión publicada más baja es/);
-    assert.match(nonTie, /Lento, en[\s\u00a0]+24[\s\u00a0]+horas[\s\u00a0]+hábiles\)/);
-    assert.match(nonTie, /y con crédito,/);
-    assert.match(nonTie, /Si querés cobrar en.el.momento, la más barata es Beta:/);
+    assert.match(nonTie, /^Al 15 de ene de 2026, la comisión publicada más baja es 0,5[\s\u00a0]%[\s\u00a0]\+[\s\u00a0]IVA en débito y 2[\s\u00a0]%[\s\u00a0]\+[\s\u00a0]IVA en crédito \(Lento\);/);
+    assert.match(nonTie, /para cobrar en.el.momento, la más baja es Beta, 1.%.\+.IVA\.$/);
 
     const sameRate = [
         mk('slow', 'Lento', '0,5% + IVA', '24 hs hábiles'),
@@ -463,37 +461,44 @@ test('home answer copy template (issue 104)', () => {
         mk('b', 'Beta', '1% + IVA', 'Inmediato'),
         mk('c', 'Gama', '2% + IVA', 'Inmediato'),
     ];
-    assert.match(fees.homeCheapestAnswer(sameRate, meta()), /las más baratas son Alfa y Beta:/);
+    assert.match(fees.homeCheapestAnswer(sameRate, meta()), /las más bajas son Alfa y Beta:/);
+
+    // Different winners per medium are each named; shared winners are named once.
+    const split = [
+        mk('a', 'Alfa', '1% + IVA', 'Inmediato', { credit: '5% + IVA' }),
+        mk('b', 'Beta', '2% + IVA', 'Inmediato', { credit: '3% + IVA' }),
+    ];
+    assert.match(fees.homeCheapestAnswer(split, meta()), /en débito \(Alfa\) y 3[\s\u00a0]%[\s\u00a0]\+[\s\u00a0]IVA en crédito \(Beta\)/);
 
     const debitOnly = [mk('p', 'Solo', '1% + IVA', 'Inmediato')];
     const noCredit = fees.homeCheapestAnswer(debitOnly, meta());
-    assert.match(noCredit, /con débito la comisión publicada más baja es/);
-    assert.doesNotMatch(noCredit, / y con crédito,/);
+    assert.match(noCredit, /la comisión publicada más baja es 1[\s\u00a0]%[\s\u00a0]\+[\s\u00a0]IVA en débito \(Solo\)\.$/);
+    assert.doesNotMatch(noCredit, / en crédito/);
 
     const cheapInstant = [mk('x', 'Rápida', '1% + IVA', 'Inmediato')];
-    assert.doesNotMatch(fees.homeCheapestAnswer(cheapInstant, meta()), /Si querés cobrar/);
+    assert.doesNotMatch(fees.homeCheapestAnswer(cheapInstant, meta()), /para cobrar/);
 
     const stalePrefix = fees.homeCheapestAnswer(instantTie, meta(true));
-    assert.match(stalePrefix, /^Según la última lectura \(15 de ene de 2026\), con débito la comisión publicada más baja es/);
+    assert.match(stalePrefix, /^Según la última lectura \(15 de ene de 2026\), la comisión publicada más baja es/);
 
     const aliases = [mk('bna', 'Payway (vía BNA)', '1% + IVA', 'Inmediato')];
     const aliasAnswer = fees.homeCheapestAnswer(aliases, meta());
-    assert.match(aliasAnswer, /\(Payway,/);
+    assert.match(aliasAnswer, /\(Payway\)/);
     assert.doesNotMatch(aliasAnswer, /vía BNA|\(Bis\)/);
 
     const staleCheap = [
         mk('old', 'Viejo', '0,5% + IVA', 'Inmediato', { unverified: 'Sin verificar', lastUpdated: '2020-01-01T00:00:00Z' }),
         mk('new', 'Nuevo', '0,8% + IVA', 'Inmediato'),
     ];
-    assert.match(fees.homeCheapestAnswer(staleCheap, meta()), /Nuevo, en[\s\u00a0]+el[\s\u00a0]+momento/);
+    assert.match(fees.homeCheapestAnswer(staleCheap, meta()), /\(Nuevo\)/);
     assert.doesNotMatch(fees.homeCheapestAnswer(staleCheap, meta()), /Viejo/);
 
     const checked = markStale(realData(), buildTime(realData()));
     const cobro = fees.rapidoDebitCobroMasRapidoWinners(checked);
     assert.ok(cobro.length);
     const html = fees.homeCheapestAnswer(checked, meta());
-    assert.match(html, /Si querés cobrar/);
-    assert.ok(/la más barata es|las más baratas son/.test(html));
+    assert.match(html, /para cobrar/);
+    assert.ok(/la más baja es|las más bajas son/.test(html));
 });
 
 // Mercado Pago by province (issue 92). data.json is the source: the rows

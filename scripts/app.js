@@ -1,7 +1,7 @@
 // Calculator behaviour. The results for $10.000 débito and the fee data
 // (#datos) are already in the HTML (scripts/prerender.js); this re-renders the
 // results when the inputs change, flags providers whose rates could not be
-// verified recently (on their result row and their fee card), and sends the
+// verified recently (on their result row and their table row), and sends the
 // GA4 events.
 (function () {
     const {
@@ -22,7 +22,6 @@
     const amountError = document.getElementById('monto-error');
     const status = document.getElementById('resultados-estado');
     const title = document.getElementById('resultados-titulo');
-    const peek = document.getElementById('calc-peek');
     const resultsPanel = list.closest('.results');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
@@ -82,7 +81,7 @@
         }, 800);
     }
 
-    // The visible part of render: field error, results, title, peek, aside.
+    // The visible part of render: field error, results, title, aside.
     function draw(s, cue) {
         const shown = view(s);
         showAmountError(s.error);
@@ -107,7 +106,6 @@
             }
             if (cue === true) cueChange();
         }
-        if (peek) peek.textContent = waiting ? '' : winnerText(shown, s.type, s.amount, s.iva);
         // aria-live: write only on change, or each keystroke re-announces it.
         const asideNow = asideText(shown, s.type);
         if (aside && aside.textContent !== asideNow) {
@@ -121,11 +119,11 @@
         list.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     }
 
-    // On phones the results sit under the card, behind the keyboard. Enter
+    // On phones the results sit under the amount, behind the keyboard. Enter
     // ("Listo") closes the keyboard and brings them into view.
     function showResults() {
         const results = list.closest('.results');
-        if (!results || window.matchMedia('(min-width: 1024px)').matches) return;
+        if (!results || window.matchMedia('(min-width: 768px)').matches) return;
         amountInput.blur();
         results.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
     }
@@ -206,6 +204,7 @@
     function syncHeaderStale() {
         const timeEl = document.getElementById('globalLastUpdated');
         if (!timeEl || !entities) return;
+        syncVerifiedDates();
         const summary = verificationSummary(entities);
         const staleCount = entities.filter((e) => isStale(e.lastUpdated)).length;
         const when = summary.datetime ? formatDate(summary.datetime) : null;
@@ -222,6 +221,17 @@
         }
     }
 
+    // The dates under the table and in the footer follow the header's.
+    function syncVerifiedDates() {
+        const summary = verificationSummary(entities);
+        const when = summary.datetime ? formatDate(summary.datetime) : null;
+        if (!when) return;
+        document.querySelectorAll('time.verified-date').forEach((el) => {
+            el.setAttribute('datetime', summary.datetime);
+            el.textContent = when;
+        });
+    }
+
     function flagStaleProviders() {
         const rowsDisagree = [...list.querySelectorAll('.result-row[data-entity]')].some((row) => {
             const entity = entities.find((e) => e.id === row.dataset.entity);
@@ -231,13 +241,13 @@
         syncHeaderStale();
         for (const entity of entities) {
             if (!isStale(entity.lastUpdated)) continue;
-            const card = document.getElementById(`entidad-${entity.id}`);
-            const verified = card && card.querySelector('.provider-verified');
-            if (!verified || card.querySelector('.provider-stale')) continue;
-            const warning = document.createElement('p');
-            warning.className = 'provider-stale';
+            const row = document.querySelector(`#comparacion tr[data-entity="${entity.id}"]`);
+            const head = row && row.querySelector('th');
+            if (!head || head.querySelector('.provider-stale')) continue;
+            const warning = document.createElement('span');
+            warning.className = 'u-sub provider-stale';
             warning.textContent = staleWarning(entity.lastUpdated);
-            card.appendChild(warning);
+            head.appendChild(warning);
         }
     }
 
@@ -249,9 +259,8 @@
     });
     amountInput.addEventListener('focus', () => amountInput.select());
 
-    // entity_view used to fire when a visitor opened a provider's detail
-    // panel. The panels are now always-visible fee cards, so it fires once
-    // per provider when at least half of its card has been on screen.
+    // entity_view fires once per provider when at least half of its row in
+    // the comparison table has been on screen.
     function trackEntityViews() {
         if (!('IntersectionObserver' in window)) return;
         const seen = new IntersectionObserver((entries) => {
@@ -261,20 +270,12 @@
                 seen.unobserve(entry.target);
             }
         }, { threshold: 0.5 });
-        document.querySelectorAll('.provider[data-entity]').forEach((card) => seen.observe(card));
+        document.querySelectorAll('#comparacion tr[data-entity]').forEach((row) => seen.observe(row));
     }
 
     function track(name, params) {
         if (typeof gtag === 'function') gtag('event', name, params);
     }
-
-    document.querySelectorAll('.faq-item').forEach((item) => {
-        item.addEventListener('toggle', () => {
-            if (!item.open) return;
-            const question = item.querySelector('h3');
-            track('faq_open', { question: question ? question.textContent.substring(0, 50) : '' });
-        });
-    });
 
     document.querySelectorAll('a[target="_blank"]').forEach((link) => {
         link.addEventListener('click', () => {
@@ -291,7 +292,6 @@
         console.error('No se pudieron leer las comisiones:', error);
         list.innerHTML = '<li class="result-empty">No pudimos cargar las comisiones. Recargá la página para calcular.</li>';
         title.textContent = 'No pudimos cargar las comisiones';
-        if (peek) peek.textContent = '';
         form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         return;
     }
