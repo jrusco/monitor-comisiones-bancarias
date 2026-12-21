@@ -79,18 +79,32 @@ function parseTable(lines, start, fnNums, ctx) {
         i += 1;
     }
     if (rows.length < 2) return { html: `<p>${inlineMarkdown(lines[start], fnNums)}</p>`, next: start + 1 };
+    const custom = ctx.opts.tableHtml;
+    if (custom) {
+        const index = ctx.compactTableIndex;
+        ctx.compactTableIndex += 1;
+        const html = custom({
+            index,
+            head: rows[0],
+            rows: rows.slice(2),
+            inline: (text) => inlineMarkdown(text, fnNums),
+        });
+        if (html != null) return { html, next: i };
+    }
+    const numCol = (idx, alignRight) => (alignRight || /:\s*$/.test(rows[0][idx]) ? ' class="num"' : '');
     const body = rows.slice(2).map((row) => `<tr>${row.map((cell, idx) => (idx === 0
         ? `<th scope="row">${inlineMarkdown(cell, fnNums)}</th>`
-        : `<td>${inlineMarkdown(cell, fnNums)}</td>`)).join('')}</tr>`).join('');
-    const head = `<tr>${rows[0].map((cell) => `<th scope="col">${inlineMarkdown(cell, fnNums)}</th>`).join('')}</tr>`;
+        : `<td${numCol(idx)}>${inlineMarkdown(cell, fnNums)}</td>`)).join('')}</tr>`).join('');
+    const head = `<tr>${rows[0].map((cell, idx) => `<th scope="col"${numCol(idx, /:\s*$/.test(cell))}>${inlineMarkdown(cell.replace(/:\s*$/, ''), fnNums)}</th>`).join('')}</tr>`;
     ctx.tableIndex += 1;
     const label = tableAriaLabel(ctx.sectionLabel, ctx.subsectionLabel, ctx.tableHint, ctx.tableIndex);
     ctx.tableHint = '';
-    const html = `${faqTableScrollOpen(label)}
-            <table class="faq-table">
+    const table = `<table class="faq-table">
                 <thead>${head}</thead>
                 <tbody>${body}</tbody>
-            </table>
+            </table>`;
+    const html = ctx.opts.guia ? table : `${faqTableScrollOpen(label)}
+            ${table}
         ${faqTableScrollClose}`;
     return { html, next: i };
 }
@@ -136,11 +150,13 @@ function parseBlock(lines, start, fnNums, ctx) {
         };
     }
     if (line.startsWith('### ')) {
-        const title = line.replace(/^###\s+/, '');
         ctx.subsectionLabel = subsectionLabelFromHeading(line);
         ctx.tableIndex = 0;
         ctx.tableHint = '';
-        return { html: `<h3 class="guide-h3">${inlineMarkdown(title, fnNums)}</h3>`, next: start + 1 };
+        const id = slugifyHeading(ctx.subsectionLabel);
+        const cls = ctx.opts.guia ? 'guide-h3' : 'g-h3';
+        const idAttr = ctx.opts.guia && id ? ` id="${esc(id)}"` : '';
+        return { html: `<h3 class="${cls}"${idAttr}>${inlineMarkdown(ctx.subsectionLabel, fnNums)}</h3>`, next: start + 1 };
     }
     if (isTableRow(line)) return parseTable(lines, start, fnNums, ctx);
     if (line.startsWith('> ')) {
@@ -150,7 +166,10 @@ function parseBlock(lines, start, fnNums, ctx) {
             parts.push(lines[i].slice(2));
             i += 1;
         }
-        return { html: `<blockquote class="guide-quote"><p>${inlineMarkdown(parts.join(' '), fnNums)}</p></blockquote>`, next: i };
+        const formulaHtml = ctx.opts.guia
+            ? `<p>${inlineMarkdown(parts.join(' '), fnNums)}</p>`
+            : `<p class="g-formula">${inlineMarkdown(parts.join(' '), fnNums)}</p>`;
+        return { html: formulaHtml, next: i };
     }
     if (/^-\s+/.test(line)) {
         const items = [];
@@ -159,36 +178,17 @@ function parseBlock(lines, start, fnNums, ctx) {
             items.push(lines[i].replace(/^-\s+/, ''));
             i += 1;
         }
+        const listCls = ctx.opts.guia ? ' class="guide-list"' : '';
         return {
-            html: `<ul class="guide-list">${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
+            html: `<ul${listCls}>${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
             next: i,
         };
     }
-    if (/^\d+\.\s+\[/.test(line)) {
-        const items = [];
+    if (/^\[\^[^\]]+\]:/.test(line)) {
+        // Note definitions are read by the page (parseGuide), which numbers and lists them.
         let i = start;
-        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
-            const item = lines[i].replace(/^\d+\.\s+/, '');
-            const link = item.match(/\[([^\]]+)\]\((#[^)]+)\)/);
-            if (link) {
-                items.push(`<li><a href="${esc(link[2])}">${esc(link[1])}</a></li>`);
-            } else {
-                items.push(`<li>${inlineMarkdown(item, fnNums)}</li>`);
-            }
-            i += 1;
-        }
-        return { html: `<ol class="guide-index">${items.join('')}</ol>`, next: i };
-    }
-  if (/^\[\^/.test(line)) {
-        const notes = [];
-        let i = start;
-        while (i < lines.length && /^\[\^/.test(lines[i])) {
-            const m = lines[i].match(/^\[\^([^\]]+)\]:\s*(.*)$/);
-            if (m) notes.push({ id: m[1], body: m[2] });
-            i += 1;
-        }
-        const items = notes.map((n, idx) => `<li id="fn-${esc(n.id)}"><span class="guide-fn-num">${idx + 1}.</span> ${inlineMarkdown(n.body, fnNums)} <a href="#ref-${esc(n.id)}" class="guide-fn-back">↑</a></li>`).join('');
-        return { html: `<ol class="guide-footnotes">${items}</ol>`, next: i };
+        while (i < lines.length && /^\[\^[^\]]+\]:/.test(lines[i])) i += 1;
+        return { html: '', next: i };
     }
     const para = [line];
     let i = start + 1;
@@ -202,7 +202,10 @@ function parseBlock(lines, start, fnNums, ctx) {
     return { html: `<p>${inlineMarkdown(joined, fnNums)}</p>`, next: i };
 }
 
-function renderGuideMarkdown(markdown) {
+// Renders section bodies for the drawer layout: plain lists, g-h3 headings, formulas as a
+// plain block. opts.tableHtml({ index, head, rows, inline }) may return the HTML for a
+// table, or null to keep the default scrollable table.
+function renderGuideMarkdown(markdown, opts = {}) {
     const stripped = markdown.replace(/^<!--[\s\S]*?-->\s*/, '');
     const fnNums = footnoteOrder(stripped);
     const lines = stripped.split('\n');
@@ -213,7 +216,7 @@ function renderGuideMarkdown(markdown) {
         i = 1;
     }
     const chunks = [];
-    const ctx = { sectionLabel: '', subsectionLabel: '', tableHint: '', tableIndex: 0 };
+    const ctx = { sectionLabel: '', subsectionLabel: '', tableHint: '', tableIndex: 0, compactTableIndex: 0, opts };
     while (i < lines.length) {
         const block = parseBlock(lines, i, fnNums, ctx);
         if (block.html) chunks.push(block.html);

@@ -63,10 +63,12 @@ test('manifest and head icon paths resolve in the published site', () => {
 
 test('every local file the pages load is in the published site', () => {
     const { out } = buildTmp();
-    for (const page of ['index.html', '404.html']) {
+    const { publishedSecondaryPaths } = require('./page-registry');
+    for (const page of ['index.html', '404.html', ...publishedSecondaryPaths()]) {
         const html = fs.readFileSync(path.join(out, page), 'utf8');
         const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1])
-            .filter((ref) => !/^(https?:|mailto:|#|data:)/.test(ref) && ref !== '/');
+            .map((ref) => ref.replace(/#.*$/, ''))
+            .filter((ref) => ref && !/^(https?:|mailto:|data:)/.test(ref) && ref !== '/');
         assert.ok(refs.length > 3, page);
         for (const ref of refs) {
             assert.ok(fs.existsSync(path.join(out, ref.replace(/^\//, ''))), `${page} -> ${ref}`);
@@ -76,6 +78,16 @@ test('every local file the pages load is in the published site', () => {
     for (const [, url] of css.matchAll(/url\(['"]?(\/[^'")]+)['"]?\)/g)) {
         assert.ok(fs.existsSync(path.join(out, url)), `tailwind.min.css -> ${url}`);
     }
+});
+
+test('guia loads guia-details.js as an external deferred script and ships it (issue 153)', () => {
+    const { out, files } = buildTmp();
+    assert.ok(files.includes('scripts/guia-details.js'));
+    const html = fs.readFileSync(path.join(out, 'guia/index.html'), 'utf8');
+    assert.match(html, /<script src="\/scripts\/guia-details\.js" defer><\/script>/);
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>/g)];
+    // Only the layout's analytics block is inline, and _headers hashes it.
+    assert.equal(inline.length, 1);
 });
 
 test('the 404 page is Spanish, noindex, with the wordmark and a link home (issue 82)', () => {
