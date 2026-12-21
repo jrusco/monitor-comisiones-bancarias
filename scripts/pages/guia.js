@@ -1,9 +1,6 @@
 'use strict';
 
-// /guia/ in the drawer layout (#153). The prose and tables come from
-// docs/guia-costos-reales-comercios.md; every figure in the new copy (the answer
-// receipts, takeaways, ranked bars) is computed from data.json and docs/guia-costos/fuentes.json
-// through scripts/build-guide.js, so a rate change reaches the page without a copy edit.
+// /guia/ stripped layout (#153 / #154): prose and tables inline; figures from data.json + fuentes.json.
 const fs = require('fs');
 const path = require('path');
 const { renderGuideMarkdown, inlineMarkdown, headingId } = require('../render-guide-markdown');
@@ -15,8 +12,8 @@ const { pageUrl } = require('../site-urls');
 const { siblingTopicLinks } = require('../site-nav');
 
 const esc = fees.escapeHtml;
-const { md } = ui;
-const { ars, pct, ratePercents, spanishRate, waitingCost, formatNumber } = guide;
+const { md, pesos } = ui;
+const { ars, pct, ratePercents, spanishRate, waitingCost, formatNumber, providers, profileRows, PROFILES } = guide;
 
 const SEO_TITLE = 'Costos ocultos al cobrar con tarjeta: IVA, retenciones y cuotas (2026)';
 const META_DESCRIPTION =
@@ -25,17 +22,10 @@ const H1 = 'Cuánto te cuesta de verdad cobrar con tarjeta y QR';
 const DATE_PUBLISHED = '2026-12-20';
 const SALE = 100000;
 const ANSWER = 'Además de la comisión, cobrar con tarjeta o QR te cuesta el IVA de la comisión, esperar la plata, el abono de la terminal y algunas retenciones.';
+const COMMERCE_NAMES = ['Kiosco', 'Almacén', 'Ferretería'];
+const MONTHLY_ORDER = ['getnet', 'getnet13', 'payway', 'uala', 'mp10', 'mp', 'bapro'];
 
-const COMMERCES = { kiosco: 'Kiosco', almacen: 'Almacén', ferreteria: 'Ferretería' };
-const SITUATIONS = [
-    { key: 'mono', label: 'Monotributista', monotributista: true },
-    { key: 'ri', label: 'Responsable inscripto', monotributista: false },
-];
-const SWITCHER_GROUPS = [
-    { name: 'sit', legend: 'Tu situación ante ARCA', options: SITUATIONS.map((s) => ({ key: s.key, label: s.label })) },
-    { name: 'com', legend: 'Tu comercio', options: Object.entries(COMMERCES).map(([key, label]) => ({ key, label })) },
-];
-const NUMBER_WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
+const RENDER_OPTS = { guia: true };
 
 function guideMarkdown(root = path.join(__dirname, '..', '..')) {
     return fs.readFileSync(path.join(root, 'docs', 'guia-costos-reales-comercios.md'), 'utf8');
@@ -72,7 +62,13 @@ function pageMeta() {
     };
 }
 
-// ---------------------------------------------------------------- markdown -> parts
+function pctNbsp(ratio) {
+    return pct(ratio).replace(' %', '\u00a0%');
+}
+
+function nbspPercents(html) {
+    return html.replace(/ %/g, '\u00a0%').replace(/ \+/g, '\u00a0+');
+}
 
 function parseGuide(markdown) {
     const lines = markdown.replace(/^<!--[\s\S]*?-->\s*/, '').split('\n');
@@ -93,7 +89,7 @@ function parseGuide(markdown) {
         }
         const note = line.match(/^\[\^([^\]]+)\]:\s*(.*)$/);
         if (note) {
-            notes.set(note[1], inlineMarkdown(note[2]));
+            notes.set(note[1], nbspPercents(inlineMarkdown(note[2])));
             continue;
         }
         (current ? current.lines : intro).push(line);
@@ -106,17 +102,28 @@ function parseGuide(markdown) {
     };
 }
 
-// Drops the "### 7.x Kiosco / Almacén / Ferretería" subsections: the ranked bars replace their tables.
 function withoutProfileTables(body) {
     const parts = body.split(/^(?=### )/m);
-    const names = Object.values(COMMERCES);
     return parts.filter((part) => {
         const heading = part.match(/^###\s+(?:\d+(?:\.\d+)+\s+)?(.+)$/m);
-        return !(heading && names.includes(heading[1].trim()));
+        return !(heading && COMMERCE_NAMES.includes(heading[1].trim()));
     }).join('');
 }
 
-// ---------------------------------------------------------------- figures from data
+function replaceSectionRefs(html) {
+    const icydId = 'impuesto-sobre-los-creditos-y-debitos-impuesto-al-cheque';
+    return html
+        .replace(/\bsección 5\.2\b/gi, `<a href="#${icydId}">más sobre el impuesto al cheque</a>`)
+        .replace(/\bsección 7\b/gi, '<a href="#7-cuanto-pagas-por-mes-segun-tu-comercio">más sobre el costo mensual</a>')
+        .replace(/\bsección 5\b/gi, '<a href="#5-impuestos-y-retenciones">más sobre impuestos y retenciones</a>')
+        .replace(/\bsección 4\b/gi, '<a href="#4-costos-fijos-y-letra-chica">más sobre costos fijos</a>')
+        .replace(/\bsección 3\b/gi, '<a href="#3-cuanto-te-cuesta-esperar-la-plata">más sobre el costo de esperar</a>');
+}
+
+function renderSectionBody(body, ctx, sectionNum) {
+    const html = renderGuideMarkdown(body, { ...RENDER_OPTS, tableHtml: tableRenderers(ctx, sectionNum) }).bodyHtml;
+    return nbspPercents(replaceSectionRefs(html));
+}
 
 function firstPercent(text) {
     const m = String(text).match(/(\d+(?:[.,]\d+)?)\s*%/);
@@ -132,7 +139,6 @@ function percentRange(text) {
 
 const asNumber = (text) => parseFloat(String(text).replace(',', '.'));
 
-// Lowest and highest published rate over fees whose concept starts with (or follows "- ") the word.
 function rateExtremes(ctx, word) {
     const test = new RegExp(`^(.*- )?${word}`);
     const rates = [];
@@ -147,109 +153,174 @@ function rateExtremes(ctx, word) {
     return { min: sorted[0], max: sorted[sorted.length - 1] };
 }
 
-function monthPhrase(ctx) {
-    const m = ctx.src('indec_ipc').valor.match(/\(([^)]+)\)/);
-    if (!m) throw new Error('fuentes.json indec_ipc has no "(mes de año)" in valor');
-    return m[1];
-}
-
 function mpFee(ctx, term) {
     const f = ctx.fee('mercadopago', 'Point - Crédito', term);
     return { text: spanishRate(f.rate), ratio: ratePercents(f.rate)[0] };
 }
 
-// The two receipts. Every amount is a whole peso and the lines add up to the sale.
-function exampleReceipts(ctx) {
+function exampleAmounts(ctx) {
     const iva = ctx.num('iva_general');
     const inflation = ctx.num('indec_ipc');
-    const build = (titleHtml, term, days) => {
+    const build = (term, days) => {
         const rate = mpFee(ctx, term);
         const commission = Math.round(SALE * rate.ratio);
         const vat = Math.round(commission * iva);
         const wait = days ? Math.round(waitingCost(SALE, days, inflation)) : 0;
-        return ui.receipt({
-            titleHtml,
-            sale: SALE,
-            items: [
-                { name: 'comisión', cls: 'fee', labelHtml: md(`Comisión ${rate.text}[^dj-mercadopago]`), amount: commission },
-                { name: 'IVA', cls: 'iva', labelHtml: md(`IVA de la comisión, ${formatNumber(iva * 100, 0)} %[^iva_general]`), amount: vat },
-                { name: 'costo de esperar', cls: 'wait', labelHtml: md(`Costo de esperar${wait ? '[^indec_ipc]' : ''}`), amount: wait },
-            ],
-        });
+        return { rate, commission, vat, wait, keep: SALE - commission - vat - wait };
     };
-    return { now: build('Cobrás en el momento', 'En el momento', 0), later: build('Cobrás a 10 días', '10 días', 10) };
+    return { now: build('En el momento', 0), later: build('10 días', 10) };
 }
 
 function exampleSection(ctx) {
-    const { now, later } = exampleReceipts(ctx);
+    const { now, later } = exampleAmounts(ctx);
     const cheque = firstPercent(ctx.src('icyd_alicuota').valor);
     const [ibLow, ibHigh] = percentRange(ctx.src('arba_billeteras').valor);
-    const bodyHtml = `<div class="g-example-grid">${now.html}${later.html}</div>`
-        + `<p class="g-example-diff">Si esperás 10 días, te quedan ${ui.pesos(later.keep - now.keep)} más.</p>`
-        + `<p class="g-example-note">${md('Si sos responsable inscripto, el IVA de la comisión lo recuperás: lo descontás del IVA que le pagás a ARCA[^monotributo_iva].')}</p>`
-        + '<h3 class="g-h3" id="despues">Lo que se puede descontar después</h3>'
-        + '<ul class="g-after">'
-        + `<li>${md(`**Impuesto al cheque, ${cheque} %.** Si la plata entra en una cuenta bancaria: ${ui.pesos(SALE * asNumber(cheque) / 100)} de ${ui.pesos(SALE)}[^icyd_alicuota].`)}</li>`
-        + `<li>${md(`**Retención de Ingresos Brutos, de ${ibLow} % a ${ibHigh} %.** En la Provincia de Buenos Aires, sobre lo que entra a una billetera. El porcentaje te lo asigna ARBA, la agencia de impuestos de la provincia: de ${ui.pesos(SALE * asNumber(ibLow) / 100)} a ${ui.pesos(SALE * asNumber(ibHigh) / 100)} de ${ui.pesos(SALE)}[^arba_billeteras].`)}</li>`
-        + '</ul>';
-    return ui.section({
-        id: 'ejemplo',
-        title: `Adónde va una venta de ${ui.pesos(SALE)} con crédito`,
-        leadHtml: 'Mercado Pago Point en la Provincia de Buenos Aires, si sos monotributista.',
-        bodyHtml,
-        className: 'g-example',
-    });
+    const row = (label, fn, nowAmt, laterAmt, subNow, subLater) => `<tr><th scope="row">${label}${fn}</th><td class="num">${nowAmt ? pesos(nowAmt, '−') : '$0'}${subNow}</td><td class="num">${laterAmt ? pesos(laterAmt, '−') : '$0'}${subLater}</td></tr>`;
+    const body = `<section class="g-sec" aria-labelledby="ejemplo">
+<h2 class="section-title" id="ejemplo">Adónde va una venta de ${pesos(SALE)} con crédito</h2>
+<p>Mercado Pago Point en la Provincia de Buenos Aires, si sos monotributista.</p>
+<dl class="g-keep">
+<div><dt>Cobrás en el momento</dt><dd>Te quedan <strong>${pesos(now.keep)}</strong></dd></div>
+<div><dt>Cobrás a 10 días</dt><dd>Te quedan <strong>${pesos(later.keep)}</strong></dd></div>
+</dl>
+<table class="faq-table g-example-table">
+<caption class="sr-only">De dónde sale cada número</caption>
+<thead><tr><th scope="col">De ${pesos(SALE)}</th><th scope="col" class="num">En el momento</th><th scope="col" class="num">A 10 días</th></tr></thead>
+<tbody>
+${row(`Comisión`, md('[^dj-mercadopago]'), now.commission, later.commission,
+    `<span class="g-sub">${nbspPercents(esc(rateText(now.rate.text)))}</span>`,
+    `<span class="g-sub">${nbspPercents(esc(rateText(later.rate.text)))}</span>`)}
+${row(`IVA de la comisión, ${formatNumber(ctx.num('iva_general') * 100, 0)}\u00a0%`, md('[^iva_general]'), now.vat, later.vat, '', '')}
+${row('Costo de esperar', later.wait ? md('[^indec_ipc]') : '', now.wait, later.wait, '', '')}
+</tbody></table>
+<p>Si esperás 10 días, te quedan ${pesos(later.keep - now.keep)} más. Si sos responsable inscripto, el IVA de la comisión lo recuperás: lo descontás del IVA que le pagás a ARCA${md('[^monotributo_iva]')}.</p>
+<p>Después pueden descontarte dos cosas más:</p>
+<ul class="guide-list">
+<li>${md(`**Impuesto al cheque, ${cheque}\u00a0%.** Si la plata entra en una cuenta bancaria: ${pesos(SALE * asNumber(cheque) / 100)} de ${pesos(SALE)}[^icyd_alicuota].`)}</li>
+<li>${md(`**Retención de Ingresos Brutos, de ${ibLow}\u00a0% a ${ibHigh}\u00a0%.** En la Provincia de Buenos Aires, sobre lo que entra a una billetera. El porcentaje te lo asigna ARBA, la agencia de impuestos de la provincia: de ${pesos(SALE * asNumber(ibLow) / 100)} a ${pesos(SALE * asNumber(ibHigh) / 100)} de ${pesos(SALE)}[^arba_billeteras].`)}</li>
+</ul></section>`;
+    return body;
 }
 
-// ---------------------------------------------------------------- Lo esencial
-
-function essentialsSection(ctx, section) {
-    const bullets = section.body.split('\n').filter((l) => /^-\s+/.test(l)).map((l) => l.replace(/^-\s+/, ''));
-    const mpNow = mpFee(ctx, 'En el momento');
-    const mpLater = mpFee(ctx, '10 días');
-    const terminal = ui.pesos(ctx.num('getnet_terminal'));
-    const short = [
-        'Desde diciembre de 2023 la ley no fija un máximo: cada empresa de cobro pone y publica su comisión. El 0,8 % en débito y el 1,8 % en crédito que circulan como topes no salen de la ley vigente.[^dnu70]',
-        'Payway no te cobra comisión en débito si sos monotributista. La conectividad de la terminal la pagás igual.[^payway_monotributo_debito]',
-        `En Mercado Pago Point, el crédito en el momento cuesta ${mpNow.text} y a 10 días, ${mpLater.text}.[^dj-mercadopago]`,
-        'Un responsable inscripto lo descuenta del IVA que le paga a ARCA. Un monotributista, no.[^monotributo_iva]',
-        `Getnet bonifica la terminal 12 meses y desde el mes 13 cobra ${terminal} + IVA por mes.[^getnet_terminal]`,
-    ];
-    if (bullets.length !== short.length) {
-        throw new Error(`guia: "Lo esencial" has ${bullets.length} bullets but the page has copy for ${short.length}`);
-    }
-    const items = bullets.map((bullet, i) => {
-        const heading = bullet.match(/^\*\*(.+?)\*\*/);
-        if (!heading) throw new Error(`guia: "Lo esencial" bullet ${i + 1} has no bold heading`);
-        return `<li><h3 class="g-ess-h">${md(heading[1])}</h3><p>${md(short[i])}</p></li>`;
-    }).join('');
-    const full = renderGuideMarkdown(section.body, {}).bodyHtml;
-    const bodyHtml = `<ul class="g-ess">${items}</ul>`
-        + ui.drawer({ summary: 'Leer lo esencial completo, con todas las fuentes', bodyHtml: full });
-    return ui.section({ id: section.id, title: section.title, bodyHtml });
+function rateText(text) {
+    return `${text.replace(/ %/g, '\u00a0%').replace(/ \+/g, '\u00a0+')}`;
 }
 
-// ---------------------------------------------------------------- monthly ranked bars
-
-// "Banco Provincia vía Fiserv, sin terminal" -> "Banco Provincia".
 function providerName(provider) {
     return provider.name.split(/ vía |,/)[0].trim();
 }
 
-function joinNames(names) {
-    return names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names[0];
+function monthlyRowData(ctx, profileKey, monotributista) {
+    const { list } = providers(ctx);
+    const byKey = new Map(list.map((p) => [p.key, p]));
+    const inflation = ctx.num('indec_ipc');
+    const iva = ctx.num('iva_general');
+    const profile = PROFILES.find((p) => p.key === profileKey);
+    const rows = MONTHLY_ORDER.map((key) => {
+        const p = byKey.get(key);
+        const c = guide.monthlyCost(p, profile, monotributista, iva, inflation);
+        return { p, c, partial: Boolean(p.fixedUnknown) };
+    });
+    const complete = rows.filter((r) => !r.partial);
+    const minTotal = complete.length ? Math.min(...complete.map((r) => r.c.total)) : Infinity;
+    return { rows, minTotal, profile };
 }
 
-// The clause that says whose terminal cost is missing, or nothing when every total is complete.
-function missingTerminalClause(rows) {
-    const names = [...new Set(rows.filter((r) => r.partial).map((r) => r.provider))];
-    return names.length ? `, sin contar la terminal de ${joinNames(names)}` : '';
+function monthCell(row, minTotal) {
+    const { p, c, partial } = row;
+    const totalText = partial ? `${ars(c.total)} + terminal` : ars(c.total);
+    const bold = !partial && c.total === minTotal;
+    const fixedSub = (!partial && c.fixed > 0) ? `<span class="g-sub">Costo fijo ${ars(c.fixed)}</span>` : '';
+    const amt = bold ? `<strong>${esc(totalText)}</strong>` : esc(totalText);
+    return `<td class="num"><span class="g-amt">${amt}</span><span class="g-sub">${pctNbsp(c.share)}</span><span class="g-sub">Comisión ${ars(c.fees)}</span>${fixedSub}</td>`;
 }
 
-// Ranked low to high by monthly total. A row whose total leaves out a cost the
-// provider does not publish goes last and is never the cheapest.
+function monthlyTable(ctx) {
+    let html = `<table class="faq-table g-month">
+<caption>Total por mes, porcentaje de las ventas con tarjeta y comisión. En negrita, la opción más barata con todos los costos publicados.</caption>
+<thead><tr><th scope="col">Forma de cobro</th><th scope="col" class="num">Monotributista</th><th scope="col" class="num">Responsable inscripto</th></tr></thead>`;
+    for (const profileKey of ['kiosco', 'almacen', 'ferreteria']) {
+        const mono = monthlyRowData(ctx, profileKey, true);
+        const ri = monthlyRowData(ctx, profileKey, false);
+        const sales = mono.profile.sales;
+        const name = mono.profile.name;
+        html += `<tbody><tr class="g-group"><th scope="colgroup" colspan="3">${esc(name)}, ${ars(sales)} por mes con tarjeta</th></tr>`;
+        for (let i = 0; i < MONTHLY_ORDER.length; i += 1) {
+            const m = mono.rows[i];
+            const r = ri.rows[i];
+            const waitNote = m.c.waiting ? `<span class="g-sub">Costo de esperar ${ars(m.c.waiting)}.</span>` : '';
+            const extra = m.partial ? `<span class="g-sub">Falta sumar la terminal: Banco Provincia no publica su costo.</span>` : '';
+            html += `<tr><th scope="row">${esc(m.p.name)}${waitNote}${extra}</th>${monthCell(m, mono.minTotal)}${monthCell(r, ri.minTotal)}</tr>`;
+        }
+        html += '</tbody>';
+    }
+    return html + '</table>';
+}
+
+function sectionBlock(id, title, innerHtml) {
+    return `<section class="g-sec" aria-labelledby="${esc(id)}"><h2 class="section-title" id="${esc(id)}">${esc(title)}</h2>${innerHtml}</section>`;
+}
+
+const cell = (html, num = false) => ({ html, num });
+
+function tableRenderers(ctx, sectionNum) {
+    const renderers = {
+        2: (t) => {
+            const dates = new Set(t.rows.map((r) => r[4]));
+            const sameDate = dates.size === 1;
+            const groups = [];
+            for (const r of t.rows) {
+                if (!groups.length || groups[groups.length - 1].key !== r[0]) {
+                    groups.push({ key: r[0], nameHtml: t.inline(r[0]), rows: [] });
+                }
+                groups[groups.length - 1].rows.push({
+                    labelHtml: t.inline(r[1]),
+                    subHtml: t.inline(r[2]) + (sameDate ? '' : ` · verificada el ${esc(r[4])}`),
+                    valueHtml: t.inline(r[3]),
+                });
+            }
+            ctx.feeRowCount = t.rows.length;
+            const caption = sameDate ? `Verificadas el ${esc([...dates][0])}.` : 'Cada fila lleva su fecha de verificación.';
+            const body = groups.map((g) => {
+                const rows = g.rows.map((r) => `<tr><th scope="row">${r.labelHtml}${r.subHtml ? `<span class="g-sub">${r.subHtml}</span>` : ''}</th><td>${r.valueHtml}</td></tr>`).join('');
+                return `<tbody><tr class="g-group"><th scope="colgroup" colspan="2">${g.nameHtml}</th></tr>${rows}</tbody>`;
+            }).join('');
+            return `<table class="faq-table g-fees"><caption>${caption}</caption><thead><tr><th scope="col">Forma de cobro y plazo de acreditación</th><th scope="col">Comisión</th></tr></thead>${body}</table>`;
+        },
+        4: (t) => {
+            const rows = t.rows.map((r) => `<tr><th scope="row">${t.inline(r[0])}</th><td>${t.inline(r[1])}${(/^[—-]$/.test(r[2]) ? '' : `<span class="g-sub">Con IVA, si sos monotributista: ${t.inline(r[2])}</span>`)}</td></tr>`).join('');
+            return `<table class="faq-table"><caption>Costo mensual de la terminal</caption><thead><tr><th scope="col">Proveedor</th><th scope="col">Costo mensual</th></tr></thead><tbody>${rows}</tbody></table>`;
+        },
+        6: (t) => {
+            if (t.index === 0) {
+                const rows = t.rows.map((r) => {
+                    const m = r[1].match(/^(.*?)\s*\(monotributista\)\s*·\s*(.*?)\s*\(responsable inscripto\)$/);
+                    if (!m) throw new Error(`guia: cuotas row has an unexpected shape: ${r[1]}`);
+                    const mono = m[1].replace(/ %/g, '\u00a0%');
+                    const ri = m[2].replace(/ %/g, '\u00a0%');
+                    return `<tr><th scope="row">${t.inline(r[0])}</th><td class="num">${t.inline(mono)}</td><td class="num">${t.inline(ri)}</td></tr>`;
+                }).join('');
+                return `<table class="faq-table"><caption>Costo total al vendedor en 3 cuotas sin interés</caption><thead><tr><th scope="col">Proveedor</th><th scope="col" class="num">Monotributista</th><th scope="col" class="num">Responsable inscripto</th></tr></thead><tbody>${rows}</tbody></table>`;
+            }
+            const rows = t.rows.map((r) => `<tr><th scope="row">${t.inline(r[0])}</th><td class="num">${t.inline(r[1].replace(/ %/g, '\u00a0%'))}</td><td class="num">${t.inline(r[2].replace(/ %/g, '\u00a0%'))}</td></tr>`).join('');
+            return `<table class="faq-table"><caption>Coeficientes publicados y lo que perdés si no los aplicás</caption><thead><tr><th scope="col">Plan</th><th scope="col" class="num">Coeficiente</th><th scope="col" class="num">Lo que perdés si cobrás precio de contado</th></tr></thead><tbody>${rows}</tbody></table>`;
+        },
+        7: (t) => {
+            const rows = t.rows.map((r) => `<tr><th scope="row">${t.inline(r[0])}<span class="g-sub">${t.inline(r[1])} por mes con tarjeta</span></th><td class="num">${t.inline(r[2])}</td><td class="num">${t.inline(r[3])}</td></tr>`).join('');
+            return `<table class="faq-table"><caption>Ventas con tarjeta que suponemos por mes</caption><thead><tr><th scope="col">Comercio</th><th scope="col" class="num">Débito</th><th scope="col" class="num">Crédito en 1 pago</th></tr></thead><tbody>${rows}</tbody></table>`;
+        },
+    };
+    const render = renderers[sectionNum];
+    return render ? (t) => render(t) : undefined;
+}
+
+function indexNav(sections) {
+    const items = sections.map((s) => `<li><a href="#${esc(s.id)}">${esc(s.title)}</a></li>`).join('');
+    return `<nav class="g-sec" aria-labelledby="indice"><h2 class="section-title" id="indice">En esta guía</h2><ul class="g-jump">${items}<li><a href="#fuentes">Fuentes</a></li></ul></nav>`;
+}
+
 function rankedRows(ctx, profile, monotributista) {
-    const rows = guide.profileRows(ctx, profile.key, monotributista);
+    const rows = profileRows(ctx, profile.key, monotributista);
     const complete = rows.filter(({ p }) => !p.fixedUnknown);
     const partial = rows.filter(({ p }) => p.fixedUnknown);
     const maxTotal = Math.max(...rows.map(({ c }) => c.total));
@@ -269,151 +340,18 @@ function rankedRows(ctx, profile, monotributista) {
     }));
 }
 
-function switcherSection(ctx, section, takeaway) {
-    const switcher = ui.caseSwitcher({
-        groups: SWITCHER_GROUPS,
-        renderCase: ([sitKey, comKey]) => {
-            const sit = SITUATIONS.find((x) => x.key === sitKey);
-            const profile = guide.PROFILES.find((x) => x.key === comKey);
-            return {
-                headingHtml: esc(`${COMMERCES[comKey]} que vende ${ars(profile.sales)} por mes con tarjeta, ${sit.label.toLowerCase()}`),
-                bodyHtml: ui.rankList(rankedRows(ctx, profile, sit.monotributista).map((r) => r.row)),
-            };
-        },
-    });
-    const rest = renderGuideMarkdown(withoutProfileTables(section.body), { tableHtml: tableRenderers(ctx, section.num) }).bodyHtml;
-    const bodyHtml = switcher.controlsHtml + switcher.outputsHtml
-        + ui.drawer({ summary: 'Ver los supuestos y cuándo conviene una terminal con abono', bodyHtml: rest });
-    return ui.section({
-        id: section.id,
-        title: section.title,
-        leadHtml: `${esc(takeaway)} Elegí tu situación ante ARCA y tu comercio. Abajo ves cuánto pagás por mes con cada forma de cobro, de menor a mayor costo. Si falta sumar un costo que el proveedor no publica, va al final.`,
-        bodyHtml,
-        className: 'g-case',
-    });
+function missingTerminalClause(rows) {
+    const names = [...new Set(rows.filter((r) => r.partial).map((r) => r.provider))];
+    return names.length ? `, sin contar la terminal de ${names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names[0]}` : '';
 }
 
-function switcherTakeaway(ctx) {
-    const profile = guide.PROFILES.find((p) => p.key === 'kiosco');
-    const ranked = rankedRows(ctx, profile, true);
-    const complete = ranked.filter((r) => !r.partial);
-    const low = complete[0];
-    const high = complete[complete.length - 1];
-    return `Para un kiosco monotributista que vende ${ars(profile.sales)} por mes con tarjeta, cobrar cuesta entre ${pct(low.share)} (${low.name}) y ${pct(high.share)} (${high.name}) de las ventas${missingTerminalClause(ranked)}.`;
-}
-
-// ---------------------------------------------------------------- tables inside drawers
-
-const cell = (html, num = false) => ({ html, num });
-
-function tableRenderers(ctx, sectionNum) {
-    const renderers = {
-        2: (t) => {
-            const dates = new Set(t.rows.map((r) => r[4]));
-            const sameDate = dates.size === 1;
-            const groups = [];
-            for (const r of t.rows) {
-                const last = groups[groups.length - 1];
-                if (!last || last.key !== r[0]) groups.push({ key: r[0], nameHtml: t.inline(r[0]), rows: [] });
-                groups[groups.length - 1].rows.push({
-                    labelHtml: t.inline(r[1]),
-                    subHtml: t.inline(r[2]) + (sameDate ? '' : ` · verificada el ${esc(r[4])}`),
-                    valueHtml: t.inline(r[3]),
-                });
-            }
-            ctx.feeRowCount = t.rows.length;
-            return ui.groupedTable({
-                captionHtml: sameDate ? `Verificadas el ${esc([...dates][0])}.` : 'Cada fila lleva su fecha de verificación.',
-                head: ['Forma de cobro y plazo de acreditación', 'Comisión'],
-                groups,
-            });
-        },
-        4: (t) => ui.dataTable({
-            caption: 'Costo mensual de la terminal',
-            head: [cell('Proveedor'), cell('Costo mensual')],
-            rows: t.rows.map((r) => [
-                cell(t.inline(r[0])),
-                cell(t.inline(r[1]) + (/^[—-]$/.test(r[2]) ? '' : `<span class="g-sub">Con IVA, si sos monotributista: ${t.inline(r[2])}</span>`)),
-            ]),
-        }),
-        6: (t) => {
-            if (t.index === 0) {
-                return ui.dataTable({
-                    caption: 'Costo total al vendedor en 3 cuotas sin interés',
-                    head: [cell('Proveedor'), cell('Monotributista', true), cell('Responsable inscripto', true)],
-                    rows: t.rows.map((r) => {
-                        const m = r[1].match(/^(.*?)\s*\(monotributista\)\s*·\s*(.*?)\s*\(responsable inscripto\)$/);
-                        if (!m) throw new Error(`guia: cuotas row has an unexpected shape: ${r[1]}`);
-                        return [cell(t.inline(r[0])), cell(t.inline(m[1]), true), cell(t.inline(m[2]), true)];
-                    }),
-                });
-            }
-            return ui.dataTable({
-                caption: 'Coeficientes publicados y lo que perdés si no los aplicás',
-                head: [cell('Plan'), cell('Coeficiente', true), cell('Lo que perdés si cobrás precio de contado', true)],
-                rows: t.rows.map((r) => [cell(t.inline(r[0])), cell(t.inline(r[1]), true), cell(t.inline(r[2]), true)]),
-            });
-        },
-        7: (t) => ui.dataTable({
-            caption: 'Ventas con tarjeta que suponemos por mes',
-            head: [cell('Comercio'), cell('Débito', true), cell('Crédito en 1 pago', true)],
-            rows: t.rows.map((r) => [
-                cell(`${t.inline(r[0])}<span class="g-sub">${t.inline(r[1])} por mes con tarjeta</span>`),
-                cell(t.inline(r[2]), true),
-                cell(t.inline(r[3]), true),
-            ]),
-        }),
-    };
-    const render = renderers[sectionNum];
-    return render ? (t) => render(t) : undefined;
-}
-
-// ---------------------------------------------------------------- generic sections
-
-function countLabel(n) {
-    return NUMBER_WORDS[n] && n > 1 ? NUMBER_WORDS[n] : String(n);
-}
-
-function unverifiedCount(section) {
-    const items = section.body.split(/\n\s*\n/).find((block) => /^-\s+/.test(block.trim()));
-    return items ? items.trim().split('\n').filter((l) => /^-\s+/.test(l)).length : 0;
-}
-
-function takeaways(ctx, sections) {
-    const debit = rateExtremes(ctx, 'Débito');
-    const credit = rateExtremes(ctx, 'Crédito');
-    const mpNow = mpFee(ctx, 'En el momento');
-    const mpLater = mpFee(ctx, '10 días');
-    const gap = SALE * (mpNow.ratio - mpLater.ratio);
-    const totals = guide.cuotasTotals(ctx);
-    const cuotasLow = Math.min(...totals.map((t) => t.ri));
-    const cuotasHigh = Math.max(...totals.map((t) => t.mono));
-    const unverified = unverifiedCount(sections.find((s) => s.num === 8));
+function exampleReceipts(ctx) {
+    const { now, later } = exampleAmounts(ctx);
     return {
-        2: `Con débito, las comisiones publicadas van de ${debit.min} % + IVA a ${debit.max} % + IVA. Con crédito en 1 pago, de ${credit.min} % + IVA a ${credit.max} % + IVA. Las más caras son las que te pagan en el momento.`,
-        3: `Con la inflación de ${monthPhrase(ctx)}, una venta de ${ui.pesos(SALE)} que cobrás a 10 días pierde ${ui.pesos(waitingCost(SALE, 10, ctx.num('indec_ipc')))}. Cobrarla en el momento en Mercado Pago cuesta ${ui.pesos(gap)} + IVA más de comisión.`,
-        4: `Las terminales bancarias cobran un abono por mes: ${ui.pesos(ctx.num('payway_conectividad'))} + IVA en Payway y ${ui.pesos(ctx.num('getnet_terminal'))} + IVA en Getnet desde el mes 13. Los lectores de Mercado Pago y Ualá no tienen abono: los comprás una vez.`,
-        5: `Además de la comisión, pueden descontarte el IVA de la comisión (${formatNumber(ctx.num('iva_general') * 100, 0)} %), el impuesto al cheque (${firstPercent(ctx.src('icyd_alicuota').valor)} %) y retenciones de Ingresos Brutos que dependen de tu provincia.`,
-        6: `En 3 cuotas sin interés, al vendedor le cuesta entre ${pct(cuotasLow)} y ${pct(cuotasHigh)} de la venta, según el proveedor y tu situación ante ARCA.`,
-        7: switcherTakeaway(ctx),
-        8: `${countLabel(unverified).replace(/^./, (c) => c.toUpperCase())} afirmaciones que circulan y que no usamos porque no encontramos una fuente primaria.`,
+        now: { keep: now.keep, html: '' },
+        later: { keep: later.keep, html: '' },
     };
 }
-
-function drawerSummary(ctx, section) {
-    const labels = {
-        2: () => `Ver las ${ctx.feeRowCount} comisiones publicadas y las de otras provincias`,
-        3: () => 'Ver cómo lo calculamos y los plazos del BCRA',
-        4: () => 'Ver el costo de cada terminal y la letra chica',
-        5: () => 'Ver cada impuesto y retención',
-        6: () => 'Ver el costo en cuotas de cada proveedor',
-        8: () => `Ver las ${unverifiedCount(section)} afirmaciones`,
-    };
-    if (!labels[section.num]) throw new Error(`guia: section ${section.num} has no drawer label in scripts/pages/guia.js`);
-    return labels[section.num]();
-}
-
-// ---------------------------------------------------------------- page
 
 function renderBody(context, root = path.join(__dirname, '..', '..')) {
     const meta = context.guideMeta || guideMeta();
@@ -424,70 +362,46 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
         if (!found) throw new Error(`guia: the guide has no section ${n}`);
         return found;
     };
-    const handled = new Set([1, 7]);
-    const generic = parsed.numbered.filter((s) => !handled.has(s.num));
-    const copy = takeaways(ctx, parsed.numbered);
-    // Rendered in page order: the fees table records its row count for the drawer label.
-    const genericHtml = generic.map((s) => {
-        if (!copy[s.num]) throw new Error(`guia: section ${s.num} has no takeaway copy in scripts/pages/guia.js`);
-        const bodyHtml = renderGuideMarkdown(s.body, { tableHtml: tableRenderers(ctx, s.num) }).bodyHtml;
-        return ui.section({
-            id: s.id,
-            title: s.title,
-            leadHtml: esc(copy[s.num]),
-            bodyHtml: ui.drawer({ summary: drawerSummary(ctx, s), bodyHtml }),
-        });
-    }).join('');
 
-    const one = byNum(1);
-    const seven = byNum(7);
-    const switcher = switcherSection(ctx, seven, copy[7]);
-
-    const tocItems = [
-        { id: 'ejemplo', title: `Adónde va una venta de ${ui.pesos(SALE)}` },
-        { id: one.id, title: one.title },
-        { id: seven.id, title: seven.title },
-        ...generic.map((s) => ({ id: s.id, title: s.title })),
-        { id: 'fuentes', title: 'Fuentes' },
+    const tocSections = parsed.numbered.map((s) => ({ id: s.id, title: s.title }));
+    const parts = [
+        '<article class="guide-page g-strip">',
+        '<nav class="breadcrumb" aria-label="Ruta"><a href="/">Calculadora</a><span aria-hidden="true"> / </span><span aria-current="page">Guía de costos</span></nav>',
+        `<h1>${esc(H1)}</h1>`,
+        `<p class="g-answer">${esc(ANSWER)}</p>`,
+        `<p class="guide-meta">Datos al <time datetime="${esc(meta.dateModifiedIso)}">${esc(meta.dateModifiedVisible)}</time>. Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.</p>`,
+        exampleSection(ctx),
+        indexNav(tocSections),
     ];
-    const tocList = ui.toc(tocItems);
+
+    for (const section of parsed.numbered) {
+        if (section.num === 7) {
+            const tail = renderSectionBody(withoutProfileTables(section.body), ctx, section.num);
+            parts.push(sectionBlock(section.id, section.title,
+                '<p>Esto pagás por mes con cada forma de cobro, según tu comercio y tu situación ante ARCA. Para calcular tu caso, usá <a href="/">la calculadora</a>.</p>'
+                + monthlyTable(ctx)
+                + tail));
+            continue;
+        }
+        parts.push(sectionBlock(section.id, section.title, renderSectionBody(section.body, ctx, section.num)));
+    }
 
     const methodology = parsed.intro.find((p) => /nota al pie/.test(p));
     if (!methodology) throw new Error('guia: the guide intro lost its footnote paragraph');
-    const sources = `<section class="g-section g-sources" aria-labelledby="fuentes"><h2 class="g-h2" id="fuentes">Fuentes</h2><p>${md(methodology)}</p>`
-        + ui.drawer({
-            summary: `Ver las ${ui.FOOTNOTE_COUNT_SLOT} notas con su fuente y fecha`,
-            bodyHtml: ui.FOOTNOTES_SLOT,
-            id: 'notas',
-            prose: false,
-        })
-        + '</section>';
-
+    parts.push(
+        '<p class="topic-cta"><a href="/#calculadora">Calculá cuánto te queda de una venta</a></p>',
+        `<section class="g-sec" aria-labelledby="fuentes"><h2 class="section-title" id="fuentes">Fuentes</h2><p>${md(methodology)}</p>`
+        + `<details class="faq-item g-notes" id="notas"><summary>Ver las ${ui.FOOTNOTE_COUNT_SLOT} notas con su fuente y fecha</summary><ol class="guide-footnotes">${ui.FOOTNOTES_SLOT}</ol></details></section>`,
+    );
     const siblings = siblingTopicLinks('guia');
-    const siblingsHtml = `<section class="topic-siblings" aria-labelledby="guia-siblings"><h2 class="g-h2" id="guia-siblings">Otras comisiones por tema</h2><ul class="topic-links g-links">${siblings.map((l) => `<li><a href="${esc(l.href)}">${esc(l.label)}</a></li>`).join('')}</ul></section>`;
+    parts.push(`<section class="topic-siblings" aria-labelledby="guia-siblings"><h2 class="section-title" id="guia-siblings">Otras comisiones por tema</h2><ul class="topic-links">${siblings.map((l) => `<li><a href="${esc(l.href)}">${esc(l.label)}</a></li>`).join('')}</ul></section>`);
+    parts.push('</article>');
 
-    const article = '<article class="g-page">'
-        + '<nav class="breadcrumb" aria-label="Ruta"><a href="/">Calculadora</a><span aria-hidden="true"> / </span><span aria-current="page">Guía de costos</span></nav>'
-        + `<h1>${esc(H1)}</h1>`
-        + `<p class="g-answer">${esc(ANSWER)}</p>`
-        + `<p class="g-meta">Datos al <time datetime="${esc(meta.dateModifiedIso)}">${esc(meta.dateModifiedVisible)}</time>.</p>`
-        + '<p class="g-meta">Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.</p>'
-        + exampleSection(ctx)
-        + essentialsSection(ctx, one)
-        + switcher
-        + `<nav class="g-section g-toc-inline" aria-labelledby="indice"><h2 class="g-h2" id="indice">En esta guía</h2>${tocList}</nav>`
-        + genericHtml
-        + '<p class="topic-cta g-cta"><a href="/#calculadora">Calculá cuánto te queda de una venta</a></p>'
-        + sources
-        + siblingsHtml
-        + '</article>';
-    const aside = `<aside class="g-aside" aria-labelledby="indice-aside"><h2 class="g-aside-h" id="indice-aside">En esta guía</h2>${tocList}</aside>`;
-
-    const numbered = ui.numberFootnotes(`<div class="g-layout">${article}${aside}</div>`, parsed.notes);
+    const numbered = ui.numberFootnotes(`        <div class="wrap">\n${parts.join('\n')}\n        </div>`, parsed.notes);
     if (numbered.unused.length) {
         throw new Error(`guia: sources with no citation in the page: ${numbered.unused.join(', ')}`);
     }
-    return `        <div class="wrap">\n${numbered.html}\n        </div>`;
+    return numbered.html.trimEnd();
 }
 
 module.exports = {
@@ -504,4 +418,5 @@ module.exports = {
     providerName,
     exampleReceipts,
     rateExtremes,
+    exampleAmounts,
 };

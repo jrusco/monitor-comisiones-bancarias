@@ -1,16 +1,8 @@
-// Opens the closed <details> that holds a footnote or section target, for browsers that do not reveal it on their own.
+// Opens the Fuentes drawer before a footnote link jumps into it. Chrome opens it on its own; Firefox and Safari may not.
 (function () {
-  function reveal() {
-    var id = location.hash.slice(1);
-    try { id = decodeURIComponent(id); } catch (e) { /* malformed escape: use the raw hash */ }
-    var el = id && document.getElementById(id);
-    if (!el) return;
-    var opened = false;
-    for (var d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) {
-      if (!d.open) { d.open = true; opened = true; }
-    }
-    if (opened) el.scrollIntoView();
-  }
-  window.addEventListener('hashchange', reveal);
-  reveal();
+  var notas = document.getElementById('notas');
+  if (!notas) return;
+  function open(id) { var el = id && document.getElementById(id); if (el && notas.contains(el)) notas.open = true; }
+  document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#fn-"]'); if (a) open(a.hash.slice(1)); });
+  open(decodeURIComponent(location.hash.slice(1)));
 })();

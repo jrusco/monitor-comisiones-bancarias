@@ -76,10 +76,8 @@ test('data.json is not wrapped in code and footnote refs use meta font size clas
     assert.doesNotMatch(bodyHtml, /<code>data\.json<\/code>/);
 });
 
-test('output uses only classes that input.css defines (no guide-* leftovers)', () => {
-    const md = `## 2. Sección
-
-### 2.1 Subtítulo
+test('drawer layout keeps g-h3 and g-formula; guia layout uses guide-h3 and plain formulas', () => {
+    const md = `### 2.1 Subtítulo
 
 - uno
 - dos
@@ -90,11 +88,14 @@ test('output uses only classes that input.css defines (no guide-* leftovers)', (
 | --- | --- |
 | 1 | 2 |
 `;
-    const { bodyHtml } = renderGuideMarkdown(md);
-    assert.match(bodyHtml, /<h3 class="g-h3">Subtítulo<\/h3>/);
-    assert.match(bodyHtml, /<ul><li>uno<\/li><li>dos<\/li><\/ul>/);
-    assert.match(bodyHtml, /<p class="g-formula">costo = a \/ b<\/p>/);
-    assert.doesNotMatch(bodyHtml, /guide-/);
+    const drawer = renderGuideMarkdown(md);
+    assert.match(drawer.bodyHtml, /<h3 class="g-h3">Subtítulo<\/h3>/);
+    assert.match(drawer.bodyHtml, /<p class="g-formula">costo = a \/ b<\/p>/);
+    const guia = renderGuideMarkdown(md, { guia: true });
+    assert.match(guia.bodyHtml, /<h3 class="guide-h3" id="subtitulo">/);
+    assert.match(guia.bodyHtml, /<ul class="guide-list">/);
+    assert.match(guia.bodyHtml, /<p>costo = a \/ b<\/p>/);
+    assert.doesNotMatch(guia.bodyHtml, /faq-table-scroll/);
 });
 
 test('a table hook can replace the default table markup', () => {

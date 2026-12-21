@@ -91,18 +91,20 @@ function parseTable(lines, start, fnNums, ctx) {
         });
         if (html != null) return { html, next: i };
     }
+    const numCol = (idx, alignRight) => (alignRight || /:\s*$/.test(rows[0][idx]) ? ' class="num"' : '');
     const body = rows.slice(2).map((row) => `<tr>${row.map((cell, idx) => (idx === 0
         ? `<th scope="row">${inlineMarkdown(cell, fnNums)}</th>`
-        : `<td>${inlineMarkdown(cell, fnNums)}</td>`)).join('')}</tr>`).join('');
-    const head = `<tr>${rows[0].map((cell) => `<th scope="col">${inlineMarkdown(cell, fnNums)}</th>`).join('')}</tr>`;
+        : `<td${numCol(idx)}>${inlineMarkdown(cell, fnNums)}</td>`)).join('')}</tr>`).join('');
+    const head = `<tr>${rows[0].map((cell, idx) => `<th scope="col"${numCol(idx, /:\s*$/.test(cell))}>${inlineMarkdown(cell.replace(/:\s*$/, ''), fnNums)}</th>`).join('')}</tr>`;
     ctx.tableIndex += 1;
     const label = tableAriaLabel(ctx.sectionLabel, ctx.subsectionLabel, ctx.tableHint, ctx.tableIndex);
     ctx.tableHint = '';
-    const html = `${faqTableScrollOpen(label)}
-            <table class="faq-table">
+    const table = `<table class="faq-table">
                 <thead>${head}</thead>
                 <tbody>${body}</tbody>
-            </table>
+            </table>`;
+    const html = ctx.opts.guia ? table : `${faqTableScrollOpen(label)}
+            ${table}
         ${faqTableScrollClose}`;
     return { html, next: i };
 }
@@ -151,7 +153,10 @@ function parseBlock(lines, start, fnNums, ctx) {
         ctx.subsectionLabel = subsectionLabelFromHeading(line);
         ctx.tableIndex = 0;
         ctx.tableHint = '';
-        return { html: `<h3 class="g-h3">${inlineMarkdown(ctx.subsectionLabel, fnNums)}</h3>`, next: start + 1 };
+        const id = slugifyHeading(ctx.subsectionLabel);
+        const cls = ctx.opts.guia ? 'guide-h3' : 'g-h3';
+        const idAttr = ctx.opts.guia && id ? ` id="${esc(id)}"` : '';
+        return { html: `<h3 class="${cls}"${idAttr}>${inlineMarkdown(ctx.subsectionLabel, fnNums)}</h3>`, next: start + 1 };
     }
     if (isTableRow(line)) return parseTable(lines, start, fnNums, ctx);
     if (line.startsWith('> ')) {
@@ -161,7 +166,10 @@ function parseBlock(lines, start, fnNums, ctx) {
             parts.push(lines[i].slice(2));
             i += 1;
         }
-        return { html: `<p class="g-formula">${inlineMarkdown(parts.join(' '), fnNums)}</p>`, next: i };
+        const formulaHtml = ctx.opts.guia
+            ? `<p>${inlineMarkdown(parts.join(' '), fnNums)}</p>`
+            : `<p class="g-formula">${inlineMarkdown(parts.join(' '), fnNums)}</p>`;
+        return { html: formulaHtml, next: i };
     }
     if (/^-\s+/.test(line)) {
         const items = [];
@@ -170,8 +178,9 @@ function parseBlock(lines, start, fnNums, ctx) {
             items.push(lines[i].replace(/^-\s+/, ''));
             i += 1;
         }
+        const listCls = ctx.opts.guia ? ' class="guide-list"' : '';
         return {
-            html: `<ul>${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
+            html: `<ul${listCls}>${items.map((item) => `<li>${inlineMarkdown(item, fnNums)}</li>`).join('')}</ul>`,
             next: i,
         };
     }
