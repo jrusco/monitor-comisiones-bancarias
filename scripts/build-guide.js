@@ -141,12 +141,17 @@ function monthlyCost(provider, profile, monotributista, iva, inflation) {
     return { fees, fixed, waiting, total, share: total / profile.sales };
 }
 
-function profileTable(ctx, profileKey, monotributista) {
+// One row per way of charging, lowest total first, for one merchant profile.
+function profileRows(ctx, profileKey, monotributista) {
     const { iva, list } = providers(ctx);
     const inflation = ctx.num('indec_ipc');
     const profile = PROFILES.find((p) => p.key === profileKey);
-    const rows = list.map((p) => ({ p, c: monthlyCost(p, profile, monotributista, iva, inflation) }))
+    return list.map((p) => ({ p, c: monthlyCost(p, profile, monotributista, iva, inflation) }))
         .sort((a, b) => a.c.total - b.c.total);
+}
+
+function profileTable(ctx, profileKey, monotributista) {
+    const rows = profileRows(ctx, profileKey, monotributista);
     const lines = [
         '| Opción | Comisión' + (monotributista ? ' con IVA' : '') + ' | Costo fijo' + (monotributista ? ' con IVA' : '') + ' | Costo de esperar | Total por mes | % de las ventas |',
         '| --- | ---: | ---: | ---: | ---: | ---: |',
@@ -238,6 +243,26 @@ function calcs(ctx) {
     };
 }
 
+// Total cost to the seller of 3 interest-free installments, per provider, as ratios of the sale.
+function cuotasTotals(ctx) {
+    const iva = ctx.num('iva_general');
+    const rows = [];
+    for (const entity of ctx.data) {
+        const plans = entity.cuotas && entity.cuotas.plans;
+        const plan = plans && plans.find((p) => p.cuotas === 3);
+        if (!plan) continue;
+        ctx.used.add('dj:' + entity.id);
+        const credit = entity.fees.find((f) => /Crédito/i.test(f.concept));
+        const creditRates = credit ? ratePercents(credit.rate) : [];
+        const arancelPct = plan.arancel !== undefined
+            ? plan.arancel
+            : (creditRates.length ? Math.max(...creditRates) * 100 : 0);
+        const totalPct = arancelPct + plan.financing;
+        rows.push({ entity, ri: totalPct / 100, mono: (totalPct / 100) * (1 + iva), prefix: entity.ratesAreMaximum ? 'hasta ' : '' });
+    }
+    return rows;
+}
+
 function tables(ctx) {
     const out = {};
     for (const p of PROFILES) {
@@ -263,26 +288,12 @@ function tables(ctx) {
         return lines.join('\n');
     };
     out.cuotas_total_vendedor = () => {
-        const iva = ctx.num('iva_general');
         const lines = [
             '| Proveedor | Costo total al vendedor en 3 cuotas sin interés |',
             '| --- | --- |',
         ];
-        for (const entity of ctx.data) {
-            const plans = entity.cuotas && entity.cuotas.plans;
-            const plan = plans && plans.find((p) => p.cuotas === 3);
-            if (!plan) continue;
-            ctx.used.add('dj:' + entity.id);
-            const credit = entity.fees.find((f) => /Crédito/i.test(f.concept));
-            const creditRates = credit ? ratePercents(credit.rate) : [];
-            const arancelPct = plan.arancel !== undefined
-                ? plan.arancel
-                : (creditRates.length ? Math.max(...creditRates) * 100 : 0);
-            const totalPct = arancelPct + plan.financing;
-            const mono = pct((totalPct / 100) * (1 + iva), 2);
-            const ri = pct(totalPct / 100, 2);
-            const prefix = entity.ratesAreMaximum ? 'hasta ' : '';
-            lines.push(`| ${entity.name} | ${prefix}${mono} (monotributista) · ${prefix}${ri} (responsable inscripto) |`);
+        for (const { entity, mono, ri, prefix } of cuotasTotals(ctx)) {
+            lines.push(`| ${entity.name} | ${prefix}${pct(mono, 2)} (monotributista) · ${prefix}${pct(ri, 2)} (responsable inscripto) |`);
         }
         return lines.join('\n');
     };
@@ -379,7 +390,10 @@ async function checkLinks(input = load()) {
     return { checked: urls.size, failures };
 }
 
-module.exports = { render, load, PATHS, waitingCost, installmentCost, formatNumber, ratePercents, monthlyCost, STALE_DAYS };
+module.exports = {
+    render, load, PATHS, waitingCost, installmentCost, formatNumber, ratePercents, spanishRate, monthlyCost, STALE_DAYS,
+    PROFILES, providers, profileRows, cuotasTotals, makeContext, ars, pct, BUSINESS_TO_CALENDAR,
+};
 
 if (require.main === module) {
     const arg = process.argv[2];

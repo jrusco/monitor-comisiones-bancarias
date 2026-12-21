@@ -58,6 +58,7 @@ function buildPageHtml(page, context) {
         mainHtml: impl.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
         ads: meta.ads ?? 'none',
+        scripts: meta.scripts || [],
     });
 }
 
