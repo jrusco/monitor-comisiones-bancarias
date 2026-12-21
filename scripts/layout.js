@@ -11,7 +11,7 @@ const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replac
 
 const ADSENSE_CLIENT = 'ca-pub-9911542239640489';
 const GA_ID = 'G-P3TXD7HDBH';
-const OG_IMAGE_HOME = `${ORIGIN}/og-image-v4.png`;
+const OG_IMAGE_HOME = `${ORIGIN}/og-image-v5.png`;
 const OG_IMAGE_DEFAULT = `${ORIGIN}/og-default.png`;
 const OG_DEFAULT_IMAGE_ALT = `${SITE_NAME}: ¿Cuánto te cobran por vender con tarjeta?`;
 

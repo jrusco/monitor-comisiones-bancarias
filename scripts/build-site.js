@@ -36,6 +36,7 @@ const PUBLISHED = [
     'og-image-v2.png',
     'og-image-v3.png',
     'og-image-v4.png',
+    'og-image-v5.png',
     'og-default.png',
     'tailwind.min.css',
     'data.json',             // the Dataset download in the page's JSON-LD

@@ -25,3 +25,6 @@ _site/
 
 # OG image render temp (scripts/render-og-image.js)
 scripts/.og-image-render.html
+
+# PWA icon render temp (scripts/render-pwa-icons.js)
+scripts/.icon-*-render.html

@@ -235,8 +235,8 @@ test('og:image and twitter:image point at the same 1200x630 PNG in the repo', ()
     assert.equal(png.readUInt32BE(16), Number(meta('property', 'og:image:width')));
     assert.equal(png.readUInt32BE(20), Number(meta('property', 'og:image:height')));
     assert.ok(
-        png.equals(fs.readFileSync(path.join(root, 'og-image-v4.png'))),
-        'og-image-v4.png must match the current preview. Run: node scripts/render-og-image.js'
+        png.equals(fs.readFileSync(path.join(root, 'og-image-v5.png'))),
+        'og-image-v5.png must match the current preview. Run: node scripts/render-og-image.js'
     );
 });
 

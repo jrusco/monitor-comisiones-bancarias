@@ -59,7 +59,7 @@ test('favicon.ico embeds favicon-32x32.png without re-encoding', () => {
     assert.equal(Buffer.compare(embedded, png), 0);
 });
 
-test('home keeps og-image-v4; secondary pages and 404 use og-default.png', () => {
+test('home uses og-image-v5; secondary pages and 404 use og-default.png', () => {
     const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     assert.match(home, new RegExp(`og:image" content="${OG_IMAGE_HOME.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
     assert.doesNotMatch(home, /og-default\.png/);
@@ -84,4 +84,26 @@ test('published pages ship the new favicon links without the old green-square ic
 test('_headers style-src allows favicon.svg dark-mode style hash (issue 155)', () => {
     const headers = fs.readFileSync(path.join(root, '_headers'), 'utf8');
     assert.match(headers, /sha256-TmMn8alk\/DvckqVgxb\/0l6K4QI1lev\+vU2c3qg5fhMg=/);
+});
+function pngSize(file) {
+    const buf = fs.readFileSync(path.join(root, file));
+    assert.equal(buf.subarray(1, 4).toString('latin1'), 'PNG', `${file} is a PNG`);
+    return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+}
+
+test('manifest icons and the home OG card are PNGs at the sizes they declare (issue 157)', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'site.webmanifest'), 'utf8'));
+    assert.ok(manifest.icons.length >= 2);
+    for (const icon of manifest.icons) {
+        const [w, h] = pngSize(icon.src.replace(/^\//, ''));
+        assert.equal(`${w}x${h}`, icon.sizes, icon.src);
+    }
+    assert.deepEqual(pngSize('og-image-v5.png'), [1200, 630]);
+});
+
+test('og-image-v5 replaces v4 on the home page; v4 stays for older shares (issue 157)', () => {
+    const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    assert.doesNotMatch(home, /og-image-v4/);
+    assert.ok(fs.existsSync(path.join(root, 'og-image-v4.png')));
+    assert.match(fs.readFileSync(path.join(root, 'scripts/og-image.html'), 'utf8'), /class="wordmark-mark" viewBox="0 0 32 32"/);
 });
