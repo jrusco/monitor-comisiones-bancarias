@@ -63,7 +63,8 @@ function cuotasNote(entity) {
     return `Crédito en cuotas sin interés (comisión + costo financiero, más IVA): ${esc(plans.join('; '))}. <a href="${esc(entity.cuotas.url)}" rel="noopener" target="_blank">Fuente</a>.`;
 }
 
-function providerNoteItems(entity, entities) {
+// `cuotas: false` leaves the cuotas lines out, for a page that shows them in a drawer of their own.
+function providerNoteItems(entity, entities, { cuotas = true } = {}) {
     const notes = [
         ...(entity.ratesAreMaximum ? ['Son las comisiones máximas que publica la fuente. Tu contrato puede tener una comisión menor.'] : []),
         ...(!entity.ratesAreMaximum && entity.fees.some(isMaxRow) ? ['«Hasta» es la comisión máxima que publica la fuente: tu contrato puede tener una comisión menor.'] : []),
@@ -72,7 +73,7 @@ function providerNoteItems(entity, entities) {
     if (entity.ratesByProvince) {
         notes.unshift(`Comisiones de la provincia de ${esc(fees.DEFAULT_PROVINCE)}. Cobra distinto según la provincia de tu domicilio: ${MP_PROVINCE_LINK}.`);
     }
-    if (entity.cuotas) {
+    if (entity.cuotas && cuotas) {
         notes.push(...[cuotasNote(entity)].filter(Boolean), ...(entity.cuotas.notes || []).map((n) => embedProviderNamesInPlain(n, entities)));
     }
     return notes;
@@ -142,6 +143,7 @@ module.exports = {
     renderProviderFeeTable,
     sharedValue,
     providerNoteItems,
+    embedProviderNamesInPlain,
     providerFootHtml,
     sourceLink,
     buildTime,

@@ -9,6 +9,8 @@ const { PAGES, publishedPageDefs } = require('./page-registry');
 const { inlineHashes } = require('./inline-hashes');
 const { topicSectionHtml, drawerHtml, plainText, collapseSelects, sharedValue, ANSWER_MAX } = require('./topic-page');
 const { RI_NOTE } = require('./topic-lead');
+const { inflationSource, waitingCost, termCalendarDays } = require('./waiting-cost');
+const { buildTime } = require('./verification-date');
 const posnet = require('./pages/posnet');
 const getnet = require('./pages/getnet');
 const mercadoPago = require('./pages/mercado-pago');
@@ -189,10 +191,11 @@ test('mercado-pago keeps its two province tables in closed drawers and matches d
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
     const drawers = main.slice(main.indexOf('class="topic-drawers"'));
     const tables = [...drawers.matchAll(/<table class="faq-table">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/g)];
-    assert.equal(tables.length, 2);
-    for (const [, tbody] of tables) {
+    assert.equal(tables.length, 3, 'two province tables, then the cuotas table');
+    for (const [, tbody] of tables.slice(0, 2)) {
         assert.equal((tbody.match(/<tr\b/g) || []).length, 24);
     }
+    assert.equal((tables[2][1].match(/<tr\b/g) || []).length, mp.cuotas.plans.length, 'one cuotas row per published plan');
     assert.doesNotMatch(drawers, /<details[^>]* open/, 'province drawers start closed');
     assert.doesNotMatch(main, /faq-table-scroll/, 'no sideways-scroll wrapper');
     for (const set of mercadoPago.TABLE_SETS) {
@@ -431,7 +434,9 @@ test('payway page is ad-free, cites Payway maxima not BNA contract, and matches 
     const bna = entities.find((e) => e.id === 'bna');
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'payway'), { entities, changelog: [] });
     assert.doesNotMatch(html, /adsbygoogle/);
-    assert.match(html, /máximos que Payway publica/);
+    const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
+    assert.ok(main.includes('Con tu contrato puede ser más'), 'main states the figures are a ceiling');
+    assert.doesNotMatch(html, /Los números son los máximos/, 'the maximums disclaimer is not repeated in the notes');
     assert.doesNotMatch(html, /class="provider-name">Payway \(vía BNA\)/);
     for (const fee of bna.fees) {
         const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
@@ -536,7 +541,8 @@ test('template: every note sits in one closed drawer that starts with the respon
         const main = topicMain(id);
         assert.match(main, /<summary>Cosas a tener en cuenta<\/summary>/, `${id}: notes drawer`);
         assert.ok(main.indexOf(RI_NOTE) >= 0, `${id}: responsable inscripto sentence`);
-        assert.equal((main.match(/<ul class="provider-notes">/g) || []).length, 1, `${id}: notes are not shown outside the drawer`);
+        assert.equal((main.match(/<summary>Cosas a tener en cuenta<\/summary>/g) || []).length, 1, `${id}: one notes drawer`);
+        assert.doesNotMatch(main.replace(/<details[\s\S]*?<\/details>/g, ''), /provider-notes/, `${id}: notes are not shown outside a drawer`);
     }
 });
 
@@ -589,4 +595,104 @@ test('template: the lead is two amounts with no switcher and no :has() rule', ()
     }
     const css = fs.readFileSync(path.join(root, 'input.css'), 'utf8');
     assert.doesNotMatch(css.match(/\.topic-[^{]*\{[^}]*\}/g).join('\n'), /:has\(/);
+});
+
+// Gaps found against #162, #163, #165 and #167.
+
+const plansOf = (id) => readData().find((e) => e.id === id).cuotas.plans.map((plan) => plan.cuotas);
+const cuotasDrawer = (id) => topicMain(id).match(/<details[^>]*><summary>Ver las \d+ opciones de cuotas sin interés<\/summary>[\s\S]*?<\/details>/)?.[0] ?? '';
+
+test('cuotas drawers: posnet, mercado-pago, payway, getnet and uala-bis list every published plan, closed', () => {
+    for (const [page, entityId] of [['posnet', 'clover'], ['mercado-pago', 'mercadopago'], ['payway', 'bna'], ['getnet', 'getnet'], ['uala-bis', 'uala']]) {
+        const drawer = cuotasDrawer(page);
+        assert.ok(drawer, `${page}: cuotas drawer`);
+        assert.doesNotMatch(drawer, /^<details[^>]* open/, `${page}: closed`);
+        const plans = plansOf(entityId);
+        assert.match(drawer, new RegExp(`Ver las ${plans.length} opciones`));
+        for (const n of plans) assert.match(drawer, new RegExp(`<th scope="row">${n} cuotas</th>`), `${page}: ${n} cuotas`);
+        assert.equal((drawer.match(/<th scope="row">/g) || []).length, plans.length, `${page}: no extra rows`);
+        assert.doesNotMatch(topicMain(page).replace(/<details[\s\S]*?<\/details>/g, ''), /Crédito en cuotas sin interés \(/, `${page}: the old cuotas bullet is gone`);
+    }
+});
+
+test('cuotas drawers hold the cuotas notes, and the notes drawer no longer repeats them', () => {
+    assert.match(cuotasDrawer('posnet'), /Monotributistas: 2 y 3 cuotas sin costo financiero/);
+    assert.match(cuotasDrawer('mercado-pago'), /Costos de cuotas vigentes desde el 10 de febrero de 2026/);
+    assert.match(cuotasDrawer('payway'), /Costos de cuotas vigentes desde el 30 de mar de 2026/);
+    assert.match(cuotasDrawer('payway'), /Cuotas MiPyME/);
+    assert.match(cuotasDrawer('getnet'), /hasta 3,06\s%\s\+\sIVA/);
+    for (const page of ['posnet', 'mercado-pago', 'payway', 'getnet']) {
+        const outside = topicMain(page).replace(cuotasDrawer(page), '');
+        assert.doesNotMatch(outside, /Costos de cuotas vigentes|Cuotas MiPyME|2 y 3 cuotas sin costo|hasta 3,06\s%/, `${page}: cuotas notes live in the cuotas drawer`);
+    }
+});
+
+test('posnet and payway: the monotributista line gives the débito amount, 100.000 minus the wait', () => {
+    const inflation = inflationSource().monthly;
+    for (const [page, entityId] of [['posnet', 'clover'], ['payway', 'bna']]) {
+        const entity = readData().find((e) => e.id === entityId);
+        const debit = entity.fees.find((f) => /Débito/.test(f.concept));
+        const expected = Math.round(100000 - waitingCost(100000, termCalendarDays(debit.term), inflation));
+        const pesosText = `$${String(expected).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+        assert.match(topicMain(page), new RegExp(`<p class="topic-lead-note topic-lead-fork">Si sos monotributista, el débito cuesta 0&nbsp;%\\. Igual te quedan&nbsp;\\${pesosText}, porque la plata se acredita en 1 día hábil\\.</p>`), page);
+    }
+    assert.doesNotMatch(topicMain('getnet'), /Si sos monotributista/);
+});
+
+test('posnet: "Fiserv no publica la comisión de la terminal" is visible under the table, not in a drawer', () => {
+    const main = topicMain('posnet');
+    assert.match(main, /<p class="topic-terminal">Fiserv no publica la comisión de la terminal\.<\/p>/);
+    assert.equal((main.replace(/<details[\s\S]*?<\/details>/g, '').match(/Fiserv no publica/g) || []).length, 1);
+    assert.equal((main.match(/Fiserv no publica/g) || []).length, 1, 'said once');
+});
+
+test('getnet: the terminal line shows the price, the cut-off and its own verification date from fuentes.json', () => {
+    const main = topicMain('getnet');
+    const sources = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'guia-costos', 'fuentes.json'), 'utf8'));
+    const cutoff = sources.getnet_terminal.vigente.match(/\d{4}-\d{2}-\d{2}/)[0];
+    const promo = buildTime(readData()) > new Date(`${cutoff}T23:59:59-03:00`).getTime()
+        ? 'La bonificación de 12 meses era para altas hasta el 31 de dic de 2026.'
+        : 'Los primeros 12 meses son gratis si te das de alta hasta el 31 de dic de 2026.';
+    const line = `<p class="topic-terminal">La terminal de Getnet cuesta $51.500 + IVA por mes. ${promo} Verificado el 10 de dic de 2026.</p>`;
+    assert.ok(main.includes(line), line);
+});
+
+test('payway: the terminal line links to the guide section and prints no price', () => {
+    const main = topicMain('payway');
+    assert.match(main, /<p class="topic-terminal">La terminal tiene un costo mensual aparte\. <a href="\/guia\/#4-costos-fijos-y-letra-chica">Ver costos fijos<\/a>\.<\/p>/);
+    assert.doesNotMatch(main, /\$6\.100/);
+    const guide = fs.readFileSync(path.join(root, 'guia', 'index.html'), 'utf8');
+    assert.match(guide, /id="4-costos-fijos-y-letra-chica"/, 'the anchor exists on the guide');
+});
+
+test('mercado-pago: the spread line is recomputed from ratesByProvince', () => {
+    const entities = readData();
+    const fees = require('./fees');
+    const { waitingCost, termCalendarDays, inflationSource } = require('./waiting-cost');
+    const mp = entities.find((e) => e.id === 'mercadopago');
+    const inflation = inflationSource().monthly;
+    const ranges = [['crédito al instante', 'En el momento'], ['crédito a 10 días', '10 días']].map(([name, term]) => {
+        const keeps = Object.values(mp.ratesByProvince).map((rows) => {
+            const fee = rows.find((f) => f.concept === 'Point - Crédito' && f.term === term);
+            const rate = Math.max(...fees.parseRates(fee.rate));
+            const commission = 100000 * (rate / 100) * (fees.lacksIVA(fee) ? 1 : 1.21);
+            return Math.round(100000 - commission - waitingCost(100000, termCalendarDays(term), inflation));
+        });
+        return { name, low: Math.min(...keeps), high: Math.max(...keeps) };
+    });
+    const { name, low, high } = ranges.sort((a, b) => (b.high - b.low) - (a.high - a.low))[0];
+    const money = (n) => `$${n.toLocaleString('es-AR')}`;
+    const line = `En otras provincias la diferencia es de hasta ${money(high - low)} por cada $100.000 (${name}: de ${money(low)} a ${money(high)}).`;
+    assert.ok(topicMain('mercado-pago').includes(line), line);
+});
+
+test('every topic page with a cuotas source links it inside the cuotas drawer', () => {
+    const entities = readData();
+    const slugs = { mercadopago: 'mercado-pago', bna: 'payway', clover: 'posnet', uala: 'uala-bis', getnet: 'getnet', naranjax: 'naranja-x' };
+    for (const [id, slug] of Object.entries(slugs)) {
+        const { cuotas } = entities.find((e) => e.id === id);
+        if (!cuotas?.url || !cuotas.plans?.length) continue;
+        const drawer = topicMain(slug).match(/<summary>Ver las \d+ opciones de cuotas sin interés<\/summary>[\s\S]*?<\/details>/)?.[0] ?? '';
+        assert.ok(drawer.includes(`<a href="${cuotas.url}" rel="noopener" target="_blank">Fuente</a>`), slug);
+    }
 });
