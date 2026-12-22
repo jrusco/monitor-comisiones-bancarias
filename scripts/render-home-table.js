@@ -9,6 +9,7 @@ const fees = require('./fees/index.js');
 const { formatDate, isStale, staleWarning } = require('./verification-date');
 
 const esc = fees.escapeHtml;
+const MP_PROVINCE_LINK = '<a href="#tu-provincia">elegí la tuya</a>';
 
 // Topic pages by entity. Clover's row links /clover/ through its caveat.
 const TOPIC_PAGE = {
@@ -47,33 +48,44 @@ function lineHtml(rate, subs) {
     return `<span class="u-line"><span class="u-rate">${esc(rate)}</span>${sub ? `<span class="u-sub">${esc(sub)}</span>` : ''}</span>`;
 }
 
-function cellHtml(column, inner) {
+function cellBody(column, inner) {
     const body = inner || '<span aria-hidden="true">—</span><span class="sr-only">No publica este costo</span>';
-    return `<td role="cell"><span class="u-lbl" aria-hidden="true">${esc(column.label)}</span>${body}</td>`;
+    return `<span class="u-lbl" aria-hidden="true">${esc(column.label)}</span>${body}`;
+}
+
+function cellHtml(column, inner) {
+    return `<td role="cell">${cellBody(column, inner)}</td>`;
 }
 
 // One line per published fee row of this payment type, each with its note,
 // who it is for (QR only: "saldo en cuenta") and when the money arrives.
-function feeCell(entity, column) {
-    const lines = entity.fees
+function feeLines(entity, column) {
+    return entity.fees
         .filter((fee) => fees.paymentType(fee.concept) === column.type && fees.parseRates(fee.rate).length)
         .map((fee) => {
             const { text, note } = rateParts(fee, entity);
             const qualifier = column.type === 'qr' ? fees.productLabel(fee.concept).toLowerCase() : '';
             const noIva = fees.lacksIVA(fee) ? fees.NO_IVA_PHRASE : '';
             return lineHtml(text, [qualifier, note, noIva, fees.termLabel(fee.term)]);
-        });
-    return cellHtml(column, lines.join(''));
+        }).join('');
 }
 
 // What 3 cuotas sin interés cost (commission plus financing), when offered.
-function cuotasCell(entity, column) {
+function cuotasLines(entity, column) {
     const until = entity.cuotas && entity.cuotas.validUntil;
-    const lines = fees.options([entity], column.type).map((option) => lineHtml(
+    return fees.options([entity], column.type).map((option) => lineHtml(
         `${option.isMaximum ? 'hasta ' : ''}${fees.rateText(option)}`.replace(/ %/g, ' %'),
         [fees.termLabel(option.term), until ? `vence el ${dmy(until)}` : ''],
-    ));
-    return cellHtml(column, lines.join(''));
+    )).join('');
+}
+
+function cellLines(entity, column) {
+    return column.type === 'credito-3' ? cuotasLines(entity, column) : feeLines(entity, column);
+}
+
+// "Comisiones de la provincia de Buenos Aires", "Comisiones de CABA", "Comisiones de Chaco".
+function provinceCaveat(province = fees.DEFAULT_PROVINCE) {
+    return `Comisiones de ${esc(fees.provinceAnnounceWhere(province))}: ${MP_PROVINCE_LINK}.`;
 }
 
 // The caveats a reader needs next to the name. Each one is read from
@@ -85,22 +97,28 @@ function caveats(entity) {
         if (!value) throw new Error(`prerender: no ${label} for "${entity.id}" in data.json. Update scripts/render-home-table.js.`);
         return value;
     };
+    const monotributoNote = () => {
+        const note = need('Monotributistas note', (entity.notes || []).find((n) => /^Monotributistas: 0\s*% en débito/.test(n)));
+        return `${esc(note.match(/^[^,.]*/)[0])}.`;
+    };
     if (entity.ratesByProvince) {
-        out.push(`Comisiones de la provincia de ${esc(fees.DEFAULT_PROVINCE)}: <a href="#tu-provincia">elegí la tuya</a>.`);
+        out.push({ html: provinceCaveat(), province: true });
     }
     if (entity.id === 'bapro') {
         const dni = need('Clave DNI fee', entity.fees.find((f) => /DNI/.test(f.concept)));
         const { text } = rateParts(dni, entity);
         const iva = fees.lacksIVA(dni) ? ` ${fees.NO_IVA_PHRASE}` : '';
-        out.push(esc(`Clave DNI ${text}${iva}, ${fees.termLabel(dni.term)}.`));
+        out.push({ html: esc(`Clave DNI ${text}${iva}, ${fees.termLabel(dni.term)}.`) });
     }
     if (entity.id === 'galicia') {
         need('Nave account note', (entity.notes || []).find((n) => /cuenta en Banco Galicia/.test(n)));
-        out.push('Nave necesita cuenta en Banco Galicia.');
+        out.push({ html: 'Nave necesita cuenta en Banco Galicia.' });
+    }
+    if (entity.id === 'bna') {
+        out.push({ html: monotributoNote() });
     }
     if (entity.id === 'clover') {
-        const note = need('Monotributistas note', (entity.notes || []).find((n) => /^Monotributistas: 0\s*% en débito/.test(n)));
-        out.push(`${esc(note.match(/^[^,.]*/)[0])}. <a href="/clover/">Ver comisiones de Clover</a>.`);
+        out.push({ html: `${monotributoNote()} <a href="/clover/">Ver comisiones de Clover</a>.` });
     }
     return out;
 }
@@ -109,7 +127,9 @@ function entityCell(entity, now) {
     const name = fees.nameHtml(entity.name);
     const href = TOPIC_PAGE[entity.id];
     const title = href ? `<a class="u-name" href="${href}">${name}</a>` : `<span class="u-name">${name}</span>`;
-    const subs = caveats(entity).map((c) => `<span class="u-sub">${c}</span>`).join('');
+    const subs = caveats(entity)
+        .map((c) => `<span class="u-sub${c.province ? ' u-sub-province' : ''}">${c.html}</span>`)
+        .join('');
     const stale = isStale(entity.lastUpdated, now)
         ? `<span class="u-sub provider-stale">${esc(staleWarning(entity.lastUpdated))}</span>`
         : '';
@@ -119,8 +139,24 @@ function entityCell(entity, now) {
 function rowHtml(entity, now) {
     return `
                 <tr role="row" id="entidad-${esc(entity.id)}" data-entity="${esc(entity.id)}" data-updated="${esc(entity.lastUpdated || '')}">
-                    ${entityCell(entity, now)}${COLUMNS.map((column) => (column.type === 'credito-3' ? cuotasCell(entity, column) : feeCell(entity, column))).join('')}
+                    ${entityCell(entity, now)}${COLUMNS.map((column) => cellHtml(column, cellLines(entity, column))).join('')}
                 </tr>`;
+}
+
+// The Mercado Pago row for every province: the same cell markup as the table
+// and its caveat. scripts/app.js swaps them when the home picker changes.
+function mercadoPagoTablePayload(entities) {
+    const provinces = {};
+    for (const province of fees.provinces(entities)) {
+        const view = fees.withProvince(entities, province);
+        const mp = view.find((e) => e.id === 'mercadopago');
+        if (!mp) throw new Error('prerender: missing "mercadopago" in data.json');
+        provinces[province] = {
+            caveat: provinceCaveat(province),
+            cells: COLUMNS.map((column) => cellBody(column, cellLines(mp, column))),
+        };
+    }
+    return { default: fees.DEFAULT_PROVINCE, provinces };
 }
 
 function sourcesHtml(entities) {
@@ -155,4 +191,11 @@ function unifiedTableHtml(entities, now, datetime) {
 `;
 }
 
-module.exports = { unifiedTableHtml, verifiedInnerHtml, COLUMNS, TOPIC_PAGE };
+module.exports = {
+    unifiedTableHtml,
+    mercadoPagoTablePayload,
+    verifiedInnerHtml,
+    provinceCaveat,
+    COLUMNS,
+    TOPIC_PAGE,
+};

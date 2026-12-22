@@ -14,7 +14,7 @@ const MAIN_NAV = [
 
 const TOPIC_NAV = [
     { id: 'clover', label: 'Clover' },
-    { id: 'mercado-pago', label: 'Mercado Pago por provincia' },
+    { id: 'mercado-pago', label: 'Mercado Pago' },
     { id: 'uala-bis', label: 'Ualá Bis' },
     { id: 'getnet', label: 'Getnet' },
     { id: 'naranja-x', label: 'Naranja X' },

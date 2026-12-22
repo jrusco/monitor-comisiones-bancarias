@@ -188,11 +188,17 @@ test('table rows carry each entity caveat, read from data.json (issue 158)', () 
     const clover = tableRow(html, 'clover');
     assert.match(flat(clover), /Monotributistas: 0 % en débito\./);
     assert.match(clover, /<a href="\/clover\/">Ver comisiones de Clover<\/a>/);
+    const payway = tableRow(html, 'bna');
+    assert.match(flat(payway), /Monotributistas: 0 % en débito\./);
     // A caveat whose source row disappears fails the build instead of vanishing.
     const data = readData();
     const cloverRow = data.find((e) => e.id === 'clover');
     cloverRow.notes = cloverRow.notes.filter((n) => !/^Monotributistas/.test(n));
-    assert.throws(() => build(data, html));
+    assert.throws(() => build(data, html), /no Monotributistas note for "clover"/);
+    const paywayData = readData();
+    const paywayRow = paywayData.find((e) => e.id === 'bna');
+    paywayRow.notes = paywayRow.notes.filter((n) => !/^Monotributistas/.test(n));
+    assert.throws(() => build(paywayData, html), /no Monotributistas note for "bna"/);
 });
 
 test('the Payway row says its rates are maximums, with its notes and no Banco Nación logo (issue 66)', () => {
@@ -394,6 +400,21 @@ test('Mercado Pago says which province the page shows and links to the province 
     const mpRow = results.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
     assert.match(mpRow, /<label for="tu-provincia">Tu provincia:<\/label> <span class="province-inline"><select id="tu-provincia"/);
     assert.equal((results.match(/id="tu-provincia"/g) || []).length, 1, 'one picker, in the Mercado Pago row only');
+});
+
+test('the home Mercado Pago table row has a province payload matching the default row', () => {
+    const html = readHtml();
+    const payload = JSON.parse(html.match(/<script type="application\/json" id="provincias-tabla">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(payload.default, 'Buenos Aires');
+    assert.equal(Object.keys(payload.provinces).length, 24);
+    const row = tableRow(html, 'mercadopago');
+    const cells = [...row.matchAll(/<td role="cell">([\s\S]*?)<\/td>/g)].map((m) => m[1]);
+    assert.deepEqual(payload.provinces['Buenos Aires'].cells, cells);
+    assert.equal(payload.provinces['Buenos Aires'].caveat, 'Comisiones de la provincia de Buenos Aires: <a href="#tu-provincia">elegí la tuya</a>.');
+    assert.equal(payload.provinces['Chaco'].caveat, 'Comisiones de Chaco: <a href="#tu-provincia">elegí la tuya</a>.');
+    assert.match(payload.provinces['Chaco'].cells[0], /2,94/);
+    assert.match(payload.provinces['Chaco'].cells[3], /14,62/);
+    assert.match(row, /<span class="u-sub u-sub-province">Comisiones de la provincia de Buenos Aires: <a href="#tu-provincia">elegí la tuya<\/a>\.<\/span>/);
 });
 
 test('the cuotas FAQ answer and the table column are built from data.json (issue 91)', () => {

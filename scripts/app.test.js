@@ -57,7 +57,7 @@ function createElement(tag, attrs = {}) {
     return el;
 }
 
-function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, province = 'Buenos Aires' } = {}) {
+function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, province = 'Buenos Aires', provinceTable } = {}) {
     const data = datos || JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const form = createElement('form', { id: 'calculadora' });
     const monto = createElement('input', { id: 'monto', value: amount });
@@ -84,6 +84,13 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
     const datosEl = createElement('script', { id: 'datos', type: 'application/json' });
     datosEl.textContent = JSON.stringify(data);
     const provider = createElement('article', { id: 'entidad-bna', 'data-entity': 'bna' });
+    const tableDataEl = provinceTable ? createElement('script', { id: 'provincias-tabla', type: 'application/json' }) : null;
+    if (tableDataEl) tableDataEl.textContent = JSON.stringify(provinceTable);
+    const tableNote = createElement('span', { class: 'u-sub u-sub-province' });
+    const tableCells = [0, 1, 2, 3].map(() => createElement('td', { role: 'cell' }));
+    const tableRow = createElement('tr', { id: 'entidad-mercadopago', 'data-entity': 'mercadopago' });
+    tableRow.querySelectorAll = (sel) => (sel === 'td[role="cell"]' ? tableCells : []);
+    tableRow.querySelector = (sel) => (sel === '.u-sub-province' ? tableNote : null);
 
     const byId = {
         calculadora: form,
@@ -99,6 +106,7 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
         globalLastUpdated,
         datos: datosEl,
         'entidad-bna': provider,
+        'provincias-tabla': tableDataEl,
     };
 
     const document = {
@@ -106,6 +114,7 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
         querySelector(sel) {
             if (sel === '[name="orden"]:checked') return ordenCosto.checked ? ordenCosto : ordenRapido;
             if (sel === 'input[name="orden"]:checked') return ordenCosto.checked ? ordenCosto : ordenRapido;
+            if (sel === '#comparacion tr[data-entity="mercadopago"]') return provinceTable ? tableRow : null;
             return null;
         },
         querySelectorAll() { return []; },
@@ -135,7 +144,7 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
     window.fees = ctx.fees;
     window.verificationDate = ctx.verificationDate;
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), ctx);
-    return { window, document, title, globalLastUpdated, list, provincia, aside };
+    return { window, document, title, globalLastUpdated, list, provincia, aside, tableNote, tableCells };
 }
 
 test('app.js init runs without throwing', () => {
@@ -216,6 +225,19 @@ test('a restored province redraws the Mercado Pago row with its rates (issue 92)
     const row = list.innerHTML.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
     assert.match(row, /<option value="Santa Fe" selected>Santa Fe<\/option>/);
     assert.match(row, /3,05\u00a0%/);
+});
+
+test('the home comparison table row follows the restored province (issue 175)', () => {
+    const provinceTable = {
+        default: 'Buenos Aires',
+        provinces: {
+            'Buenos Aires': { caveat: 'Comisiones de la provincia de Buenos Aires: <a href="#tu-provincia">elegí la tuya</a>.', cells: ['ba0', 'ba1', 'ba2', 'ba3'] },
+            'Santa Fe': { caveat: 'Comisiones de Santa Fe: <a href="#tu-provincia">elegí la tuya</a>.', cells: ['sf0', 'sf1', 'sf2', 'sf3'] },
+        },
+    };
+    const { tableNote, tableCells } = bootApp({ province: 'Santa Fe', provinceTable });
+    assert.equal(tableNote.innerHTML, 'Comisiones de Santa Fe: <a href="#tu-provincia">elegí la tuya</a>.');
+    assert.deepEqual(tableCells.map((cell) => cell.innerHTML), ['sf0', 'sf1', 'sf2', 'sf3']);
 });
 
 test('a restored crédito en cuotas choice ranks that number of cuotas and shows the note (issue 91)', () => {
