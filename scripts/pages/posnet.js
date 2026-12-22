@@ -1,7 +1,8 @@
 'use strict';
 
-const { topicSectionHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
-const { renderLeadMoney, leadCells, SALE } = require('../topic-lead');
+const { topicSectionHtml, entityById, renderEntitySurfaceTable, renderTopicCuotasSection, webPageJsonLd } = require('../topic-page');
+const { renderLeadMoney, leadCells, monotributoDebitLine, SALE } = require('../topic-lead');
+const { FISERV_TERMINAL } = require('../terminal-lines');
 const { inflationSource } = require('../waiting-cost');
 const { pesos } = require('../guide-components');
 const { pageLastmodIso } = require('../sitemap');
@@ -12,7 +13,6 @@ const SLUG = 'posnet';
 const H1 = 'Comisiones de Posnet';
 const TITLE = '¿Qué posnet cobra menos comisión? Comparativa 2026';
 const DESCRIPTION = 'Compará las comisiones de los posnet y terminales para cobrar con débito, crédito y QR en Argentina, con plazos de acreditación y fuentes oficiales.';
-const TERMINAL_UNPUBLISHED = 'Fiserv no publica la comisión de la terminal.';
 
 function needFee(entity, label, test) {
     const fee = entity.fees.find((f) => test(f.concept, f.term));
@@ -46,13 +46,13 @@ function renderBody({ entities }) {
     const keeps = leadCells(clover, cases, { inflation: inflationSource().monthly }).map((c) => c.keep);
     const answerHtml = `Con Posnet te quedan entre ${pesos(Math.min(...keeps))} y ${pesos(Math.max(...keeps))} de cada ${pesos(SALE)}.`;
 
-    const leadHtml = renderLeadMoney({ entity: clover, entities, cases });
+    const fork = monotributoDebitLine({ entity: clover, fee: debit });
+    const leadHtml = renderLeadMoney({ entity: clover, entities, cases, fork });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(clover, entities);
 
     const factsRendered = [
         'Clover es la plataforma de cobro de Fiserv (el «posnet Clover»). Posnet tradicional y Clover Flex comparten estas comisiones por venta.',
-        TERMINAL_UNPUBLISHED,
         'La tabla es para comercios que no son monotributistas.',
         ...noteItems,
     ];
@@ -66,7 +66,9 @@ function renderBody({ entities }) {
         metaHtml,
         providerName: fees.displayName(clover.name),
         tableHtml,
+        terminalHtml: FISERV_TERMINAL,
         extraFacts: factsRendered,
+        drawers: [renderTopicCuotasSection(clover, entities)].filter(Boolean),
     });
 }
 

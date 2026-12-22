@@ -8,6 +8,7 @@ const {
     webPageJsonLd,
 } = require('../topic-page');
 const { renderLeadMoney } = require('../topic-lead');
+const { getnetTerminalLine } = require('../terminal-lines');
 const { pageLastmodIso } = require('../sitemap');
 const fees = require('../fees/index.js');
 
@@ -55,7 +56,6 @@ function renderBody({ entities }) {
     });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(getnet, entities);
-    const factsRendered = noteItems.filter((line) => !/^Crédito en cuotas sin interés/.test(line));
 
     return topicSectionHtml({
         pageId: PAGE_ID,
@@ -66,8 +66,9 @@ function renderBody({ entities }) {
         metaHtml,
         providerName: fees.displayName(getnet.name),
         tableHtml,
-        extraFacts: factsRendered,
-        drawers: [renderTopicCuotasSection(getnet)].filter(Boolean),
+        terminalHtml: getnetTerminalLine(entities),
+        extraFacts: noteItems,
+        drawers: [renderTopicCuotasSection(getnet, entities)].filter(Boolean),
     });
 }
 

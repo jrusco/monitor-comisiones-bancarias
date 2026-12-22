@@ -64,8 +64,8 @@ function renderBody({ entities }) {
         metaHtml,
         providerName: fees.displayName(uala.name),
         tableHtml,
-        extraFacts: noteItems.filter((line) => !/^Crédito en cuotas sin interés/.test(line)),
-        drawers: [renderTopicCuotasSection(uala)].filter(Boolean),
+        extraFacts: noteItems,
+        drawers: [renderTopicCuotasSection(uala, entities)].filter(Boolean),
     });
 }
 

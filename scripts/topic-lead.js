@@ -14,6 +14,22 @@ const SALE = 100000;
 const HOW_HREF = '/guia/#ejemplo';
 const RI_NOTE = 'Si sos responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA.';
 
+// "Monotributistas: 0 % en débito", as the data words it. The line below the lead reads this note,
+// so it cannot outlive the fact.
+const MONO_DEBIT_NOTE = /Monotributistas:\s*0\s*%\s*en\s+d[eé]bito/i;
+
+/**
+ * The monotributista fork under the lead amounts: débito costs 0 %, so only the wait is left.
+ * `fee` is the débito row whose term sets the wait. Throws if the entity's notes stop saying it.
+ */
+function monotributoDebitLine({ entity, fee, amount = SALE, inflation = inflationSource() }) {
+    if (!(entity.notes || []).some((n) => MONO_DEBIT_NOTE.test(n))) {
+        throw new Error(`topic-lead: ${entity.id} notes no longer say "Monotributistas: 0 % en débito"`);
+    }
+    const wait = waitingCost(amount, termCalendarDays(fee.term), inflation.monthly);
+    return `Si sos monotributista, el débito cuesta 0&nbsp;%. Igual te quedan&nbsp;${pesos(Math.round(amount - wait))}, porque la plata se acredita ${esc(fees.termLabel(fee.term))}.`;
+}
+
 // The option `fees.calculate` takes, built from one data.json fee row.
 function feeOption(entity, fee) {
     const rates = fees.parseRates(fee.rate);
@@ -58,8 +74,9 @@ function leadCells(entity, cases, opts) {
  * `cases`: [{ label, fee }, { label, fee }] where `fee` is a row of entity.fees. The label finishes
  * the sentence "Si vendés $100.000 …, te quedan" ("con débito", "con crédito y cobrás a los 10 días").
  * `fork`: optional extra line under the cells ("Si sos monotributista, …").
+ * `spread`: optional line right under the cells (how much other provinces differ).
  */
-function renderLeadMoney({ entity, cases, entities, inflation = inflationSource(), amount = SALE, fork = '' }) {
+function renderLeadMoney({ entity, cases, entities, inflation = inflationSource(), amount = SALE, fork = '', spread = '' }) {
     const cells = leadCells(entity, cases, { amount, inflation: inflation.monthly });
     const atLeast = cells.some((c) => c.atLeast);
     const stale = isStale(inflation.verified, buildTime(entities));
@@ -73,7 +90,8 @@ function renderLeadMoney({ entity, cases, entities, inflation = inflationSource(
                 <section class="topic-lead" aria-labelledby="topic-lead-title">
                     <h2 id="topic-lead-title" class="sr-only">Cuánto te queda de una venta de ${pesos(amount)}</h2>
                     <dl class="g-keep">${cellHtml}
-                    </dl>
+                    </dl>${spread ? `
+                    <p class="topic-lead-note">${spread}</p>` : ''}
                     <p class="topic-lead-note">${assumptions}</p>
 ${ceiling ? `                    <p class="topic-lead-note">${ceiling}</p>\n` : ''}${fork ? `
                     <p class="topic-lead-note topic-lead-fork">${fork}</p>` : ''}${stale ? `
@@ -81,4 +99,4 @@ ${ceiling ? `                    <p class="topic-lead-note">${ceiling}</p>\n` : 
                 </section>`;
 }
 
-module.exports = { RI_NOTE, renderLeadMoney, leadAmount, leadCells, feeOption, SALE };
+module.exports = { RI_NOTE, monotributoDebitLine, renderLeadMoney, leadAmount, leadCells, feeOption, SALE };
