@@ -129,7 +129,7 @@ test('the optional fork line sits under the cells', () => {
 test('every lead on the six topic pages is 2 amounts, each commission-with-IVA and waiting-cost exact', () => {
     const inflation = inflationSource().monthly;
     const pages = {
-        posnet: 'clover', 'mercado-pago': 'mercadopago', 'uala-bis': 'uala', getnet: 'getnet', 'naranja-x': 'naranjax', payway: 'bna',
+        clover: 'clover', 'mercado-pago': 'mercadopago', 'uala-bis': 'uala', getnet: 'getnet', 'naranja-x': 'naranjax', payway: 'bna',
     };
     for (const [id, entityId] of Object.entries(pages)) {
         const html = pageHtml(id);
