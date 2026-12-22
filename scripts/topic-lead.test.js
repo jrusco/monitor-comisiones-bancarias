@@ -189,7 +189,8 @@ test('the Mercado Pago lead for Buenos Aires is commission + IVA, and its waitin
     assert.equal(guiaKeep.length, 2);
     const mpHtml = pageHtml('mercado-pago');
     assert.deepEqual(keepAmounts(mpHtml), [guiaKeep[0], '$94.676']);
-    assert.deepEqual(waitNotes(mpHtml), [`Con crédito. Si descontás lo que pierde la plata por esperar 10 días, equivale a unos ${guiaKeep[1]} de hoy.`]);
+    assert.match(guia, /\$93\.953 de hoy/);
+    assert.deepEqual(waitNotes(mpHtml), ['Con crédito. Si descontás lo que pierde la plata por esperar 10 días, equivale a unos $93.953 de hoy.']);
 });
 
 test('monotributoDebitLine: 0 % commission leaves the full sale, with the wait as a separate today\'s-pesos note', () => {

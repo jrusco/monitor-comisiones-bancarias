@@ -135,15 +135,18 @@ test('rankedRows keeps incomplete terminal rows last', () => {
     }
 });
 
-test('the $100.000 Mercado Pago example keeps $92.389 now and $93.953 at 10 days (issue 153)', () => {
+test('the $100.000 Mercado Pago example keeps $92.389 now and $94.676 at 10 days (issue 153 / 175)', () => {
     const { now, later } = exampleAmounts(guide.render().ctx);
     assert.equal(now.keep, 92389);
-    assert.equal(later.keep, 93953);
-    assert.equal(later.keep - now.keep, 1564);
+    assert.equal(later.keep, 94676);
+    assert.equal(later.keep - now.keep, 2287);
+    assert.equal(later.keepToday, 93953);
+    assert.equal(later.keepToday - now.keepToday, 1564);
     const html = builtGuia();
     assert.match(html, /Te quedan <strong>\$92\.389<\/strong>/);
-    assert.match(html, /Te quedan <strong>\$93\.953<\/strong>/);
-    assert.match(html, /Si esperás 10 días, te quedan \$1\.564 más\./);
+    assert.match(html, /Te quedan <strong>\$94\.676<\/strong>/);
+    assert.match(html, /cobrás \$2\.287 más: te depositan \$94\.676 en vez de \$92\.389\./);
+    assert.match(html, /equivalen a \$93\.953 de hoy: \$1\.564 más en pesos de hoy\./);
     assert.ok(html.indexOf('$92.389') < html.indexOf('id="1-lo-esencial"'));
     assert.doesNotMatch(html, /aria-label="De \$100\.000/);
 });
