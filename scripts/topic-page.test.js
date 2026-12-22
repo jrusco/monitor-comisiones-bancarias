@@ -157,7 +157,7 @@ test('getnet page is ad-free, lists cuotas plans, and matches data.json rates', 
     }
     assert.match(html, /solo para cuentas en Santander/);
     assert.doesNotMatch(html, /Crédito en cuotas sin interés \(comisión \+ costo financiero/);
-    const ceilingLine = html.match(/Es el peor caso\. Con tu contrato puede ser más\./g) ?? [];
+    const ceilingLine = html.match(/Calculado con la comisión máxima publicada\. Con tu contrato puede quedarte más\./g) ?? [];
     assert.equal(ceilingLine.length, 1, 'the ceiling disclaimer appears once, under the lead amounts');
     assert.doesNotMatch(html, /Son las comisiones máximas que publica la fuente/);
     assert.doesNotMatch(html, /Te quedan al menos/);
@@ -219,6 +219,8 @@ test('mercado-pago keeps its two province tables in closed drawers and matches d
     assert.equal(Object.keys(payload).length, 24);
     const lead = main.match(/<div class="topic-lead"[\s\S]*?<\/div>\s*<\/div>/)?.[0] ?? main;
     for (const cell of payload['Buenos Aires'].keep) assert.ok(lead.includes(cell), `default lead shows ${cell}`);
+    assert.deepEqual(payload['Buenos Aires'].keep, ['$92.389', '$94.676']);
+    assert.deepEqual(payload['Buenos Aires'].wait, ['Con crédito. Si descontás lo que pierde la plata por esperar 10 días, equivale a unos $93.953 de hoy.']);
     assert.equal(payload['Buenos Aires'].cells.length, 4);
     assert.match(html, /<p class="sr-only" id="provincia-estado" role="status"><\/p>/);
     const provinces = require('./fees').provinces(entities);
@@ -436,7 +438,7 @@ test('payway page is ad-free, cites Payway maxima not BNA contract, and matches 
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'payway'), { entities, changelog: [] });
     assert.doesNotMatch(html, /adsbygoogle/);
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
-    assert.ok(main.includes('Con tu contrato puede ser más'), 'main states the figures are a ceiling');
+    assert.ok(main.includes('Calculado con la comisión máxima publicada. Con tu contrato puede quedarte más.'), 'main states the figures are a ceiling');
     assert.doesNotMatch(html, /Los números son los máximos/, 'the maximums disclaimer is not repeated in the notes');
     assert.doesNotMatch(html, /class="provider-name">Payway \(vía BNA\)/);
     for (const fee of bna.fees) {
@@ -628,14 +630,14 @@ test('cuotas drawers hold the cuotas notes, and the notes drawer no longer repea
     }
 });
 
-test('clover and payway: the monotributista line gives the débito amount, 100.000 minus the wait', () => {
+test('clover and payway: the monotributista line gives the full deposit and the wait as a separate note', () => {
     const inflation = inflationSource().monthly;
     for (const [page, entityId] of [['clover', 'clover'], ['payway', 'bna']]) {
         const entity = readData().find((e) => e.id === entityId);
         const debit = entity.fees.find((f) => /Débito/.test(f.concept));
         const expected = Math.round(100000 - waitingCost(100000, termCalendarDays(debit.term), inflation));
         const pesosText = `$${String(expected).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
-        assert.match(topicMain(page), new RegExp(`<p class="topic-lead-note topic-lead-fork">Si sos monotributista, el débito cuesta 0&nbsp;%\\. Igual te quedan&nbsp;\\${pesosText}, porque la plata se acredita en 1 día hábil\\.</p>`), page);
+        assert.match(topicMain(page), new RegExp(`<p class="topic-lead-note topic-lead-fork">Si sos monotributista, el débito cuesta 0&nbsp;%\\. Te quedan&nbsp;\\$100\\.000\\. Si descontás lo que pierde la plata por esperar 1 día hábil, equivale a unos \\${pesosText} de hoy\\.</p>`), page);
     }
     assert.doesNotMatch(topicMain('getnet'), /Si sos monotributista/);
 });
@@ -669,15 +671,13 @@ test('payway: the terminal line links to the guide section and prints no price',
 test('mercado-pago: the spread line is recomputed from ratesByProvince', () => {
     const entities = readData();
     const fees = require('./fees');
-    const { waitingCost, termCalendarDays, inflationSource } = require('./waiting-cost');
     const mp = entities.find((e) => e.id === 'mercadopago');
-    const inflation = inflationSource().monthly;
     const ranges = [['crédito al instante', 'En el momento'], ['crédito a 10 días', '10 días']].map(([name, term]) => {
         const keeps = Object.values(mp.ratesByProvince).map((rows) => {
             const fee = rows.find((f) => f.concept === 'Point - Crédito' && f.term === term);
             const rate = Math.max(...fees.parseRates(fee.rate));
             const commission = 100000 * (rate / 100) * (fees.lacksIVA(fee) ? 1 : 1.21);
-            return Math.round(100000 - commission - waitingCost(100000, termCalendarDays(term), inflation));
+            return Math.round(100000 - commission);
         });
         return { name, low: Math.min(...keeps), high: Math.max(...keeps) };
     });

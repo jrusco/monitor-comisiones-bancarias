@@ -33,6 +33,7 @@
     // the choice lives here. The prerendered select is disabled (it does
     // nothing without JavaScript) and is enabled once the data is read.
     let province = DEFAULT_PROVINCE;
+    let provinceTable = null;
     let lastAnnouncedProvince = DEFAULT_PROVINCE;
     let lastDrawnProvince = DEFAULT_PROVINCE;
     let lastAmountValue = amountInput.value;
@@ -55,6 +56,21 @@
 
     function provinceSelect() {
         return list.querySelector('#tu-provincia');
+    }
+
+    // The comparison table's Mercado Pago row follows the province picker:
+    // same cell markup and caveat as the prerendered default row.
+    function syncProvinceTable(value) {
+        if (!provinceTable) return;
+        const entry = provinceTable.provinces && provinceTable.provinces[value];
+        if (!entry) return;
+        const row = document.querySelector('#comparacion tr[data-entity="mercadopago"]');
+        if (!row) return;
+        const cells = row.querySelectorAll('td[role="cell"]');
+        if (cells.length !== entry.cells.length) return;
+        entry.cells.forEach((html, i) => { cells[i].innerHTML = html; });
+        const note = row.querySelector('.u-sub-province');
+        if (note) note.innerHTML = entry.caveat;
     }
 
     // entities as ranked for the chosen province.
@@ -287,6 +303,7 @@
     list.addEventListener('change', (event) => {
         if (event.target && event.target.id === 'tu-provincia') {
             province = event.target.value;
+            syncProvinceTable(province);
             if (window.provinceMemory) window.provinceMemory.set(province);
         }
     });
@@ -332,6 +349,15 @@
         form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         return;
     }
+    const tableDataEl = document.getElementById('provincias-tabla');
+    if (tableDataEl) {
+        try {
+            provinceTable = JSON.parse(tableDataEl.textContent);
+        } catch (error) {
+            // Without the data the comparison table keeps its Buenos Aires rates.
+            console.error('No se pudieron leer las comisiones por provincia de la tabla:', error);
+        }
+    }
     const firstSelect = provinceSelect();
     if (firstSelect) {
         firstSelect.disabled = false;
@@ -346,6 +372,7 @@
         province = firstSelect.value || DEFAULT_PROVINCE;
         lastAnnouncedProvince = province;
         lastDrawnProvince = province;
+        syncProvinceTable(province);
         window.addEventListener('hashchange', onProvinceHash);
         onProvinceHash();
     }

@@ -21,6 +21,7 @@
     const status = document.getElementById('provincia-estado');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const keepEls = lead ? lead.querySelectorAll('.g-keep strong') : [];
+    const waitEls = lead ? lead.querySelectorAll('.topic-lead-wait') : [];
     const cellEls = table ? table.querySelectorAll('tbody td.num') : [];
 
     function flash(node) {
@@ -33,8 +34,10 @@
 
     function show(province, announce) {
         const entry = data.provinces[province];
-        if (!entry || entry.keep.length !== keepEls.length || entry.cells.length !== cellEls.length) return;
+        if (!entry || entry.keep.length !== keepEls.length || entry.cells.length !== cellEls.length
+            || (entry.wait && entry.wait.length !== waitEls.length)) return;
         entry.keep.forEach((text, i) => { keepEls[i].textContent = text; });
+        if (entry.wait) entry.wait.forEach((text, i) => { waitEls[i].textContent = text; });
         // The cells are the page's own markup for a commission, built in Node.
         entry.cells.forEach((html, i) => { cellEls[i].innerHTML = html; });
         document.querySelectorAll('.topic-drawer tr[data-province]').forEach((row) => {
