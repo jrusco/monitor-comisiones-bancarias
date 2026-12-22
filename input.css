@@ -229,7 +229,8 @@ a:hover { color: var(--color-ink); }
 .g-jump a{display:inline-flex;align-items:center;min-height:var(--size-target)}
 @media (min-width:640px){.g-jump{columns:2;column-gap:var(--space-8)}.g-jump li{break-inside:avoid}}
 .g-notes .guide-footnotes{padding-bottom:var(--space-4)}
-.g-notes summary{font-weight:600}
+.g-notes summary{font-weight:600;color:var(--color-link)}
+.g-sec > .g-takeaway + details.topic-drawer, .g-sec > .g-takeaways + details.topic-drawer { margin-top: 8px; }
 .g-strip .faq-table thead th{line-height:var(--text-meta--line-height)}
 .g-month tbody th[scope=row]{width:40%}
 @media (min-width:640px){

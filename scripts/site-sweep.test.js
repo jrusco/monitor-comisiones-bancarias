@@ -232,12 +232,12 @@ async function withGuia(t, fn) {
         headless: true,
         args: ['--no-sandbox', '--font-render-hinting=none'],
     });
-    const open = async (width, height = 900) => {
+    const open = async (width, height = 900, hash = '') => {
         const page = await browser.newPage();
         await page.setRequestInterception(true);
         page.on('request', (req) => (req.url().startsWith(origin) || req.url().startsWith('data:') ? req.continue() : req.abort()));
         await page.setViewport({ width, height, deviceScaleFactor: 1 });
-        await page.goto(`${origin}guia/`, { waitUntil: 'networkidle0', timeout: 120000 });
+        await page.goto(`${origin}guia/${hash}`, { waitUntil: 'networkidle0', timeout: 120000 });
         await page.evaluate(() => document.fonts.ready);
         return page;
     };
@@ -249,7 +249,7 @@ async function withGuia(t, fn) {
     }
 }
 
-test('guia: at 390 px the closed page is at most 22,000 px tall and the first answer is above the fold', async (t) => {
+test('guia: at 390 px the closed page is at most 8,000 px tall and the first answer is above the fold', async (t) => {
     await withGuia(t, async (open) => {
         const page = await open(390, 844);
         const m = await page.evaluate(() => {
@@ -261,10 +261,45 @@ test('guia: at 390 px the closed page is at most 22,000 px tall and the first an
                 h1Top: document.querySelector('h1').getBoundingClientRect().top,
             };
         });
-        assert.ok(m.height <= 22000, `closed page is ${m.height}px tall`);
+        assert.ok(m.height <= 8000, `closed page is ${m.height}px tall`);
         assert.equal(m.keepText, '$92.389');
         assert.ok(m.keepBottom <= 844, `"Te quedan $92.389" ends at y=${Math.round(m.keepBottom)}, below the 844px fold`);
         assert.ok(m.h1Top < m.keepBottom);
+        await page.close();
+    });
+});
+
+test('guia: sections 1-8 show short takeaways and closed drawers that name their contents at 390 px', async (t) => {
+    await withGuia(t, async (open) => {
+        const page = await open(390);
+        const m = await page.evaluate(() => {
+            const lines = (el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+            const sectionIds = ['1-lo-esencial', '2-que-cobra-cada-uno', '3-cuanto-te-cuesta-esperar-la-plata', '4-costos-fijos-y-letra-chica', '5-impuestos-y-retenciones', '6-cuotas-el-costo-que-no-se-ve', '7-cuanto-pagas-por-mes-segun-tu-comercio', '8-lo-que-no-pudimos-verificar'];
+            return sectionIds.map((id) => {
+                const section = document.getElementById(id).closest('.g-sec');
+                const takeaways = [...section.querySelectorAll(':scope > .g-takeaway, :scope > .g-takeaways > li')];
+                const drawers = [...section.querySelectorAll(':scope > details')];
+                return {
+                    id,
+                    takeawayLines: takeaways.map(lines),
+                    takeawayCount: takeaways.length,
+                    drawers: drawers.map((d) => ({ open: d.open, summary: d.querySelector('summary').textContent.trim() })),
+                    directTables: section.querySelectorAll(':scope > table').length,
+                    directH3: section.querySelectorAll(':scope > h3').length,
+                };
+            });
+        });
+        for (const s of m) {
+            const expectedTakeaways = s.id === '1-lo-esencial' ? 5 : 1;
+            assert.equal(s.takeawayCount, expectedTakeaways, `${s.id}: visible takeaways`);
+            assert.ok(s.takeawayLines.every((n) => n >= 1 && n <= 3), `${s.id}: takeaway lines ${s.takeawayLines.join(', ')}`);
+            assert.equal(s.drawers.length, 1, `${s.id}: one closed drawer`);
+            assert.equal(s.drawers[0].open, false, `${s.id}: drawer starts closed`);
+            assert.ok(s.drawers[0].summary.length > 10, `${s.id}: summary names content`);
+            assert.doesNotMatch(s.drawers[0].summary, /^ver m[aá]s/i, `${s.id}: summary is not "Ver más"`);
+            assert.equal(s.directTables, 0, `${s.id}: tables stay inside the drawer`);
+            assert.equal(s.directH3, 0, `${s.id}: H3s stay inside the drawer`);
+        }
         await page.close();
     });
 });
@@ -394,11 +429,63 @@ test('guia: guia-details.js opens the sources drawer for a footnote link', async
         const page = await open(390);
         const opened = await page.evaluate(() => {
             document.querySelectorAll('details').forEach((d) => { d.open = false; });
-            const a = document.querySelector('a[href="#fn-dnu70"]');
+            const a = document.querySelector('.g-example-table a[href^="#fn-"]');
             a.click();
             return document.querySelector('#notas').open;
         });
         assert.equal(opened, true);
+        await page.close();
+    });
+});
+
+test('guia: hash targets open every closed ancestor details on load, hashchange and click', async (t) => {
+    await withGuia(t, async (open) => {
+        const loadedDeep = await open(390, 900, '#terminal');
+        assert.equal(await loadedDeep.evaluate(() => document.getElementById('terminal').closest('details').open), true, 'initial load opens the section 4 drawer');
+        await loadedDeep.close();
+
+        const loadedFootnote = await open(390, 900, '#fn-dnu70');
+        assert.equal(await loadedFootnote.evaluate(() => document.getElementById('notas').open), true, 'initial load opens the sources drawer');
+        await loadedFootnote.close();
+
+        const page = await open(390);
+        await page.evaluate(() => {
+            document.querySelectorAll('details').forEach((d) => { d.open = false; });
+            document.querySelector('.g-example-table a[href^="#fn-"]').click();
+        });
+        assert.equal(await page.evaluate(() => document.getElementById('notas').open), true, 'clicking a footnote link opens the sources drawer');
+
+        await page.evaluate(() => {
+            document.querySelectorAll('details').forEach((d) => { d.open = false; });
+            location.hash = '#impuesto-sobre-los-creditos-y-debitos-impuesto-al-cheque';
+        });
+        await page.waitForFunction(() => document.getElementById('impuesto-sobre-los-creditos-y-debitos-impuesto-al-cheque').closest('details').open === true);
+        assert.equal(await page.evaluate(() => document.getElementById('impuesto-sobre-los-creditos-y-debitos-impuesto-al-cheque').closest('details').open), true, 'hashchange opens the section 5 drawer');
+
+        await page.evaluate(() => {
+            const outer = document.createElement('details');
+            const inner = document.createElement('details');
+            const deep = document.createElement('span');
+            deep.id = 'test-deep-target';
+            deep.textContent = 'deep';
+            inner.appendChild(deep);
+            outer.appendChild(inner);
+            document.querySelector('main').appendChild(outer);
+            location.hash = '#test-deep-target';
+        });
+        await page.waitForFunction(() => {
+            const target = document.getElementById('test-deep-target');
+            return target && [...function* () {
+                for (let el = target; el; el = el.parentElement) yield el;
+            }()].filter((el) => el.tagName === 'DETAILS').every((d) => d.open);
+        });
+        const nested = await page.evaluate(() => {
+            const target = document.getElementById('test-deep-target');
+            const open = [];
+            for (let el = target; el; el = el.parentElement) if (el.tagName === 'DETAILS') open.push(el.open);
+            return open;
+        });
+        assert.deepEqual(nested, [true, true], 'nested closed details open for a deep hash target');
         await page.close();
     });
 });
