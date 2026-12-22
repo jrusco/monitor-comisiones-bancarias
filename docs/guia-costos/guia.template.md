@@ -4,7 +4,7 @@
 
 Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: comisiones, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de data.json, el mismo archivo que actualiza cobrocontarjeta.com.ar cada semana. Si una cifra lleva más de {{dias_vencimiento}} días sin verificar, lo indicamos en las notas al pie.
+Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de los mismos datos que la calculadora, que se actualiza cada semana. Si una cifra lleva más de {{dias_vencimiento}} días sin verificar, lo indicamos en las notas al pie.
 
 ## Índice
 
@@ -29,7 +29,7 @@ Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la 
 
 ### 2.1 Comisiones que sigue cobrocontarjeta.com.ar
 
-Estas filas salen tal cual de `data.json`. Las comisiones de Mercado Pago son las de la Provincia de Buenos Aires: Mercado Pago cobra distinto según la provincia de tu domicilio.
+Estas filas salen de los mismos datos que la calculadora. Las comisiones de Mercado Pago son las de la Provincia de Buenos Aires: Mercado Pago cobra distinto según la provincia de tu domicilio.
 
 {{table:comisiones_monitor}}
 

@@ -156,7 +156,7 @@
     },
     "vigente": "2026-02-23 (fecha del comprobante)",
     "verificado": "2026-12-02",
-    "fuente": "comprobante de un cobro con QR en BNA +Pagos Nación, aportado al proyecto en el PR 26. No es una comisión publicada",
+    "fuente": "comprobante de un cobro con QR en BNA +Pagos Nación. No es una comisión publicada",
     "url": "https://github.com/jrusco/monitor-comisiones-bancarias/pull/26"
   },
   "pct_bcra": {
