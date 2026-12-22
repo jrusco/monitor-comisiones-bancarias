@@ -4,7 +4,7 @@
 
 Guía para dueños de comercios chicos (kiosco, almacén, ferretería) sobre el costo real de cobrar: comisiones, plazos de acreditación, costos fijos de terminal, impuestos y retenciones, y cuotas.
 
-Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de data.json, el mismo archivo que actualiza cobrocontarjeta.com.ar cada semana. Si una cifra lleva más de 90 días sin verificar, lo indicamos en las notas al pie.
+Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la fecha en que la verificamos. Las comisiones de las entidades que compara cobrocontarjeta.com.ar (Mercado Pago, Ualá, Getnet, Naranja X, Banco Galicia, Clover, Payway y Banco Provincia) salen de los mismos datos que la calculadora, que se actualiza cada semana. Si una cifra lleva más de 90 días sin verificar, lo indicamos en las notas al pie.
 
 ## Índice
 
@@ -29,40 +29,40 @@ Cada cifra tiene una nota al pie con su fuente, la fecha desde la que rige y la 
 
 ### 2.1 Comisiones que sigue cobrocontarjeta.com.ar
 
-Estas filas salen tal cual de `data.json`. Las comisiones de Mercado Pago son las de la Provincia de Buenos Aires: Mercado Pago cobra distinto según la provincia de tu domicilio.
+Estas filas salen de los mismos datos que la calculadora. Las comisiones de Mercado Pago son las de la Provincia de Buenos Aires: Mercado Pago cobra distinto según la provincia de tu domicilio.
 
 | Entidad | Concepto | Plazo | Comisión | Verificado por cobrocontarjeta.com.ar |
 | --- | --- | --- | --- | --- |
-| Payway (vía BNA) [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4 % - 1,6 % + IVA (según marca) | 20 de dic de 2026 |
-| Payway (vía BNA) [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2 % + IVA | 20 de dic de 2026 |
-| Payway (vía BNA) [^dj-bna] | QR (Transferencias) | Inmediato | Hasta 0,8 % + IVA | 20 de dic de 2026 |
-| Banco Provincia [^dj-bapro] | Débito | 24 hs hábiles | 0,8 % + IVA | 20 de dic de 2026 |
-| Banco Provincia [^dj-bapro] | Crédito | 8-10 días hábiles | 1,8 % + IVA | 20 de dic de 2026 |
-| Banco Provincia [^dj-bapro] | Clave DNI (Token) | Inmediato | 0,6 % | 20 de dic de 2026 |
-| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | Inmediato | 0,8 % + IVA | 20 de dic de 2026 |
-| Mercado Pago [^dj-mercadopago] | Point - Débito | En el momento | 3,14 % + IVA | 20 de dic de 2026 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | En el momento | 6,29 % + IVA | 20 de dic de 2026 |
-| Mercado Pago [^dj-mercadopago] | Point - Crédito | 10 días | 4,40 % + IVA | 20 de dic de 2026 |
+| Payway [^dj-bna] | Débito (Terminal/QR) | 1 día hábil | Hasta 1,4 % - 1,6 % + IVA (según marca) | 20 de dic de 2026 |
+| Payway [^dj-bna] | Crédito (Terminal/QR) | 8 días hábiles (micro/pequeña) | Hasta 2 % + IVA | 20 de dic de 2026 |
+| Payway [^dj-bna] | QR (Transferencias) | En el momento | Hasta 0,8 % + IVA | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | Débito | 24 horas hábiles | 0,8 % + IVA | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | Crédito | 8 a 10 días hábiles | 1,8 % + IVA | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | Clave DNI (Token) | En el momento | 0,6 % | 20 de dic de 2026 |
+| Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | En el momento | 0,8 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Point · Débito | En el momento | 3,14 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Point · Crédito | En el momento | 6,29 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Point · Crédito | 10 días | 4,40 % + IVA | 20 de dic de 2026 |
 | Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80 % - 6,29 % + IVA (según medio) | 20 de dic de 2026 |
-| Ualá (Bis) [^dj-uala] | mPOS - Débito | En el momento | 2,9 % + IVA | 20 de dic de 2026 |
-| Ualá (Bis) [^dj-uala] | mPOS - Crédito | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
-| Ualá (Bis) [^dj-uala] | Link de Pago | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
+| Ualá Bis [^dj-uala] | Lector · Débito | En el momento | 2,9 % + IVA | 20 de dic de 2026 |
+| Ualá Bis [^dj-uala] | Lector · Crédito | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
+| Ualá Bis [^dj-uala] | Link de pago | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
 | Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1 % + IVA | 20 de dic de 2026 |
-| Getnet [^dj-getnet] | Débito | Inmediata (cuenta Santander) | Hasta 1,53 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | Débito | En el momento (cuenta Santander) | Hasta 1,53 % + IVA | 20 de dic de 2026 |
 | Getnet [^dj-getnet] | Crédito | 8 días hábiles | Hasta 2 % + IVA | 20 de dic de 2026 |
-| Getnet [^dj-getnet] | Crédito | Inmediata (cuenta Santander) | Hasta 7,28 % + IVA | 20 de dic de 2026 |
-| Getnet [^dj-getnet] | QR (Dinero en cuenta) | Inmediata | Hasta 0,8 % + IVA | 20 de dic de 2026 |
-| Naranja X [^dj-naranjax] | Débito (Tap/QR) | Inmediata | 1,2 % + IVA | 20 de dic de 2026 |
-| Naranja X [^dj-naranjax] | Crédito (Tap/QR) | Inmediata | 4,5 % + IVA | 20 de dic de 2026 |
-| Naranja X [^dj-naranjax] | QR (Dinero en cuenta) | Inmediata | 0,8 % + IVA | 20 de dic de 2026 |
-| Banco Galicia (Nave) [^dj-galicia] | Débito | Inmediata | 1,6 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | Crédito | En el momento (cuenta Santander) | Hasta 7,28 % + IVA | 20 de dic de 2026 |
+| Getnet [^dj-getnet] | QR (Dinero en cuenta) | En el momento | Hasta 0,8 % + IVA | 20 de dic de 2026 |
+| Naranja X [^dj-naranjax] | Débito (Tap/QR) | En el momento | 1,2 % + IVA | 20 de dic de 2026 |
+| Naranja X [^dj-naranjax] | Crédito (Tap/QR) | En el momento | 4,5 % + IVA | 20 de dic de 2026 |
+| Naranja X [^dj-naranjax] | QR (Dinero en cuenta) | En el momento | 0,8 % + IVA | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | Débito | En el momento | 1,6 % + IVA | 20 de dic de 2026 |
 | Banco Galicia (Nave) [^dj-galicia] | Débito | 1 día | 0,8 % + IVA (máximo publicado) | 20 de dic de 2026 |
-| Banco Galicia (Nave) [^dj-galicia] | Crédito | Inmediata | 5,8 % + IVA | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | Crédito | En el momento | 5,8 % + IVA | 20 de dic de 2026 |
 | Banco Galicia (Nave) [^dj-galicia] | Crédito | Hasta 18 días hábiles | 1,8 % + IVA (máximo publicado) | 20 de dic de 2026 |
-| Banco Galicia (Nave) [^dj-galicia] | QR (Dinero en cuenta) | Inmediata | 0,8 % + IVA | 20 de dic de 2026 |
+| Banco Galicia (Nave) [^dj-galicia] | QR (Dinero en cuenta) | En el momento | 0,8 % + IVA | 20 de dic de 2026 |
 | Clover [^dj-clover] | Débito | 1 día hábil | 1 % + IVA | 20 de dic de 2026 |
 | Clover [^dj-clover] | Crédito | 8 días hábiles (persona física o pequeña empresa) | 1,8 % + IVA | 20 de dic de 2026 |
-| Clover [^dj-clover] | QR (Transferencias) | Inmediato | 0,8 % + IVA | 20 de dic de 2026 |
+| Clover [^dj-clover] | QR (Transferencias) | En el momento | 0,8 % + IVA | 20 de dic de 2026 |
 
 ### 2.2 Otras comisiones publicadas
 
@@ -141,9 +141,9 @@ En cobrocontarjeta.com.ar, el **costo total al vendedor** en cuotas sin interés
 
 | Proveedor | Costo total al vendedor en 3 cuotas sin interés |
 | --- | --- |
-| Payway (vía BNA) | hasta 19,93 % (monotributista) · hasta 16,47 % (responsable inscripto) |
+| Payway | hasta 19,93 % (monotributista) · hasta 16,47 % (responsable inscripto) |
 | Mercado Pago | 20,30 % (monotributista) · 16,78 % (responsable inscripto) |
-| Ualá (Bis) | 18,03 % (monotributista) · 14,90 % (responsable inscripto) |
+| Ualá Bis | 18,03 % (monotributista) · 14,90 % (responsable inscripto) |
 | Getnet | hasta 13,04 % (monotributista) · hasta 10,78 % (responsable inscripto) |
 | Banco Galicia (Nave) | 13,99 % (monotributista) · 11,56 % (responsable inscripto) |
 | Clover | 10,65 % (monotributista) · 8,80 % (responsable inscripto) |
@@ -287,14 +287,14 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 
 ## Fuentes
 
-[^dj-bna]: Payway (vía BNA): comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
-[^dj-bapro]: Banco Provincia: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
-[^dj-mercadopago]: Mercado Pago: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
-[^dj-uala]: Ualá (Bis): comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.ualabis.com.ar/lectores>.
-[^dj-getnet]: Getnet: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.getnet.net/ar/aranceles>.
-[^dj-naranjax]: Naranja X: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.naranjax.com/codigo-qr-comercios>.
-[^dj-galicia]: Banco Galicia (Nave): comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
-[^dj-clover]: Clover: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el 20 de dic de 2026. Fuente: <https://ar.clover.com/clover-app/>.
+[^dj-bna]: Payway: comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://ayuda.payway.com.ar/cobros/plazos-acreditacion-y-comisiones>.
+[^dj-bapro]: Banco Provincia: comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://www.bancoprovincia.com.ar/web/adhesion_comercios>.
+[^dj-mercadopago]: Mercado Pago: comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://www.mercadopago.com.ar/ayuda/2779#grupo-ba-ch-er-tu>.
+[^dj-uala]: Ualá Bis: comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://www.ualabis.com.ar/lectores>.
+[^dj-getnet]: Getnet: comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://www.getnet.net/ar/aranceles>.
+[^dj-naranjax]: Naranja X: comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://www.naranjax.com/codigo-qr-comercios>.
+[^dj-galicia]: Banco Galicia (Nave): comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave>.
+[^dj-clover]: Clover: comisiones que sigue cobrocontarjeta.com.ar, verificadas el 20 de dic de 2026. Fuente: <https://ar.clover.com/clover-app/>.
 [^mp_caba]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla CABA, Corrientes, Jujuy, La Pampa, Misiones, Neuquén, Salta, San Luis, Tierra del Fuego y Tucumán). Vigente: 6 de mar de 2026. Verificado: 10 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
 [^mp_pba_plazos]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (tabla Buenos Aires, Chubut, Córdoba y Entre Ríos). Vigente: 6 de mar de 2026. Verificado: 10 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
 [^mp_extranjeras]: Mercado Pago, «¿Cuánto cuesta recibir pagos con Point?» (nota sobre tarjetas de crédito extranjeras y Sucrédito). Vigente: 6 de mar de 2026. Verificado: 10 de dic de 2026. <https://www.mercadopago.com.ar/ayuda/2779>
@@ -314,7 +314,7 @@ Ninguna: todas las cifras se verificaron dentro de los 90 días anteriores al 20
 [^getnet_terminal]: Getnet Argentina, página principal, legales (***). Vigente: altas hasta 31 de dic de 2026. Verificado: 10 de dic de 2026. <https://www.getnet.net/ar/>
 [^bna_conecta]: Banco Nación, «Comisiones y cargos, cartera comercial» (PDF). Vigente: sin fecha única publicada para este cargo. Verificado: 10 de dic de 2026. <https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf>
 [^bna_gestion]: Banco Nación, «Comisiones y cargos, cartera comercial» (PDF), sección cobranzas de comercio exterior. Vigente: sin fecha única publicada para este cargo. Verificado: 10 de dic de 2026. <https://www.bna.com.ar/Downloads/ComisionesYCargosComercial.pdf>
-[^bna_comprobante]: comprobante de un cobro con QR en BNA +Pagos Nación, aportado al proyecto en el PR 26. No es una comisión publicada. Vigente: 23 de feb de 2026 (fecha del comprobante). Verificado: 2 de dic de 2026. <https://github.com/jrusco/monitor-comisiones-bancarias/pull/26>
+[^bna_comprobante]: comprobante de un cobro con QR en BNA +Pagos Nación. No es una comisión publicada. Vigente: 23 de feb de 2026 (fecha del comprobante). Verificado: 2 de dic de 2026. <https://github.com/jrusco/monitor-comisiones-bancarias/pull/26>
 [^pct_bcra]: BCRA, texto ordenado «Sistema Nacional de Pagos – Transferencias – Normas complementarias», secciones 5.1.2.2 y 6.3.1. Vigente: texto ordenado actualizado al 8 de sept de 2026 (Com. A 8477). Verificado: 10 de dic de 2026. <https://www.bcra.gob.ar/archivos/Pdfs/Texord/t-snp-tr-nc.pdf>
 [^usd_debito]: BCRA, Comunicación A 8180. Vigente: 28 de feb de 2025. Verificado: 10 de dic de 2026. <https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8180.pdf>
 [^ley25065]: Ley 25.065 de Tarjetas de Crédito, texto actualizado. Vigente: texto según DNU 70/2023, art. 19 (BO 21 de dic de 2023). Verificado: 10 de dic de 2026. <https://www.argentina.gob.ar/normativa/nacional/norma-55556/actualizacion>

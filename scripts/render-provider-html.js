@@ -19,9 +19,20 @@ function rateHtml(fee, withIVA = true) {
     return lacksIVA(fee) ? `${label} (${NO_IVA_PHRASE})` : label;
 }
 
+function qrRangeCopy(rate) {
+    const rates = fees.parseRates(rate);
+    if (rates.length < 2) return '';
+    const format = (value) => fees.pct(value).replace(/\u00a0/g, ' ');
+    return `${format(Math.min(...rates))} si paga con dinero en cuenta, hasta ${format(Math.max(...rates))} con tarjeta`;
+}
+
 function rateCell(fee) {
     const rate = isMaxRow(fee) ? fee.rate.replace(MAX_NOTE, '') : fee.rate;
     const note = fees.rateNote(rate);
+    if (note === 'según medio') {
+        const copy = qrRangeCopy(rate);
+        if (copy) return `<span class="fee-sub">${esc(copy)}</span>`;
+    }
     const bare = esc(fees.rateLabel({ ...fee, rate: note ? rate.replace(/\s*\([^)]*\)\s*$/, '') : rate }, false));
     const label = `<span class="fee-num">${isMaxRow(fee) ? 'hasta ' : ''}${bare}${lacksIVA(fee)
         ? `<span aria-hidden="true">*</span><span class="sr-only"> (${NO_IVA_PHRASE})</span>`
@@ -93,8 +104,16 @@ function providerFootHtml(entity, now) {
                 <p class="provider-stale">${esc(staleWarning(entity.lastUpdated))}</p>` : ''}`;
 }
 
+const CONCEPT_LABELS = {
+    'Link de Pago': 'Link de pago',
+    'Point - Débito': 'Point · Débito',
+    'Point - Crédito': 'Point · Crédito',
+    'mPOS - Débito': 'Lector · Débito',
+    'mPOS - Crédito': 'Lector · Crédito',
+};
+
 function displayConcept(concept) {
-    return concept === 'Link de Pago' ? 'Link de pago' : concept;
+    return CONCEPT_LABELS[concept] || concept;
 }
 
 function sourceLink(entity, text) {
@@ -140,6 +159,7 @@ function renderProviderFeeTable(entity, entities, now, { includeNotes = true, in
 module.exports = {
     rateHtml,
     rateCell,
+    displayConcept,
     renderProviderFeeTable,
     sharedValue,
     providerNoteItems,
