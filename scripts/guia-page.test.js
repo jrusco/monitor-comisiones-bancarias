@@ -54,10 +54,7 @@ test('sections 1-8: visible takeaways plus one closed drawer with a specific sum
     const visible = (id) => section(id).replace(/<details[\s\S]*?<\/details>/g, '');
 
     assert.equal((visible('1-lo-esencial').match(/<li>/g) || []).length, 5, 'section 1 keeps five visible takeaways');
-    assert.match(summary('1-lo-esencial'), /^Ver el detalle legal \(\d+ notas\)$/);
-    const legal = section('1-lo-esencial').match(/<details[\s\S]*?<\/details>/)[0];
-    const legalNotes = new Set([...legal.matchAll(/href="#fn-([^"]+)"/g)].map((m) => m[1])).size;
-    assert.equal(summary('1-lo-esencial'), `Ver el detalle legal (${legalNotes} notas)`);
+    assert.equal(summary('1-lo-esencial'), 'Ver el detalle y las fuentes de estos puntos');
 
     const expected = {
         '2-que-cobra-cada-uno': /^Ver las comisiones publicadas por proveedor \(\d+ filas\)$/,
@@ -66,7 +63,7 @@ test('sections 1-8: visible takeaways plus one closed drawer with a specific sum
         '5-impuestos-y-retenciones': /^Ver los 4 impuestos y retenciones$/,
         '6-cuotas-el-costo-que-no-se-ve': /^Ver los costos de cuotas de cada proveedor$/,
         '7-cuanto-pagas-por-mes-segun-tu-comercio': /^Ver el costo por mes según tipo de comercio$/,
-        '8-lo-que-no-pudimos-verificar': /^Ver qué datos no publican los proveedores$/,
+        '8-lo-que-no-pudimos-verificar': /^Ver las 7 afirmaciones que no pudimos verificar$/,
     };
     for (const [id, pattern] of Object.entries(expected)) {
         assert.match(summary(id), pattern, id);

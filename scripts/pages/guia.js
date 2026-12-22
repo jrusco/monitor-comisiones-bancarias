@@ -360,10 +360,6 @@ function renderTakeaway(markdown) {
         .replace(/<ul class="guide-list">/g, '<ul class="guide-list g-takeaways">');
 }
 
-function countFootnotes(html) {
-    return new Set([...html.matchAll(/href="#fn-([^"]+)"/g)].map((m) => m[1])).size;
-}
-
 function sectionTakeaway(section, ctx) {
     switch (section.num) {
         case 1: {
@@ -372,7 +368,7 @@ function sectionTakeaway(section, ctx) {
             const getnet = ars(ctx.num('getnet_terminal'));
             return [
                 '- **No hay un tope legal de comisión.** Cada procesador y agregador publica su propia comisión.',
-                '- **Si sos monotributista, la comisión de débito con Payway es 0 %.** Pagás la conectividad de la terminal.',
+                '- **Si sos monotributista, la comisión de débito con Payway y Clover es 0 %.** Pagás la conectividad de la terminal.',
                 `- **Cobrar en el momento tiene precio.** Mercado Pago Point cobra ${now} contra ${later} a 10 días.`,
                 '- **El IVA de la comisión es costo si sos monotributista.** Un responsable inscripto lo recupera como crédito fiscal.',
                 `- **La terminal «gratis» dura 12 meses.** Getnet cobra ${getnet} + IVA por mes desde el mes 13.`,
@@ -440,9 +436,8 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
         const takeaway = renderTakeaway(sectionTakeaway(section, ctx));
         if (section.num === 1) {
             const legal = renderSectionBody(section.body, ctx, section.num);
-            const notes = countFootnotes(legal);
             parts.push(sectionBlock(section.id, section.title,
-                takeaway + drawerHtml({ summary: `Ver el detalle legal (${notes} notas)`, bodyHtml: legal })));
+                takeaway + drawerHtml({ summary: 'Ver el detalle y las fuentes de estos puntos', bodyHtml: legal })));
             continue;
         }
         if (section.num === 7) {
@@ -464,7 +459,7 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
             4: () => 'Ver costos mensuales de terminal y letra chica',
             5: () => 'Ver los 4 impuestos y retenciones',
             6: () => 'Ver los costos de cuotas de cada proveedor',
-            8: () => 'Ver qué datos no publican los proveedores',
+            8: () => `Ver las ${(section.body.match(/^-\s+/gm) || []).length} afirmaciones que no pudimos verificar`,
         };
         parts.push(sectionBlock(section.id, section.title,
             takeaway + drawerHtml({ summary: summaries[section.num](), bodyHtml: body })));
