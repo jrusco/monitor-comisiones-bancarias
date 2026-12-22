@@ -76,6 +76,22 @@ function leadCases(mp) {
     ];
 }
 
+// How far apart provinces are, in pesos kept of one sale: the lead case where they differ most.
+function spreadLine(entities) {
+    const inflation = inflationSource().monthly;
+    const keeps = fees.provinces(entities).map((province) => {
+        const mp = entityById(fees.withProvince(entities, province), 'mercadopago');
+        return leadCells(mp, leadCases(mp), { amount: SALE, inflation }).map((c) => c.keep);
+    });
+    const ranges = ['crédito al instante', 'crédito a 10 días'].map((name, i) => ({
+        name,
+        low: Math.min(...keeps.map((k) => k[i])),
+        high: Math.max(...keeps.map((k) => k[i])),
+    }));
+    const widest = ranges.reduce((a, b) => (b.high - b.low > a.high - a.low ? b : a));
+    return `En otras provincias la diferencia es de hasta ${pesos(widest.high - widest.low)} por cada ${pesos(SALE)} (${widest.name}: de ${pesos(widest.low)} a ${pesos(widest.high)}).`;
+}
+
 // What the page shows for every province, read by scripts/mercado-pago-province.js when the
 // reader picks one: the two lead amounts and the four commission cells of the table.
 // Built from the same renderers as the page, so Buenos Aires matches the HTML next to it.
@@ -121,7 +137,7 @@ function renderBody({ entities }) {
     const picker = fees.provinceSelectHtml(entities, fees.DEFAULT_PROVINCE, { ariaLabel: 'Tu provincia', disabled: true });
     const answerHtml = `Mercado Pago cobra distinto según la provincia de tu domicilio fiscal. Estos montos son para ${picker}.`;
 
-    const leadHtml = renderLeadMoney({ entity: mp, entities, cases: leadCases(mp) });
+    const leadHtml = renderLeadMoney({ entity: mp, entities, cases: leadCases(mp), spread: spreadLine(entities) });
 
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(mp, entities);
     const factsRendered = [

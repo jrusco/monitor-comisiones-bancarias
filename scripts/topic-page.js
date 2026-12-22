@@ -157,6 +157,10 @@ function renderTopicCuotasSection(entity, entities = [entity]) {
                             <td class="num">${cuotasPlanCell(entity, plan)}</td>
                         </tr>`).join('');
     const notes = (cuotas.notes || []).map((n) => `<li>${embedProviderNamesInPlain(n, entities)}</li>`).join('');
+    const source = cuotas.url
+        ? `
+                    <p class="provider-note"><a href="${esc(cuotas.url)}" rel="noopener" target="_blank">Fuente</a></p>`
+        : '';
     return drawerHtml({
         summary: `Ver las ${plans.length} opciones de cuotas sin interés`,
         bodyHtml: `<table class="faq-table">
@@ -164,7 +168,7 @@ function renderTopicCuotasSection(entity, entities = [entity]) {
                         <thead><tr><th scope="col">Plan</th><th scope="col" class="num">Comisión + costo financiero + IVA</th></tr></thead>
                         <tbody>${rows}</tbody>
                     </table>${notes ? `
-                    <ul class="provider-notes">${notes}</ul>` : ''}`,
+                    <ul class="provider-notes">${notes}</ul>` : ''}${source}`,
     });
 }
 

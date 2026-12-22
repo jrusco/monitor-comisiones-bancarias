@@ -433,7 +433,8 @@ test('payway page is ad-free, cites Payway maxima not BNA contract, and matches 
     const bna = entities.find((e) => e.id === 'bna');
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'payway'), { entities, changelog: [] });
     assert.doesNotMatch(html, /adsbygoogle/);
-    assert.match(html, /máximos que Payway publica/);
+    assert.match(html, /comisiones máximas/);
+    assert.doesNotMatch(html, /Los números son los máximos/, 'the maximums disclaimer is not repeated in the notes');
     assert.doesNotMatch(html, /class="provider-name">Payway \(vía BNA\)/);
     for (const fee of bna.fees) {
         const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
@@ -631,7 +632,7 @@ test('posnet and payway: the monotributista line gives the débito amount, 100.0
         const debit = entity.fees.find((f) => /Débito/.test(f.concept));
         const expected = Math.round(100000 - waitingCost(100000, termCalendarDays(debit.term), inflation));
         const pesosText = `$${String(expected).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
-        assert.match(topicMain(page), new RegExp(`<p class="topic-lead-note topic-lead-fork">Si sos monotributista, el débito cuesta 0 %: te quedan \\${pesosText}\\.</p>`), page);
+        assert.match(topicMain(page), new RegExp(`<p class="topic-lead-note topic-lead-fork">Si sos monotributista, el débito cuesta 0&nbsp;%\\. Igual te quedan&nbsp;\\${pesosText}, porque la plata se acredita en 1 día hábil\\.</p>`), page);
     }
     assert.doesNotMatch(topicMain('getnet'), /Si sos monotributista/);
 });
@@ -654,4 +655,36 @@ test('payway: the terminal line links to the guide section and prints no price',
     assert.doesNotMatch(main, /\$6\.100/);
     const guide = fs.readFileSync(path.join(root, 'guia', 'index.html'), 'utf8');
     assert.match(guide, /id="4-costos-fijos-y-letra-chica"/, 'the anchor exists on the guide');
+});
+
+test('mercado-pago: the spread line is recomputed from ratesByProvince', () => {
+    const entities = readData();
+    const fees = require('./fees');
+    const { waitingCost, termCalendarDays, inflationSource } = require('./waiting-cost');
+    const mp = entities.find((e) => e.id === 'mercadopago');
+    const inflation = inflationSource().monthly;
+    const ranges = [['crédito al instante', 'En el momento'], ['crédito a 10 días', '10 días']].map(([name, term]) => {
+        const keeps = Object.values(mp.ratesByProvince).map((rows) => {
+            const fee = rows.find((f) => f.concept === 'Point - Crédito' && f.term === term);
+            const rate = Math.max(...fees.parseRates(fee.rate));
+            const commission = 100000 * (rate / 100) * (fees.lacksIVA(fee) ? 1 : 1.21);
+            return Math.round(100000 - commission - waitingCost(100000, termCalendarDays(term), inflation));
+        });
+        return { name, low: Math.min(...keeps), high: Math.max(...keeps) };
+    });
+    const { name, low, high } = ranges.sort((a, b) => (b.high - b.low) - (a.high - a.low))[0];
+    const money = (n) => `$${n.toLocaleString('es-AR')}`;
+    const line = `En otras provincias la diferencia es de hasta ${money(high - low)} por cada $100.000 (${name}: de ${money(low)} a ${money(high)}).`;
+    assert.ok(topicMain('mercado-pago').includes(line), line);
+});
+
+test('every topic page with a cuotas source links it inside the cuotas drawer', () => {
+    const entities = readData();
+    const slugs = { mercadopago: 'mercado-pago', bna: 'payway', clover: 'posnet', uala: 'uala-bis', getnet: 'getnet', naranjax: 'naranja-x' };
+    for (const [id, slug] of Object.entries(slugs)) {
+        const { cuotas } = entities.find((e) => e.id === id);
+        if (!cuotas?.url || !cuotas.plans?.length) continue;
+        const drawer = topicMain(slug).match(/<summary>Ver las \d+ opciones de cuotas sin interés<\/summary>[\s\S]*?<\/details>/)?.[0] ?? '';
+        assert.ok(drawer.includes(`<a href="${cuotas.url}" rel="noopener" target="_blank">Fuente</a>`), slug);
+    }
 });

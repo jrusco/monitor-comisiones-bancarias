@@ -53,7 +53,7 @@ function renderBody({ entities }) {
     const { tableHtml, metaHtml, noteItems } = renderEntitySurfaceTable(payway, entities);
 
     const factsRendered = [
-        'Los números son los máximos que Payway publica en su sitio de ayuda. Banco Nación ofrece terminales Payway, pero no publica una comisión propia distinta.',
+        'Banco Nación ofrece terminales Payway, pero no publica una comisión propia distinta.',
         // The lead already gives the monotributista débito amount.
         ...noteItems.filter((n) => !/^Monotributistas:\s*0\s*%\s*en\s+d[eé]bito\.?$/i.test(n)),
     ];

@@ -161,7 +161,7 @@ test('monotributoDebitLine: 0 % commission leaves the sale minus the wait, and f
     const wait = waitingCost(SALE, termCalendarDays('1 día hábil'), INFLATION.monthly);
     const line = monotributoDebitLine({ entity, fee, inflation: INFLATION });
     const expected = `$${Math.round(SALE - wait).toLocaleString('es-AR')}`;
-    assert.equal(line, `Si sos monotributista, el débito cuesta 0 %: te quedan ${expected}.`);
+    assert.equal(line, `Si sos monotributista, el débito cuesta 0&nbsp;%. Igual te quedan&nbsp;${expected}, porque la plata se acredita en 1 día hábil.`);
     assert.throws(() => monotributoDebitLine({ entity: SYNTHETIC({ notes: ['otra cosa'] }), fee, inflation: INFLATION }), /no longer say/);
     assert.throws(() => monotributoDebitLine({ entity: SYNTHETIC(), fee, inflation: INFLATION }), /no longer say/);
 });
