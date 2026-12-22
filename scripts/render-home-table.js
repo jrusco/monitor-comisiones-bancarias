@@ -10,7 +10,7 @@ const { formatDate, isStale, staleWarning } = require('./verification-date');
 
 const esc = fees.escapeHtml;
 
-// Topic pages by entity. Clover has none of its own: its row links /posnet/.
+// Topic pages by entity. Clover's row links /clover/ through its caveat.
 const TOPIC_PAGE = {
     bna: '/payway/',
     mercadopago: '/mercado-pago/',
@@ -100,7 +100,7 @@ function caveats(entity) {
     }
     if (entity.id === 'clover') {
         const note = need('Monotributistas note', (entity.notes || []).find((n) => /^Monotributistas: 0\s*% en débito/.test(n)));
-        out.push(`${esc(note.match(/^[^,.]*/)[0])}. <a href="/posnet/">Compará el posnet Clover</a>.`);
+        out.push(`${esc(note.match(/^[^,.]*/)[0])}. <a href="/clover/">Ver comisiones de Clover</a>.`);
     }
     return out;
 }

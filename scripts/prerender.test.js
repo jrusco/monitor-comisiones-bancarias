@@ -187,7 +187,7 @@ test('table rows carry each entity caveat, read from data.json (issue 158)', () 
     assert.match(tableRow(html, 'galicia'), /Nave necesita cuenta en Banco Galicia\./);
     const clover = tableRow(html, 'clover');
     assert.match(flat(clover), /Monotributistas: 0 % en débito\./);
-    assert.match(clover, /<a href="\/posnet\/">Compará el posnet Clover<\/a>/);
+    assert.match(clover, /<a href="\/clover\/">Ver comisiones de Clover<\/a>/);
     // A caveat whose source row disappears fails the build instead of vanishing.
     const data = readData();
     const cloverRow = data.find((e) => e.id === 'clover');
@@ -216,12 +216,14 @@ test('a rate note such as "según marca" sits under the number, not inside it', 
     assert.match(flat(readHtml()), /<span class="u-rate">hasta 1,4 a 1,6 %<\/span><span class="u-sub">según marca/);
 });
 
-test('the home lead counts providers and links the posnet page (issue 104)', () => {
+test('the home lead counts providers and keeps generic posnet as plain prose (issue 104, #173)', () => {
     const data = readData();
+    const summary = verificationSummary(data);
+    const monthLabel = formatMonth(summary.datetime || new Date().toISOString());
     const html = build(data, readHtml()).html;
     const lead = html.match(/<p class="lead"><!-- build:lead -->([\s\S]*?)<!-- \/build:lead -->/)?.[1] ?? '';
-    assert.equal(lead, `Compará las comisiones oficiales de ${data.length} formas de cobro, incluidas las terminales <a href="/posnet/">posnet</a>.`);
-    assert.doesNotMatch(lead, /Payway|Mercado|tasas oficiales/);
+    assert.equal(lead, `Compará las comisiones oficiales de ${data.length} formas de cobro, incluidas las terminales posnet, actualizadas a ${monthLabel}.`);
+    assert.doesNotMatch(lead, /<a\b|Payway|Mercado|tasas oficiales/);
 });
 
 test('the table shows when it was verified, once in the table and once in the footer (issue 158)', () => {
@@ -311,7 +313,7 @@ test('Clover has a FAQ entry with rates, and its row has its logo-free name and 
     assert.ok(rate, 'Clover rate FAQ');
     assert.match(rate.acceptedAnswer.text, /^Clover cobra 1 % \+ IVA en débito, con acreditación a 1 día hábil, y 1,8 % \+ IVA en crédito en 1 pago, con acreditación a 8 días hábiles/);
     assert.match(rate.acceptedAnswer.text, /Monotributistas: 0\s% en débito/);
-    assert.match(faqRegion(html), /href="\/posnet\/">Compará el posnet Clover<\/a>/);
+    assert.match(faqRegion(html), /href="\/clover\/">Ver comisiones de Clover<\/a>/);
     assert.doesNotMatch(faqRegion(html), />Tasas de Clover</);
     assert.ok(html.match(/<p class="u-sources">[\s\S]*?<\/p>/)[0].includes('href="https://ar.clover.com/clover-app/"'));
     assert.doesNotMatch(flat(tableRow(html, 'clover')), /máximo|hasta/i, 'Clover publishes exact rates, not ceilings');

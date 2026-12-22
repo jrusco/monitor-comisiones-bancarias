@@ -1,3 +1,6 @@
 # Cloudflare Workers static-assets redirects.
 # The www -> apex redirect is a Cloudflare Redirect Rule, not a line here.
 /docs/guia-costos-reales-comercios.md /guia/ 301
+/posnet/ /clover/ 301
+/posnet /clover/ 301
+/posnet/index.html /clover/ 301

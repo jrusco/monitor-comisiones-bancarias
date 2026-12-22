@@ -40,11 +40,11 @@ const PAGES = [
         changefreq: 'weekly',
     },
     {
-        id: 'posnet',
-        slug: 'posnet',
+        id: 'clover',
+        slug: 'clover',
         inSitemap: true,
         publish: true,
-        lastmod: { kind: 'entities', ids: ['clover', 'bna'] },
+        lastmod: { kind: 'entities', ids: ['clover'] },
         priority: '0.7',
         changefreq: 'weekly',
     },
@@ -103,7 +103,7 @@ function pageIdFromSlug(slug) {
 function pageModule(id) {
     if (id === 'cambios') return require('./pages/cambios');
     if (id === 'guia') return require('./pages/guia');
-    if (id === 'posnet') return require('./pages/posnet');
+    if (id === 'clover') return require('./pages/clover');
     if (id === 'mercado-pago') return require('./pages/mercado-pago');
     if (id === 'uala-bis') return require('./pages/uala-bis');
     if (id === 'getnet') return require('./pages/getnet');

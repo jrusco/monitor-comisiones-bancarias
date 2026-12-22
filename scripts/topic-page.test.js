@@ -11,7 +11,7 @@ const { topicSectionHtml, drawerHtml, plainText, collapseSelects, sharedValue, A
 const { RI_NOTE } = require('./topic-lead');
 const { inflationSource, waitingCost, termCalendarDays } = require('./waiting-cost');
 const { buildTime } = require('./verification-date');
-const posnet = require('./pages/posnet');
+const clover = require('./pages/clover');
 const getnet = require('./pages/getnet');
 const mercadoPago = require('./pages/mercado-pago');
 const ualaBis = require('./pages/uala-bis');
@@ -50,31 +50,32 @@ function unhashedInline(html, csp) {
 const cspPolicy = headersText.match(/Content-Security-Policy(?:-Report-Only)?: (.+)$/m)[1];
 const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
 
-test('posnet page matches SEO title, description and WebPage JSON-LD', () => {
+test('clover page matches SEO title, description and WebPage JSON-LD', () => {
     const entities = readData();
-    const page = publishedPageDefs().find((p) => p.id === 'posnet');
+    const page = publishedPageDefs().find((p) => p.id === 'clover');
     const html = buildPageHtml(page, { entities, changelog: [] });
-    assert.match(html, new RegExp(`<title>${posnet.TITLE.replace(/[?]/g, '\\?')}</title>`));
-    assert.match(html, new RegExp(`<meta name="description" content="${posnet.DESCRIPTION.replace(/"/g, '&quot;')}">`));
-    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/posnet\/">/);
+    assert.match(html, new RegExp(`<title>${clover.TITLE.replace(/[()]/g, '\\$&')}</title>`));
+    assert.match(html, new RegExp(`<meta name="description" content="${clover.DESCRIPTION.replace(/[()]/g, '\\$&').replace(/"/g, '&quot;')}">`));
+    assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/clover\/">/);
+    assert.match(html, /<meta property="og:url" content="https:\/\/cobrocontarjeta\.com\.ar\/clover\/">/);
     assert.match(html, /"@type": "WebPage"/);
     assert.match(html, /"@type": "BreadcrumbList"/);
     assert.doesNotMatch(html, /FAQPage/);
-    assert.match(html, new RegExp(`<h1>${posnet.H1.replace(/[?]/g, '\\?')}</h1>`));
+    assert.match(html, new RegExp(`<h1>${clover.H1.replace(/[()]/g, '\\$&')}</h1>`));
 });
 
-test('posnet page: the answer sentence gives the range of the two lead amounts', () => {
-    const main = topicMain('posnet');
+test('clover page: the answer sentence gives the range of the two lead amounts', () => {
+    const main = topicMain('clover');
     const keeps = [...main.matchAll(/<dd><strong>(\$[\d.]+)<\/strong><\/dd>/g)].map((m) => m[1]);
     assert.equal(keeps.length, 2);
     const [low, high] = [...keeps].sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, '')));
-    assert.match(main, new RegExp(`<p class="topic-answer">Con Posnet te quedan entre \\${low} y \\${high} de cada \\$100\\.000\\.</p>`));
-    assert.match(main, /<h1>Comisiones de Posnet<\/h1>/);
+    assert.match(main, new RegExp(`<p class="topic-answer">Con Clover te quedan entre \\${low} y \\${high} de cada \\$100\\.000\\.</p>`));
+    assert.match(main, /<h1>Comisiones de Clover \(Fiserv\)<\/h1>/);
 });
 
-test('posnet page: lead before the table, source line under it, notes only in drawers', () => {
+test('clover page: lead before the table, source line under it, notes only in drawers', () => {
     const entities = readData();
-    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'clover'), { entities, changelog: [] });
     const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
     const at = ['class="topic-answer"', 'class="topic-lead"', 'class="topic-table"', 'class="provider-foot"', 'class="topic-drawers"'].map((n) => main.indexOf(n));
     assert.ok(at.every((n) => n >= 0) && [...at].sort((x, y) => x - y).join() === at.join());
@@ -82,40 +83,40 @@ test('posnet page: lead before the table, source line under it, notes only in dr
     assert.doesNotMatch(tableBlock, /<ul class="provider-notes">/);
 });
 
-test('posnet reaches /guia/ through the header and footer links', () => {
+test('clover reaches /guia/ through the header and footer links', () => {
     const entities = readData();
     const guiaPage = PAGES.find((p) => p.id === 'guia');
     assert.equal(guiaPage?.publish, true, 'registry must mark guia published for this check');
-    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'clover'), { entities, changelog: [] });
     assert.match(html, /href="\/guia\/"/);
 });
 
-test('posnet never writes the masculine "acreditación inmediato"', () => {
+test('clover never writes the masculine "acreditación inmediato"', () => {
     const entities = readData();
-    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'clover'), { entities, changelog: [] });
     assert.doesNotMatch(html, /acreditación inmediato/);
 });
 
-test('posnet page is ad-free, states terminal fee gap, and matches data.json rates', () => {
+test('clover page is ad-free, states terminal fee gap, and matches data.json rates', () => {
     const entities = readData();
-    const clover = entities.find((e) => e.id === 'clover');
-    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'posnet'), { entities, changelog: [] });
+    const cloverEntity = entities.find((e) => e.id === 'clover');
+    const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'clover'), { entities, changelog: [] });
     assert.doesNotMatch(html, /adsbygoogle/);
     assert.match(html, /Fiserv no publica la comisión de la terminal/);
-    for (const fee of clover.fees) {
+    for (const fee of cloverEntity.fees) {
         const pct = fee.rate.match(/[\d.,]+/)?.[0]?.replace('.', ',');
         if (pct) assert.match(html, new RegExp(`${pct.replace('.', '\\.')}.*%`));
     }
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
-test('build-pages writes posnet/index.html and updates sitemap', () => {
+test('build-pages writes clover/index.html and updates sitemap', () => {
     const entities = readData();
     const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
     build({ entities, changelog }, { write: true, root });
-    assert.ok(fs.existsSync(path.join(root, 'posnet', 'index.html')));
+    assert.ok(fs.existsSync(path.join(root, 'clover', 'index.html')));
     const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
-    assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/posnet\/<\/loc>/);
+    assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/clover\/<\/loc>/);
 });
 
 test('getnet page matches SEO title, description and WebPage JSON-LD', () => {
@@ -229,7 +230,7 @@ test('mercado-pago keeps its two province tables in closed drawers and matches d
         const debit = mp.ratesByProvince[province].find((f) => f.concept === 'Point - Débito').rate.match(/[\d.,]+/)?.[0];
         if (debit) assert.match(html, new RegExp(debit.replace('.', '[.,]')));
     }
-    assert.match(html, /href="\/posnet\/"/);
+    assert.match(html, /href="\/clover\/"/);
     assert.match(html, /href="\/guia\/"/);
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
@@ -397,7 +398,7 @@ test('naranja-x page is ad-free, links siblings and matches data.json rates', ()
     const nx = entities.find((e) => e.id === 'naranjax');
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'naranja-x'), { entities, changelog: [] });
     assert.doesNotMatch(html, /adsbygoogle/);
-    assert.match(html, /href="\/posnet\/"/);
+    assert.match(html, /href="\/clover\/"/);
     assert.match(html, /href="\/guia\/"/);
     assert.match(html, /href="https:\/\/www\.naranjax\.com\/codigo-qr-comercios"/);
     for (const fee of nx.fees) {
@@ -469,7 +470,7 @@ test('home Payway FAQ links to /payway/ in visible copy and JSON-LD', () => {
 
 // ---- Shared template (#161): one layout for the six provider pages.
 
-const TOPIC_IDS = ['posnet', 'mercado-pago', 'uala-bis', 'getnet', 'naranja-x', 'payway'];
+const TOPIC_IDS = ['clover', 'mercado-pago', 'uala-bis', 'getnet', 'naranja-x', 'payway'];
 const topicMain = (id) => {
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === id), { entities: readData(), changelog: [] });
     return html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
@@ -569,8 +570,8 @@ test('template: a column that repeats one value on every row is dropped and prin
     const naranja = topicMain('naranja-x');
     assert.doesNotMatch(naranja, /<th scope="col" role="columnheader" class="term">Acreditación<\/th>/);
     assert.match(naranja, /<caption class="g-caption">Acreditación en todos los medios: en el momento\.<\/caption>/);
-    const posnet = topicMain('posnet');
-    assert.match(posnet, /<th scope="col" role="columnheader" class="term">Acreditación<\/th>/, 'terms differ, so the column stays');
+    const cloverMain = topicMain('clover');
+    assert.match(cloverMain, /<th scope="col" role="columnheader" class="term">Acreditación<\/th>/, 'terms differ, so the column stays');
     const getnet = topicMain('getnet');
     assert.match(getnet, /<caption class="g-caption">Cuotas sin interés de Getnet\. Acreditación: en [^<]+\.<\/caption>/);
     const cuotas = getnet.match(/Ver las 5 opciones[\s\S]*?<\/table>/)[0];
@@ -602,8 +603,8 @@ test('template: the lead is two amounts with no switcher and no :has() rule', ()
 const plansOf = (id) => readData().find((e) => e.id === id).cuotas.plans.map((plan) => plan.cuotas);
 const cuotasDrawer = (id) => topicMain(id).match(/<details[^>]*><summary>Ver las \d+ opciones de cuotas sin interés<\/summary>[\s\S]*?<\/details>/)?.[0] ?? '';
 
-test('cuotas drawers: posnet, mercado-pago, payway, getnet and uala-bis list every published plan, closed', () => {
-    for (const [page, entityId] of [['posnet', 'clover'], ['mercado-pago', 'mercadopago'], ['payway', 'bna'], ['getnet', 'getnet'], ['uala-bis', 'uala']]) {
+test('cuotas drawers: clover, mercado-pago, payway, getnet and uala-bis list every published plan, closed', () => {
+    for (const [page, entityId] of [['clover', 'clover'], ['mercado-pago', 'mercadopago'], ['payway', 'bna'], ['getnet', 'getnet'], ['uala-bis', 'uala']]) {
         const drawer = cuotasDrawer(page);
         assert.ok(drawer, `${page}: cuotas drawer`);
         assert.doesNotMatch(drawer, /^<details[^>]* open/, `${page}: closed`);
@@ -616,20 +617,20 @@ test('cuotas drawers: posnet, mercado-pago, payway, getnet and uala-bis list eve
 });
 
 test('cuotas drawers hold the cuotas notes, and the notes drawer no longer repeats them', () => {
-    assert.match(cuotasDrawer('posnet'), /Monotributistas: 2 y 3 cuotas sin costo financiero/);
+    assert.match(cuotasDrawer('clover'), /Monotributistas: 2 y 3 cuotas sin costo financiero/);
     assert.match(cuotasDrawer('mercado-pago'), /Costos de cuotas vigentes desde el 10 de febrero de 2026/);
     assert.match(cuotasDrawer('payway'), /Costos de cuotas vigentes desde el 30 de mar de 2026/);
     assert.match(cuotasDrawer('payway'), /Cuotas MiPyME/);
     assert.match(cuotasDrawer('getnet'), /hasta 3,06\s%\s\+\sIVA/);
-    for (const page of ['posnet', 'mercado-pago', 'payway', 'getnet']) {
+    for (const page of ['clover', 'mercado-pago', 'payway', 'getnet']) {
         const outside = topicMain(page).replace(cuotasDrawer(page), '');
         assert.doesNotMatch(outside, /Costos de cuotas vigentes|Cuotas MiPyME|2 y 3 cuotas sin costo|hasta 3,06\s%/, `${page}: cuotas notes live in the cuotas drawer`);
     }
 });
 
-test('posnet and payway: the monotributista line gives the débito amount, 100.000 minus the wait', () => {
+test('clover and payway: the monotributista line gives the débito amount, 100.000 minus the wait', () => {
     const inflation = inflationSource().monthly;
-    for (const [page, entityId] of [['posnet', 'clover'], ['payway', 'bna']]) {
+    for (const [page, entityId] of [['clover', 'clover'], ['payway', 'bna']]) {
         const entity = readData().find((e) => e.id === entityId);
         const debit = entity.fees.find((f) => /Débito/.test(f.concept));
         const expected = Math.round(100000 - waitingCost(100000, termCalendarDays(debit.term), inflation));
@@ -639,8 +640,8 @@ test('posnet and payway: the monotributista line gives the débito amount, 100.0
     assert.doesNotMatch(topicMain('getnet'), /Si sos monotributista/);
 });
 
-test('posnet: "Fiserv no publica la comisión de la terminal" is visible under the table, not in a drawer', () => {
-    const main = topicMain('posnet');
+test('clover: "Fiserv no publica la comisión de la terminal" is visible under the table, not in a drawer', () => {
+    const main = topicMain('clover');
     assert.match(main, /<p class="topic-terminal">Fiserv no publica la comisión de la terminal\.<\/p>/);
     assert.equal((main.replace(/<details[\s\S]*?<\/details>/g, '').match(/Fiserv no publica/g) || []).length, 1);
     assert.equal((main.match(/Fiserv no publica/g) || []).length, 1, 'said once');
@@ -688,7 +689,7 @@ test('mercado-pago: the spread line is recomputed from ratesByProvince', () => {
 
 test('every topic page with a cuotas source links it inside the cuotas drawer', () => {
     const entities = readData();
-    const slugs = { mercadopago: 'mercado-pago', bna: 'payway', clover: 'posnet', uala: 'uala-bis', getnet: 'getnet', naranjax: 'naranja-x' };
+    const slugs = { mercadopago: 'mercado-pago', bna: 'payway', clover: 'clover', uala: 'uala-bis', getnet: 'getnet', naranjax: 'naranja-x' };
     for (const [id, slug] of Object.entries(slugs)) {
         const { cuotas } = entities.find((e) => e.id === id);
         if (!cuotas?.url || !cuotas.plans?.length) continue;

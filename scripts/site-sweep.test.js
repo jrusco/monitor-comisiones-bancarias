@@ -24,7 +24,7 @@ try {
 const root = path.join(__dirname, '..');
 const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const WIDTHS = [320, 390, 1440];
-const TOPIC_SLUGS = ['posnet', 'mercado-pago', 'uala-bis', 'getnet', 'naranja-x', 'payway'];
+const TOPIC_SLUGS = ['clover', 'mercado-pago', 'uala-bis', 'getnet', 'naranja-x', 'payway'];
 const TOPIC_WIDTHS = [320, 360, 390, 1440];
 const headersText = fs.readFileSync(path.join(root, '_headers'), 'utf8');
 const cspPolicy = headersText.match(/Content-Security-Policy(?:-Report-Only)?: (.+)$/m)[1];
