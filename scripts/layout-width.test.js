@@ -106,6 +106,8 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
     });
 
     const failures = {
+        overflow: [],
+        required: [],
         left: [],
         right: [],
         containers: [],
@@ -207,7 +209,17 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             width: el.getBoundingClientRect().width,
                         }));
 
-                        const notes = unique(['.topic-lead-note', '.topic-lead-fork', '.topic-terminal', '.guide-meta', '.u-notes', '.u-sources', '.u-verified']).map(({ sel, el }) => ({
+                        const requiredByKind = {
+                            home: ['.qa-list', '.qa p', '.u-table', '.u-notes', '.u-sources', '.u-verified'],
+                            topic: ['.topic-page', '.topic-answer', '.topic-lead .g-keep', '.topic-lead-note', '.topic-table'],
+                            guide: ['.guide-page', '.g-answer', '.guide-meta', '.g-keep', '.g-sec p', '.g-sec .guide-list li'],
+                            cambios: ['.page-column', '.page-intro', '.changelog-list'],
+                        };
+                        const missingRequired = requiredByKind[kind].filter(
+                            (sel) => ![...document.querySelectorAll(sel)].some(visible)
+                        );
+
+                        const notes = unique(['.topic-lead-note', '.topic-lead-fork', '.topic-lead .provider-stale', '.topic-terminal', '.guide-meta', '.u-notes', '.u-sources', '.u-verified']).map(({ sel, el }) => ({
                             sel,
                             maxWidth: getComputedStyle(el).maxWidth,
                             width: el.getBoundingClientRect().width,
@@ -248,11 +260,32 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             ddBottoms: [...keep.querySelectorAll('dd')].map((dd) => dd.getBoundingClientRect().bottom),
                         } : null;
 
-                        return { H, left, right, containers, notes, prose, lead };
+                        return {
+                            H,
+                            left,
+                            right,
+                            containers,
+                            notes,
+                            prose,
+                            lead,
+                            missingRequired,
+                            overflow: {
+                                scrollWidth: document.documentElement.scrollWidth,
+                                innerWidth: window.innerWidth,
+                            },
+                        };
                     }, { kind: pageDef.kind, state: detailsState });
 
                     const at = `${pageDef.name}@${width}px (${detailsState})`;
                     const { H } = metrics;
+
+                    if (metrics.overflow.scrollWidth !== metrics.overflow.innerWidth) {
+                        failures.overflow.push(`${at}: scrollWidth ${metrics.overflow.scrollWidth} != innerWidth ${metrics.overflow.innerWidth}`);
+                    }
+
+                    for (const sel of metrics.missingRequired) {
+                        failures.required.push(`${at}: required selector ${sel} matched no visible element`);
+                    }
 
                     for (const item of metrics.left) {
                         if (Math.abs(item.left - H.left) > 2) {
@@ -350,6 +383,8 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
         await new Promise((resolve) => server.close(resolve));
     }
 
+    assert.deepEqual(failures.overflow, [], 'no horizontal overflow');
+    assert.deepEqual(failures.required, [], 'required selectors present and visible');
     assert.deepEqual(failures.left, [], 'shared left edge');
     assert.deepEqual(failures.right, [], 'no dead right gutter on shell elements at >=1024px');
     assert.deepEqual(failures.containers, [], 'containers fill the shell');
