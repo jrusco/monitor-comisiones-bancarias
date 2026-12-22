@@ -167,7 +167,7 @@ function exampleAmounts(ctx) {
         const commission = Math.round(SALE * rate.ratio);
         const vat = Math.round(commission * iva);
         const wait = days ? Math.round(waitingCost(SALE, days, inflation)) : 0;
-        return { rate, commission, vat, wait, keep: SALE - commission - vat - wait };
+        return { rate, commission, vat, wait, keep: SALE - commission - vat, keepToday: SALE - commission - vat - wait };
     };
     return { now: build('En el momento', 0), later: build('10 días', 10) };
 }
@@ -192,9 +192,9 @@ ${row(`Comisión`, md('[^dj-mercadopago]'), now.commission, later.commission,
     `<span class="g-sub">${nbspPercents(esc(rateText(now.rate.text)))}</span>`,
     `<span class="g-sub">${nbspPercents(esc(rateText(later.rate.text)))}</span>`)}
 ${row(`IVA de la comisión, ${formatNumber(ctx.num('iva_general') * 100, 0)}\u00a0%`, md('[^iva_general]'), now.vat, later.vat, '', '')}
-${row('Costo de esperar', later.wait ? md('[^indec_ipc]') : '', now.wait, later.wait, '', '')}
+${row('Costo de esperar (en pesos de hoy, no se descuenta del depósito)', later.wait ? md('[^indec_ipc]') : '', now.wait, later.wait, '', '')}
 </tbody></table>
-<p>Si esperás 10 días, te quedan ${pesos(later.keep - now.keep)} más. Si sos responsable inscripto, el IVA de la comisión lo recuperás: lo descontás del IVA que le pagás a ARCA${md('[^monotributo_iva]')}.</p>
+<p>Si esperás 10 días, cobrás ${pesos(later.keep - now.keep)} más: te depositan ${pesos(later.keep)} en vez de ${pesos(now.keep)}. Descontado lo que pierde la plata por esperar, equivalen a ${pesos(later.keepToday)} de hoy: ${pesos(later.keepToday - now.keepToday)} más en pesos de hoy. Si sos responsable inscripto, el IVA de la comisión lo recuperás: lo descontás del IVA que le pagás a ARCA${md('[^monotributo_iva]')}.</p>
 <p>Después pueden descontarte dos cosas más:</p>
 <ul class="guide-list">
 <li>${md(`**Impuesto al cheque, ${cheque}\u00a0%.** Si la plata entra en una cuenta bancaria: ${pesos(SALE * asNumber(cheque) / 100)} de ${pesos(SALE)}[^icyd_alicuota].`)}</li>
