@@ -13,7 +13,7 @@ const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, markStale, buildTime } = require('./verification-date');
 const { rateHtml } = require('./render-provider-html');
-const { unifiedTableHtml, verifiedInnerHtml } = require('./render-home-table');
+const { unifiedTableHtml, mercadoPagoTablePayload, verifiedInnerHtml } = require('./render-home-table');
 const { faqPlainTextFromHtml } = require('./faq-plain-text');
 const { siteNavHtml, footerNavHtml } = require('./site-nav');
 const { OG_IMAGE_HOME } = require('./layout');
@@ -325,7 +325,8 @@ function buildPage(entities, html) {
     fill('footer-verified', verifiedInnerHtml(summary.datetime));
     // The calculator reads this instead of fetching data.json, so it always
     // matches the prerendered HTML and has no network request to fail.
-    fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>`);
+    fill('data', `<script type="application/json" id="datos">${scriptJson(entities)}</script>
+    <script type="application/json" id="provincias-tabla">${scriptJson(mercadoPagoTablePayload(entities))}</script>`);
 
     html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(pageTitle(monthLabel))}</title>`);
     const imageAlt = `cobrocontarjeta.com.ar: ¿Cuánto te cobran por vender con tarjeta? Logos de ${entityList}.`;

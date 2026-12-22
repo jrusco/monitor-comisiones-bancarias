@@ -7,7 +7,7 @@ const path = require('path');
 const fees = require('./fees/index.js');
 const { buildPageHtml } = require('./build-pages');
 const { publishedPageDefs } = require('./page-registry');
-const { RI_NOTE, monotributoDebitLine, renderLeadMoney, leadAmount, leadCells, SALE } = require('./topic-lead');
+const { RI_NOTE, monotributoDebitLine, renderLeadMoney, leadAmount, leadCells, waitingNoteText, SALE } = require('./topic-lead');
 const { waitingCost, termCalendarDays, inflationSource } = require('./waiting-cost');
 
 const root = path.join(__dirname, '..');
@@ -18,9 +18,10 @@ const FEE = (rate, term, concept = 'Crédito') => ({ concept, term, rate });
 
 const pageHtml = (id) => buildPageHtml(publishedPageDefs().find((p) => p.id === id), { entities, changelog: [] });
 const keepAmounts = (html) => [...html.matchAll(/<dd><strong>(\$[\d.]+)<\/strong><\/dd>/g)].map((m) => m[1]);
+const waitNotes = (html) => [...html.matchAll(/<p class="topic-lead-note topic-lead-wait">([\s\S]*?)<\/p>/g)].map((m) => m[1]);
 const numeric = (text) => Number(text.replace(/[$.]/g, ''));
 
-test('lead amount = sale minus commission with IVA (fees.calculate) minus the cost of waiting', () => {
+test('lead amount = sale minus commission with IVA only; the wait stays a separate note', () => {
     const entity = SYNTHETIC();
     const fee = FEE('2% + IVA', '10 días');
     const out = leadAmount(entity, fee, { inflation: INFLATION.monthly });
@@ -29,8 +30,10 @@ test('lead amount = sale minus commission with IVA (fees.calculate) minus the co
     assert.equal(Math.round(out.commissionWithIva), 2420);
     assert.equal(out.wait, waitingCost(SALE, 10, INFLATION.monthly));
     assert.equal(Math.round(out.wait), 723);
-    assert.equal(out.keep, Math.round(SALE - 2420 - waitingCost(SALE, 10, INFLATION.monthly)));
-    assert.equal(out.keep, 96857);
+    assert.equal(out.keep, Math.round(SALE - 2420));
+    assert.equal(out.keep, 97580);
+    assert.equal(out.keepToday, Math.round(SALE - 2420 - waitingCost(SALE, 10, INFLATION.monthly)));
+    assert.equal(out.keepToday, 96857);
     assert.equal(out.atLeast, false);
 });
 
@@ -85,21 +88,22 @@ test('each amount reads as a sentence, and one line says what is already taken o
     const html = renderLeadMoney({ entity, cases, entities: [entity], inflation: { monthly: 0.03, verified: '2026-11-01' } });
     assert.match(html, /<dt>Si vendés \$100\.000 a, te quedan<\/dt>/);
     assert.match(html, /<dt>Si vendés \$100\.000 b, te quedan<\/dt>/);
-    assert.match(html, /Ya descontamos las comisiones, el IVA y lo que pierde la plata por esperar\. <a href="\/guia\/#ejemplo">Cómo lo calculamos<\/a>\./);
+    assert.match(html, /Ya descontamos las comisiones y el IVA\. <a href="\/guia\/#ejemplo">Cómo lo calculamos<\/a>\./);
+    assert.match(html, /Si descontás lo que pierde la plata por esperar 10 días, equivale a unos \$96\.600 de hoy\./);
     assert.doesNotMatch(html, /INDEC|inflación de/, 'the inflation rate and its date live on /guia/');
     assert.doesNotMatch(html, /responsable inscripto/, 'that sentence lives in the notes drawer');
     assert.match(RI_NOTE, /responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA/);
     assert.doesNotMatch(html, /Es el peor caso/);
 });
 
-test('providers that publish ceilings say so once: "Es el peor caso. Con tu contrato puede ser más."', () => {
+test('providers that publish ceilings say so once: "Calculado con la comisión máxima publicada. Con tu contrato puede quedarte más."', () => {
     const entity = SYNTHETIC({ ratesAreMaximum: true });
     const cases = [
         { label: 'a', fee: FEE('2% + IVA', '1 día hábil', 'Débito') },
         { label: 'b', fee: FEE('3% + IVA', '8 días hábiles') },
     ];
     const html = renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION });
-    assert.equal((html.match(/Es el peor caso\. Con tu contrato puede ser más\./g) || []).length, 1);
+    assert.equal((html.match(/Calculado con la comisión máxima publicada\. Con tu contrato puede quedarte más\./g) || []).length, 1);
     assert.doesNotMatch(html, /Te quedan al menos/);
 });
 
@@ -113,6 +117,16 @@ test('the lead marks inflation older than 90 days as stale, and only then', () =
     assert.match(stale, /class="provider-stale">La inflación del cálculo se verificó hace más de 90 días/);
     const fresh = renderLeadMoney({ entity, cases, entities: [entity], inflation: INFLATION });
     assert.doesNotMatch(fresh, /provider-stale/);
+    const instant = renderLeadMoney({
+        entity,
+        cases: [
+            { label: 'a', fee: FEE('2% + IVA', 'En el momento') },
+            { label: 'b', fee: FEE('3% + IVA', 'Inmediato') },
+        ],
+        entities: [entity],
+        inflation: { monthly: 0.022, verified: '2026-06-01' },
+    });
+    assert.doesNotMatch(instant, /provider-stale|topic-lead-wait/, 'no waiting note, no inflation warning');
 });
 
 test('the optional fork line sits under the cells', () => {
@@ -126,7 +140,7 @@ test('the optional fork line sits under the cells', () => {
     assert.match(html, /Si sos monotributista, el IVA es tuyo\./);
 });
 
-test('every lead on the six topic pages is 2 amounts, each commission-with-IVA and waiting-cost exact', () => {
+test('every lead on the six topic pages is 2 amounts, each commission-with-IVA exact, with waiting notes separate', () => {
     const inflation = inflationSource().monthly;
     const pages = {
         clover: 'clover', 'mercado-pago': 'mercadopago', 'uala-bis': 'uala', getnet: 'getnet', 'naranja-x': 'naranjax', payway: 'bna',
@@ -136,32 +150,56 @@ test('every lead on the six topic pages is 2 amounts, each commission-with-IVA a
         const shown = keepAmounts(html);
         assert.equal(shown.length, 2, `${id} shows 2 lead amounts`);
         const entity = entities.find((e) => e.id === entityId);
-        // Each shown amount is reachable from some fee row of the provider by the same arithmetic.
+        // Each shown amount is reachable from some fee row of the provider by commission + IVA only.
         const reachable = new Set(entity.fees.map((fee) => {
             const opt = fees.options([entity], fees.paymentType(fee.concept)).find((o) => o.term === fee.term);
             if (!opt) return null;
             const calc = fees.calculate(opt, SALE, !fees.lacksIVA(fee));
-            return Math.round(calc.keepMin - waitingCost(SALE, termCalendarDays(fee.term), inflation));
+            return Math.round(calc.keepMin);
         }).filter((n) => n !== null));
-        for (const amount of shown) assert.ok(reachable.has(numeric(amount)), `${id}: ${amount} is not commission + IVA + waiting cost of any fee row`);
+        for (const amount of shown) assert.ok(reachable.has(numeric(amount)), `${id}: ${amount} is not commission + IVA of any fee row`);
+        // Waiting cost is never folded into "te quedan"; delayed cases get a separate today's-pesos note.
+        const delayed = entity.fees.filter((fee) => termCalendarDays(fee.term) > 0);
+        const notes = waitNotes(html);
+        const expectedNotes = id === 'clover' || id === 'payway'
+            ? 2
+            : ['mercado-pago', 'getnet'].includes(id) ? 1 : 0;
+        assert.equal(notes.length, expectedNotes, `${id}: ${expectedNotes} waiting notes`);
+        if (expectedNotes) {
+            assert.ok(delayed.length >= expectedNotes, `${id}: has delayed fees`);
+            for (const note of notes) assert.match(note, /^.*Si descontás lo que pierde la plata por esperar .*, equivale a unos \$[\d.]+ de hoy\.$/);
+        }
     }
 });
 
-test('the Mercado Pago lead for Buenos Aires equals the /guia/ worked example', () => {
+test('waitingNoteText uses the term and today\'s pesos, without "te quedan"', () => {
+    const note = waitingNoteText({
+        label: 'con crédito y cobrás a los 10 días',
+        term: '10 días',
+        keepToday: 93953,
+    });
+    assert.equal(note, 'Con crédito. Si descontás lo que pierde la plata por esperar 10 días, equivale a unos $93.953 de hoy.');
+    assert.doesNotMatch(note, /te quedan|tasa|tarifa|arancel/i);
+});
+
+test('the Mercado Pago lead for Buenos Aires is commission + IVA, and its waiting note matches /guia/', () => {
     const guia = pageHtml('guia');
     const guiaKeep = [...guia.matchAll(/<dl class="g-keep">[\s\S]*?<\/dl>/g)][0][0]
         .match(/<strong>(\$[\d.]+)<\/strong>/g).map((m) => m.replace(/<\/?strong>/g, ''));
     assert.equal(guiaKeep.length, 2);
-    assert.deepEqual(keepAmounts(pageHtml('mercado-pago')), guiaKeep);
+    const mpHtml = pageHtml('mercado-pago');
+    assert.deepEqual(keepAmounts(mpHtml), [guiaKeep[0], '$94.676']);
+    assert.match(guia, /\$93\.953 de hoy/);
+    assert.deepEqual(waitNotes(mpHtml), ['Con crédito. Si descontás lo que pierde la plata por esperar 10 días, equivale a unos $93.953 de hoy.']);
 });
 
-test('monotributoDebitLine: 0 % commission leaves the sale minus the wait, and fails when the note disappears', () => {
+test('monotributoDebitLine: 0 % commission leaves the full sale, with the wait as a separate today\'s-pesos note', () => {
     const entity = SYNTHETIC({ notes: ['Monotributistas: 0\u00a0% en débito.'] });
     const fee = FEE('1% + IVA', '1 día hábil', 'Débito');
     const wait = waitingCost(SALE, termCalendarDays('1 día hábil'), INFLATION.monthly);
     const line = monotributoDebitLine({ entity, fee, inflation: INFLATION });
-    const expected = `$${Math.round(SALE - wait).toLocaleString('es-AR')}`;
-    assert.equal(line, `Si sos monotributista, el débito cuesta 0&nbsp;%. Igual te quedan&nbsp;${expected}, porque la plata se acredita en 1 día hábil.`);
+    const today = `$${Math.round(SALE - wait).toLocaleString('es-AR')}`;
+    assert.equal(line, `Si sos monotributista, el débito cuesta 0&nbsp;%. Te quedan&nbsp;$100.000. Si descontás lo que pierde la plata por esperar 1 día hábil, equivale a unos ${today} de hoy.`);
     assert.throws(() => monotributoDebitLine({ entity: SYNTHETIC({ notes: ['otra cosa'] }), fee, inflation: INFLATION }), /no longer say/);
     assert.throws(() => monotributoDebitLine({ entity: SYNTHETIC(), fee, inflation: INFLATION }), /no longer say/);
 });

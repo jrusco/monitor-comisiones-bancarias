@@ -853,6 +853,7 @@ module.exports = (function () {
         DEFAULT_PROVINCE,
         provinces,
         provinceLabel,
+        provinceAnnounceWhere,
         provinceSelectHtml,
         mercadoPagoProvinceAnnounce,
         withProvince,

@@ -862,6 +862,7 @@ const IVA = 0.21;
         DEFAULT_PROVINCE,
         provinces,
         provinceLabel,
+        provinceAnnounceWhere,
         provinceSelectHtml,
         mercadoPagoProvinceAnnounce,
         withProvince,

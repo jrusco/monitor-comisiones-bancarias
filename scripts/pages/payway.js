@@ -37,7 +37,7 @@ function renderBody({ entities }) {
     const debit = needFee(payway, 'débito', (c) => /Débito/.test(c));
     const credit = needFee(payway, 'crédito', (c) => /Crédito/.test(c));
 
-    const answerHtml = 'Payway es la empresa de cobro de las terminales de Banco Nación. Publica sus comisiones máximas en su ayuda oficial.';
+    const answerHtml = 'Payway es la empresa de cobro de las terminales de Banco Nación. Publica sus comisiones máximas en su página de ayuda oficial.';
 
     const fork = monotributoDebitLine({ entity: payway, fee: debit });
     const leadHtml = renderLeadMoney({

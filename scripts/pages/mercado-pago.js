@@ -2,7 +2,7 @@
 
 const { rateCell } = require('../render-provider-html');
 const { topicSectionHtml, drawerHtml, entityById, renderEntitySurfaceTable, renderTopicCuotasSection, webPageJsonLd } = require('../topic-page');
-const { renderLeadMoney, leadCells, SALE } = require('../topic-lead');
+const { renderLeadMoney, leadCells, waitingNoteText, SALE } = require('../topic-lead');
 const { inflationSource } = require('../waiting-cost');
 const { pesos } = require('../guide-components');
 const { pageLastmodIso } = require('../sitemap');
@@ -93,18 +93,21 @@ function spreadLine(entities) {
 }
 
 // What the page shows for every province, read by scripts/mercado-pago-province.js when the
-// reader picks one: the two lead amounts and the four commission cells of the table.
-// Built from the same renderers as the page, so Buenos Aires matches the HTML next to it.
+// reader picks one: the two lead amounts, their waiting notes and the four commission cells
+// of the table. Built from the same renderers as the page, so Buenos Aires matches the HTML
+// next to it.
 function provincePayload(entities) {
     const inflation = inflationSource().monthly;
     const provinces = {};
     for (const province of fees.provinces(entities)) {
         const view = fees.withProvince(entities, province);
         const mp = entityById(view, 'mercadopago');
-        const keep = leadCells(mp, leadCases(mp), { amount: SALE, inflation }).map((c) => pesos(c.keep));
+        const lead = leadCells(mp, leadCases(mp), { amount: SALE, inflation });
+        const keep = lead.map((c) => pesos(c.keep));
+        const wait = lead.filter((c) => c.calendarDays > 0).map(waitingNoteText);
         const cells = [...renderEntitySurfaceTable(mp, view).tableHtml.matchAll(/<td role="cell" class="num">([\s\S]*?)<\/td>/g)].map((m) => m[1]);
         if (cells.length !== 4) throw new Error(`mercado-pago page: expected 4 commission cells for ${province}, got ${cells.length}`);
-        provinces[province] = { label: fees.provinceLabel(province), keep, cells };
+        provinces[province] = { label: fees.provinceLabel(province), keep, wait, cells };
     }
     return { default: fees.DEFAULT_PROVINCE, provinces };
 }
