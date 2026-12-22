@@ -152,7 +152,7 @@ test('Otras comisiones por tema lists the 6 published topic pages', () => {
     const html = builtGuia();
     const block = html.match(/id="guia-siblings">[\s\S]*?<\/section>/)[0];
     const hrefs = [...block.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ['/posnet/', '/mercado-pago/', '/uala-bis/', '/getnet/', '/naranja-x/', '/payway/']);
+    assert.deepEqual(hrefs, ['/clover/', '/mercado-pago/', '/uala-bis/', '/getnet/', '/naranja-x/', '/payway/']);
 });
 
 test('no inline script, handler or style attribute in the guide body; the only page script is guia-details.js', () => {

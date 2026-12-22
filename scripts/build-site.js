@@ -13,7 +13,7 @@ const PUBLISHED = [
     'index.html',
     'guia/index.html',
     'cambios/index.html',
-    'posnet/index.html',
+    'clover/index.html',
     'mercado-pago/index.html',
     'uala-bis/index.html',
     'getnet/index.html',

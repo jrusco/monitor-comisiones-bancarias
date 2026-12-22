@@ -196,7 +196,7 @@ function buildPage(entities, html) {
         },
         {
             q: '¿Cuánto cobra Clover de comisión por cobrar con débito, crédito y QR?',
-            a: `Clover cobra ${rateHtml(cloverDebit)} en débito, con acreditación ${whenText(cloverDebit.term)}, y ${rateHtml(cloverCredit)} en crédito en 1 pago, con acreditación ${whenText(cloverCredit.term)}. ${esc(cloverMono.match(/^[^,.]*/)[0])}. <a href="/posnet/">Compará el posnet Clover</a>.`
+            a: `Clover cobra ${rateHtml(cloverDebit)} en débito, con acreditación ${whenText(cloverDebit.term)}, y ${rateHtml(cloverCredit)} en crédito en 1 pago, con acreditación ${whenText(cloverCredit.term)}. ${esc(cloverMono.match(/^[^,.]*/)[0])}. <a href="/clover/">Ver comisiones de Clover</a>.`
         },
         {
             // MODO sets no fee of its own: the figures are Payway's and Clover's QR rows.
@@ -316,7 +316,7 @@ function buildPage(entities, html) {
     }));
     fill(
         'lead',
-        `Compará las comisiones oficiales de ${entities.length} formas de cobro, incluidas las terminales <a href="/posnet/">posnet</a>.`,
+        `Compará las comisiones oficiales de ${entities.length} formas de cobro, incluidas las terminales posnet, actualizadas a ${monthLabel}.`,
     );
     fill(
         'comparacion-lead',

@@ -46,6 +46,14 @@ const publishedHtmlPages = () => {
     return ['index.html', '404.html', ...publishedSecondaryPaths()].filter((p) => fs.existsSync(path.join(root, p)));
 };
 
+test('_redirects sends the old /posnet/ URLs to /clover/ with 301', () => {
+    const redirects = fs.readFileSync(path.join(root, '_redirects'), 'utf8');
+    for (const from of ['/posnet/', '/posnet', '/posnet/index.html']) {
+        const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        assert.match(redirects, new RegExp(`^${escaped} /clover/ 301$`, 'm'));
+    }
+});
+
 test('every sha256 in _headers matches an inline block or attribute in a page or favicon.svg', () => {
     const present = new Set(publishedHtmlPages().flatMap((page) =>
         inlineHashes(fs.readFileSync(path.join(root, page), 'utf8')).map((h) => h.hash)));
@@ -147,7 +155,7 @@ test('HTML and data revalidate; hashed-name-free assets cache for one day', () =
         const hit = cacheRules.filter((r) => matches(r.pattern, url));
         return hit.length ? hit[0].headers.find(([n]) => n.toLowerCase() === 'cache-control')[1] : null;
     };
-    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/cambios/', '/posnet/', '/mercado-pago/', '/uala-bis/', '/getnet/', '/naranja-x/', '/payway/', '/data.json']) {
+    for (const url of ['/', '/index.html', '/404.html', '/guia/', '/cambios/', '/clover/', '/mercado-pago/', '/uala-bis/', '/getnet/', '/naranja-x/', '/payway/', '/data.json']) {
         assert.equal(cache(url), 'public, max-age=0, must-revalidate', url);
     }
     for (const url of ['/tailwind.min.css', '/scripts/app.js', '/scripts/fees.js', '/scripts/guia-details.js', '/assets/fonts/x.woff2',

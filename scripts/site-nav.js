@@ -13,7 +13,7 @@ const MAIN_NAV = [
 ];
 
 const TOPIC_NAV = [
-    { id: 'posnet', label: 'Posnet' },
+    { id: 'clover', label: 'Clover' },
     { id: 'mercado-pago', label: 'Mercado Pago por provincia' },
     { id: 'uala-bis', label: 'Ualá Bis' },
     { id: 'getnet', label: 'Getnet' },
