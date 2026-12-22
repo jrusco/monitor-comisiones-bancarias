@@ -7,6 +7,7 @@ const {
     renderProviderFeeTable,
     providerFootHtml,
     providerNoteItems,
+    embedProviderNamesInPlain,
     sharedValue,
     buildTime,
 } = require('./render-provider-html');
@@ -71,6 +72,7 @@ function topicSectionHtml({
     metaHtml,
     providerName,
     tableHtml,
+    terminalHtml = '',
     extraFacts = [],
     drawers = [],
 }) {
@@ -102,7 +104,8 @@ ${leadHtml}
                     <h2 id="topic-table-title" class="sr-only">Comisiones de ${esc(providerName)}</h2>
 ${tableHtml}
                     ${metaHtml}
-                </section>
+                </section>${terminalHtml ? `
+                <p class="topic-terminal">${terminalHtml}</p>` : ''}
 ${drawersBlock}
             </div>
         </div>`;
@@ -121,7 +124,7 @@ function renderEntitySurfaceTable(entity, entities) {
         tableHtml: renderProviderFeeTable(entity, entities, now, { includeNotes: false, includeFoot: false }),
         metaHtml: providerFootHtml(entity, now),
         // The lead already says "Tu contrato puede tener una comisión menor".
-        noteItems: providerNoteItems(entity, entities).filter((n) => !CEILING_NOTE.test(n)),
+        noteItems: providerNoteItems(entity, entities, { cuotas: !entity.cuotas?.plans?.length }).filter((n) => !CEILING_NOTE.test(n)),
     };
 }
 
@@ -139,7 +142,7 @@ function cuotasPlanCell(entity, plan) {
  * commission + financing cost. The payout term is the same on every row, so it sits in the
  * caption instead of a column.
  */
-function renderTopicCuotasSection(entity) {
+function renderTopicCuotasSection(entity, entities = [entity]) {
     const cuotas = entity.cuotas;
     if (!cuotas?.plans?.length) return '';
     const plans = [...cuotas.plans].sort((a, b) => a.cuotas - b.cuotas);
@@ -153,13 +156,15 @@ function renderTopicCuotasSection(entity) {
                             <th scope="row">${plan.cuotas} cuotas</th>
                             <td class="num">${cuotasPlanCell(entity, plan)}</td>
                         </tr>`).join('');
+    const notes = (cuotas.notes || []).map((n) => `<li>${embedProviderNamesInPlain(n, entities)}</li>`).join('');
     return drawerHtml({
         summary: `Ver las ${plans.length} opciones de cuotas sin interés`,
         bodyHtml: `<table class="faq-table">
                         ${caption}
                         <thead><tr><th scope="col">Plan</th><th scope="col" class="num">Comisión + costo financiero + IVA</th></tr></thead>
                         <tbody>${rows}</tbody>
-                    </table>`,
+                    </table>${notes ? `
+                    <ul class="provider-notes">${notes}</ul>` : ''}`,
     });
 }
 

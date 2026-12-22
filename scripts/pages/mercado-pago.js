@@ -1,7 +1,7 @@
 'use strict';
 
 const { rateCell } = require('../render-provider-html');
-const { topicSectionHtml, drawerHtml, entityById, renderEntitySurfaceTable, webPageJsonLd } = require('../topic-page');
+const { topicSectionHtml, drawerHtml, entityById, renderEntitySurfaceTable, renderTopicCuotasSection, webPageJsonLd } = require('../topic-page');
 const { renderLeadMoney, leadCells, SALE } = require('../topic-lead');
 const { inflationSource } = require('../waiting-cost');
 const { pesos } = require('../guide-components');
@@ -140,7 +140,7 @@ function renderBody({ entities }) {
         providerName: fees.displayName(mp.name),
         tableHtml,
         extraFacts: factsRendered,
-        drawers: renderProvinceDrawers(mp, entities),
+        drawers: [...renderProvinceDrawers(mp, entities), renderTopicCuotasSection(mp, entities)].filter(Boolean),
     });
     // Right after the status line the script fills when the province changes.
     return `${html}

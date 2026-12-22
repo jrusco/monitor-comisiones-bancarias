@@ -7,7 +7,7 @@ const path = require('path');
 const fees = require('./fees/index.js');
 const { buildPageHtml } = require('./build-pages');
 const { publishedPageDefs } = require('./page-registry');
-const { RI_NOTE, renderLeadMoney, leadAmount, leadCells, SALE } = require('./topic-lead');
+const { RI_NOTE, monotributoDebitLine, renderLeadMoney, leadAmount, leadCells, SALE } = require('./topic-lead');
 const { waitingCost, termCalendarDays, inflationSource } = require('./waiting-cost');
 
 const root = path.join(__dirname, '..');
@@ -153,4 +153,15 @@ test('the Mercado Pago lead for Buenos Aires equals the /guia/ worked example', 
         .match(/<strong>(\$[\d.]+)<\/strong>/g).map((m) => m.replace(/<\/?strong>/g, ''));
     assert.equal(guiaKeep.length, 2);
     assert.deepEqual(keepAmounts(pageHtml('mercado-pago')), guiaKeep);
+});
+
+test('monotributoDebitLine: 0 % commission leaves the sale minus the wait, and fails when the note disappears', () => {
+    const entity = SYNTHETIC({ notes: ['Monotributistas: 0\u00a0% en débito.'] });
+    const fee = FEE('1% + IVA', '1 día hábil', 'Débito');
+    const wait = waitingCost(SALE, termCalendarDays('1 día hábil'), INFLATION.monthly);
+    const line = monotributoDebitLine({ entity, fee, inflation: INFLATION });
+    const expected = `$${Math.round(SALE - wait).toLocaleString('es-AR')}`;
+    assert.equal(line, `Si sos monotributista, el débito cuesta 0 %: te quedan ${expected}.`);
+    assert.throws(() => monotributoDebitLine({ entity: SYNTHETIC({ notes: ['otra cosa'] }), fee, inflation: INFLATION }), /no longer say/);
+    assert.throws(() => monotributoDebitLine({ entity: SYNTHETIC(), fee, inflation: INFLATION }), /no longer say/);
 });

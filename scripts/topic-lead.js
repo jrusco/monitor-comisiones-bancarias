@@ -14,6 +14,22 @@ const SALE = 100000;
 const HOW_HREF = '/guia/#ejemplo';
 const RI_NOTE = 'Si sos responsable inscripto, el IVA de la comisión lo descontás del IVA que le pagás a ARCA.';
 
+// "Monotributistas: 0 % en débito", as the data words it. The line below the lead reads this note,
+// so it cannot outlive the fact.
+const MONO_DEBIT_NOTE = /Monotributistas:\s*0\s*%\s*en\s+d[eé]bito/i;
+
+/**
+ * The monotributista fork under the lead amounts: débito costs 0 %, so only the wait is left.
+ * `fee` is the débito row whose term sets the wait. Throws if the entity's notes stop saying it.
+ */
+function monotributoDebitLine({ entity, fee, amount = SALE, inflation = inflationSource() }) {
+    if (!(entity.notes || []).some((n) => MONO_DEBIT_NOTE.test(n))) {
+        throw new Error(`topic-lead: ${entity.id} notes no longer say "Monotributistas: 0 % en débito"`);
+    }
+    const wait = waitingCost(amount, termCalendarDays(fee.term), inflation.monthly);
+    return `Si sos monotributista, el débito cuesta 0 %: te quedan ${pesos(Math.round(amount - wait))}.`;
+}
+
 // The option `fees.calculate` takes, built from one data.json fee row.
 function feeOption(entity, fee) {
     const rates = fees.parseRates(fee.rate);
@@ -81,4 +97,4 @@ ${ceiling ? `                    <p class="topic-lead-note">${ceiling}</p>\n` : 
                 </section>`;
 }
 
-module.exports = { RI_NOTE, renderLeadMoney, leadAmount, leadCells, feeOption, SALE };
+module.exports = { RI_NOTE, monotributoDebitLine, renderLeadMoney, leadAmount, leadCells, feeOption, SALE };
