@@ -26,7 +26,7 @@ function breadcrumbVisible(shortLabel) {
 }
 
 const CEILING_NOTE = /^Son las comisiones máximas que publica la fuente/;
-const ANSWER_MAX = 160;
+const ANSWER_MAX = 150;
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 

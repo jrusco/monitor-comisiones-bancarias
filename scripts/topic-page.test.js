@@ -66,7 +66,7 @@ test('clover page matches SEO title, description and WebPage JSON-LD', () => {
 
 test('clover page: the answer sentence names the provider and its debit rate', () => {
     const main = topicMain('clover');
-    assert.match(main, /<p class="topic-answer">Clover es la línea de terminales de Fiserv en Argentina\. Publica sus comisiones oficiales para débito, crédito y QR; los monotributistas tienen 0&nbsp;% en débito\.<\/p>/);
+    assert.match(main, /<p class="topic-answer">Clover es la terminal de Fiserv en Argentina\. Publica sus comisiones oficiales; monotributistas pagan 0&nbsp;% en débito\.<\/p>/);
     assert.match(main, /<h1>Comisiones de Clover \(Fiserv\)<\/h1>/);
 });
 
@@ -489,8 +489,8 @@ test('template: every provider page renders breadcrumb, H1, answer, lead, table,
     }
 });
 
-test('template: .topic-answer is at most 160 characters of plain text', () => {
-    assert.equal(ANSWER_MAX, 160);
+test('template: .topic-answer is one short sentence of at most 150 characters of plain text', () => {
+    assert.equal(ANSWER_MAX, 150);
     for (const id of TOPIC_IDS) {
         const answer = topicMain(id).match(/<p class="topic-answer">([\s\S]*?)<\/p>/)[1];
         const text = plainText(collapseSelects(answer));
@@ -499,10 +499,10 @@ test('template: .topic-answer is at most 160 characters of plain text', () => {
     }
 });
 
-test('template: an answer over 160 characters fails the build', () => {
+test('template: an answer over 150 characters fails the build', () => {
     const base = { pageId: 'x', h1: 'H', leadHtml: '<p>lead</p>', metaHtml: '', providerName: 'X', tableHtml: '' };
-    assert.throws(() => topicSectionHtml({ ...base, answerHtml: 'a'.repeat(161) }), /161 characters; the limit is 160/);
-    assert.doesNotThrow(() => topicSectionHtml({ ...base, answerHtml: `${'a'.repeat(149)} <strong>${'b'.repeat(10)}</strong>` }));
+    assert.throws(() => topicSectionHtml({ ...base, answerHtml: 'a'.repeat(151) }), /151 characters; the limit is 150/);
+    assert.doesNotThrow(() => topicSectionHtml({ ...base, answerHtml: `${'a'.repeat(139)} <strong>${'b'.repeat(10)}</strong>` }));
     assert.equal(plainText('Uno&nbsp;dos <strong>tres</strong> &amp; cuatro'), 'Uno dos tres & cuatro');
 });
 

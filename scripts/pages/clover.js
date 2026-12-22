@@ -41,7 +41,7 @@ function renderBody({ entities }) {
         { label: 'con débito', fee: debit },
         { label: 'con crédito en 1 pago', fee: credit },
     ];
-    const answerHtml = 'Clover es la línea de terminales de Fiserv en Argentina. Publica sus comisiones oficiales para débito, crédito y QR; los monotributistas tienen 0&nbsp;% en débito.';
+    const answerHtml = 'Clover es la terminal de Fiserv en Argentina. Publica sus comisiones oficiales; monotributistas pagan 0&nbsp;% en débito.';
 
     const fork = monotributoDebitLine({ entity: clover, fee: debit });
     const leadHtml = renderLeadMoney({ entity: clover, entities, cases, fork });
