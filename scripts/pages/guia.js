@@ -10,6 +10,7 @@ const ui = require('../guide-components');
 const fees = require('../fees/index.js');
 const { pageUrl } = require('../site-urls');
 const { siblingTopicLinks } = require('../site-nav');
+const { drawerHtml } = require('../topic-page');
 
 const esc = fees.escapeHtml;
 const { md, pesos } = ui;
@@ -186,6 +187,7 @@ function exampleSection(ctx) {
 </dl>
 <table class="faq-table g-example-table">
 <caption class="sr-only">De dónde sale cada número</caption>
+<colgroup><col><col class="num"><col class="num"></colgroup>
 <thead><tr><th scope="col">De ${pesos(SALE)}</th><th scope="col" class="num">En el momento</th><th scope="col" class="num">A 10 días</th></tr></thead>
 <tbody>
 ${row(`Comisión`, md('[^dj-mercadopago]'), now.commission, later.commission,
@@ -239,6 +241,7 @@ function monthCell(row, minTotal) {
 function monthlyTable(ctx) {
     let html = `<table class="faq-table g-month">
 <caption>Total por mes, porcentaje de las ventas con tarjeta y comisión. En negrita, la opción más barata con todos los costos publicados.</caption>
+<colgroup><col><col class="num"><col class="num"></colgroup>
 <thead><tr><th scope="col">Forma de cobro</th><th scope="col" class="num">Monotributista</th><th scope="col" class="num">Responsable inscripto</th></tr></thead>`;
     for (const profileKey of ['kiosco', 'almacen', 'ferreteria']) {
         const mono = monthlyRowData(ctx, profileKey, true);
@@ -283,14 +286,14 @@ function tableRenderers(ctx, sectionNum) {
             ctx.feeRowCount = t.rows.length;
             const caption = sameDate ? `Verificadas el ${esc([...dates][0])}.` : 'Cada fila lleva su fecha de verificación.';
             const body = groups.map((g) => {
-                const rows = g.rows.map((r) => `<tr><th scope="row">${r.labelHtml}${r.subHtml ? `<span class="g-sub">${r.subHtml}</span>` : ''}</th><td>${r.valueHtml}</td></tr>`).join('');
+                const rows = g.rows.map((r) => `<tr><th scope="row">${r.labelHtml}${r.subHtml ? `<span class="g-sub">${r.subHtml}</span>` : ''}</th><td class="num">${r.valueHtml}</td></tr>`).join('');
                 return `<tbody><tr class="g-group"><th scope="colgroup" colspan="2">${g.nameHtml}</th></tr>${rows}</tbody>`;
             }).join('');
-            return `<table class="faq-table g-fees"><caption>${caption}</caption><thead><tr><th scope="col">Forma de cobro y plazo de acreditación</th><th scope="col">Comisión</th></tr></thead>${body}</table>`;
+            return `<table class="faq-table g-fees"><caption>${caption}</caption><colgroup><col><col class="num"></colgroup><thead><tr><th scope="col">Forma de cobro y plazo de acreditación</th><th scope="col" class="num">Comisión</th></tr></thead>${body}</table>`;
         },
         4: (t) => {
-            const rows = t.rows.map((r) => `<tr><th scope="row">${t.inline(r[0])}</th><td>${t.inline(r[1])}${(/^[—-]$/.test(r[2]) ? '' : `<span class="g-sub">Con IVA, si sos monotributista: ${t.inline(r[2])}</span>`)}</td></tr>`).join('');
-            return `<table class="faq-table"><caption>Costo mensual de la terminal</caption><thead><tr><th scope="col">Proveedor</th><th scope="col">Costo mensual</th></tr></thead><tbody>${rows}</tbody></table>`;
+            const rows = t.rows.map((r) => `<tr><th scope="row">${t.inline(r[0])}</th><td class="num">${t.inline(r[1])}${(/^[—-]$/.test(r[2]) ? '' : `<span class="g-sub">Con IVA, si sos monotributista: ${t.inline(r[2])}</span>`)}</td></tr>`).join('');
+            return `<table class="faq-table"><caption>Costo mensual de la terminal</caption><colgroup><col><col class="num"></colgroup><thead><tr><th scope="col">Proveedor</th><th scope="col" class="num">Costo mensual</th></tr></thead><tbody>${rows}</tbody></table>`;
         },
         6: (t) => {
             if (t.index === 0) {
@@ -301,14 +304,14 @@ function tableRenderers(ctx, sectionNum) {
                     const ri = m[2].replace(/ %/g, '\u00a0%');
                     return `<tr><th scope="row">${t.inline(r[0])}</th><td class="num">${t.inline(mono)}</td><td class="num">${t.inline(ri)}</td></tr>`;
                 }).join('');
-                return `<table class="faq-table"><caption>Costo total al vendedor en 3 cuotas sin interés</caption><thead><tr><th scope="col">Proveedor</th><th scope="col" class="num">Monotributista</th><th scope="col" class="num">Responsable inscripto</th></tr></thead><tbody>${rows}</tbody></table>`;
+                return `<table class="faq-table"><caption>Costo total al vendedor en 3 cuotas sin interés</caption><colgroup><col><col class="num"><col class="num"></colgroup><thead><tr><th scope="col">Proveedor</th><th scope="col" class="num">Monotributista</th><th scope="col" class="num">Responsable inscripto</th></tr></thead><tbody>${rows}</tbody></table>`;
             }
             const rows = t.rows.map((r) => `<tr><th scope="row">${t.inline(r[0])}</th><td class="num">${t.inline(r[1].replace(/ %/g, '\u00a0%'))}</td><td class="num">${t.inline(r[2].replace(/ %/g, '\u00a0%'))}</td></tr>`).join('');
-            return `<table class="faq-table"><caption>Coeficientes publicados y lo que perdés si no los aplicás</caption><thead><tr><th scope="col">Plan</th><th scope="col" class="num">Coeficiente</th><th scope="col" class="num">Lo que perdés si cobrás precio de contado</th></tr></thead><tbody>${rows}</tbody></table>`;
+            return `<table class="faq-table"><caption>Coeficientes publicados y lo que perdés si no los aplicás</caption><colgroup><col><col class="num"><col class="num"></colgroup><thead><tr><th scope="col">Plan</th><th scope="col" class="num">Coeficiente</th><th scope="col" class="num">Lo que perdés si cobrás precio de contado</th></tr></thead><tbody>${rows}</tbody></table>`;
         },
         7: (t) => {
             const rows = t.rows.map((r) => `<tr><th scope="row">${t.inline(r[0])}<span class="g-sub">${t.inline(r[1])} por mes con tarjeta</span></th><td class="num">${t.inline(r[2])}</td><td class="num">${t.inline(r[3])}</td></tr>`).join('');
-            return `<table class="faq-table"><caption>Ventas con tarjeta que suponemos por mes</caption><thead><tr><th scope="col">Comercio</th><th scope="col" class="num">Débito</th><th scope="col" class="num">Crédito en 1 pago</th></tr></thead><tbody>${rows}</tbody></table>`;
+            return `<table class="faq-table"><caption>Ventas con tarjeta que suponemos por mes</caption><colgroup><col><col class="num"><col class="num"></colgroup><thead><tr><th scope="col">Comercio</th><th scope="col" class="num">Débito</th><th scope="col" class="num">Crédito en 1 pago</th></tr></thead><tbody>${rows}</tbody></table>`;
         },
     };
     const render = renderers[sectionNum];
@@ -350,6 +353,68 @@ function exampleReceipts(ctx) {
     };
 }
 
+function renderTakeaway(markdown) {
+    const html = renderGuideMarkdown(markdown, RENDER_OPTS).bodyHtml;
+    return replaceSectionRefs(nbspPercents(html))
+        .replace(/<p>/g, '<p class="g-takeaway">')
+        .replace(/<ul class="guide-list">/g, '<ul class="guide-list g-takeaways">');
+}
+
+function countFootnotes(html) {
+    return new Set([...html.matchAll(/href="#fn-([^"]+)"/g)].map((m) => m[1])).size;
+}
+
+function sectionTakeaway(section, ctx) {
+    switch (section.num) {
+        case 1: {
+            const now = mpFee(ctx, 'En el momento').text;
+            const later = mpFee(ctx, '10 días').text;
+            const getnet = ars(ctx.num('getnet_terminal'));
+            return [
+                '- **No hay un tope legal de comisión.** Cada procesador y agregador publica su propia comisión.',
+                '- **Si sos monotributista, la comisión de débito con Payway es 0 %.** Pagás la conectividad de la terminal.',
+                `- **Cobrar en el momento tiene precio.** Mercado Pago Point cobra ${now} contra ${later} a 10 días.`,
+                '- **El IVA de la comisión es costo si sos monotributista.** Un responsable inscripto lo recupera como crédito fiscal.',
+                `- **La terminal «gratis» dura 12 meses.** Getnet cobra ${getnet} + IVA por mes desde el mes 13.`,
+            ].join('\n');
+        }
+        case 2: {
+            const debit = rateExtremes(ctx, 'Débito');
+            const credit = rateExtremes(ctx, 'Crédito');
+            return `Cobrar con tarjeta cuesta de ${debit.min} % + IVA a ${debit.max} % + IVA en débito, y de ${credit.min} % + IVA a ${credit.max} % + IVA en crédito.`;
+        }
+        case 3: {
+            const inflation = ctx.num('indec_ipc');
+            return `Esperar 10 días una venta de ${pesos(SALE)} te cuesta ${pesos(waitingCost(SALE, 10, inflation))} (${pct(waitingCost(1, 10, inflation))}).`;
+        }
+        case 4: {
+            const payway = ars(ctx.num('payway_conectividad'));
+            const getnet = ars(ctx.num('getnet_terminal'));
+            return `La terminal cuesta de ${payway} + IVA a ${getnet} + IVA por mes. Mercado Pago y Ualá no cobran abono.`;
+        }
+        case 5: {
+            const iva = firstPercent(ctx.src('iva_general').valor);
+            const cheque = firstPercent(ctx.src('icyd_alicuota').valor);
+            return `Además de la comisión, pagás IVA del ${iva} %, impuesto al cheque de ${cheque} % e Ingresos Brutos.`;
+        }
+        case 6: {
+            const totals = guide.cuotasTotals(ctx).map((r) => r.mono).sort((a, b) => a - b);
+            if (!totals.length) throw new Error('guia: no 3-installment totals in data.json');
+            return `En 3 cuotas sin interés, el costo total al vendedor va de ${pct(totals[0])} a ${pct(totals[totals.length - 1])} si sos monotributista.`;
+        }
+        case 7: {
+            const kiosco = monthlyRowData(ctx, 'kiosco', true);
+            return `Un kiosco con ${ars(kiosco.profile.sales)} en ventas con tarjeta paga al menos ${ars(kiosco.minTotal)} por mes.`;
+        }
+        case 8: {
+            const count = (section.body.match(/^-\s+/gm) || []).length;
+            return `No usamos ${count} afirmaciones que circulan sin una fuente primaria.`;
+        }
+        default:
+            throw new Error(`guia: no takeaway for section ${section.num}`);
+    }
+}
+
 function renderBody(context, root = path.join(__dirname, '..', '..')) {
     const meta = context.guideMeta || guideMeta();
     const { markdown, ctx } = guide.render();
@@ -372,15 +437,37 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
     ];
 
     for (const section of parsed.numbered) {
-        if (section.num === 7) {
-            const tail = renderSectionBody(withoutProfileTables(section.body), ctx, section.num);
+        const takeaway = renderTakeaway(sectionTakeaway(section, ctx));
+        if (section.num === 1) {
+            const legal = renderSectionBody(section.body, ctx, section.num);
+            const notes = countFootnotes(legal);
             parts.push(sectionBlock(section.id, section.title,
-                '<p>Esto pagás por mes con cada forma de cobro, según tu comercio y tu situación ante ARCA. Para calcular tu caso, usá <a href="/">la calculadora</a>.</p>'
-                + monthlyTable(ctx)
-                + tail));
+                takeaway + drawerHtml({ summary: `Ver el detalle legal (${notes} notas)`, bodyHtml: legal })));
             continue;
         }
-        parts.push(sectionBlock(section.id, section.title, renderSectionBody(section.body, ctx, section.num)));
+        if (section.num === 7) {
+            const tail = renderSectionBody(withoutProfileTables(section.body), ctx, section.num);
+            const body = '<p>Esto pagás por mes con cada forma de cobro, según tu comercio y tu situación ante ARCA. Para calcular tu caso, usá <a href="/">la calculadora</a>.</p>'
+                + monthlyTable(ctx)
+                + tail;
+            parts.push(sectionBlock(section.id, section.title,
+                takeaway + drawerHtml({ summary: 'Ver el costo por mes según tipo de comercio', bodyHtml: body })));
+            continue;
+        }
+        const body = renderSectionBody(section.body, ctx, section.num);
+        if (section.num === 2 && typeof ctx.feeRowCount !== 'number') {
+            throw new Error('guia: section 2 fee table did not report its row count');
+        }
+        const summaries = {
+            2: () => `Ver las comisiones publicadas por proveedor (${ctx.feeRowCount} filas)`,
+            3: () => 'Ver cómo se calcula el costo de esperar',
+            4: () => 'Ver costos mensuales de terminal y letra chica',
+            5: () => 'Ver los 4 impuestos y retenciones',
+            6: () => 'Ver los costos de cuotas de cada proveedor',
+            8: () => 'Ver qué datos no publican los proveedores',
+        };
+        parts.push(sectionBlock(section.id, section.title,
+            takeaway + drawerHtml({ summary: summaries[section.num](), bodyHtml: body })));
     }
 
     const methodology = parsed.intro.find((p) => /nota al pie/.test(p));

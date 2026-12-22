@@ -38,12 +38,45 @@ test('guide page title omits the domain suffix', () => {
     assert.doesNotMatch(meta.title, /cobrocontarjeta\.com\.ar/);
 });
 
-test('stripped chrome: one footnotes drawer, no switcher or receipt UI', () => {
+test('stripped chrome: one closed drawer per section plus the footnotes drawer, no switcher or receipt UI', () => {
     const html = builtGuia();
-    assert.equal((html.match(/<details/g) || []).length, 1);
+    assert.equal((html.match(/<details/g) || []).length, 9);
+    assert.equal((html.match(/<details[^>]*\bopen\b/g) || []).length, 0, 'drawers start closed');
     assert.match(html, /<details class="faq-item g-notes" id="notas"/);
     assert.doesNotMatch(html, /g-drawer|g-case|g-rank|g-receipt|g-bar|g-toc|g-layout|type="radio"/);
     assert.match(html, /class="guide-page g-strip"/);
+});
+
+test('sections 1-8: visible takeaways plus one closed drawer with a specific summary', () => {
+    const html = builtGuia();
+    const section = (id) => html.match(new RegExp(`<section class="g-sec" aria-labelledby="${id}">[\\s\\S]*?<\\/section>`))[0];
+    const summary = (id) => section(id).match(/<summary>([^<]+)<\/summary>/)?.[1];
+    const visible = (id) => section(id).replace(/<details[\s\S]*?<\/details>/g, '');
+
+    assert.equal((visible('1-lo-esencial').match(/<li>/g) || []).length, 5, 'section 1 keeps five visible takeaways');
+    assert.match(summary('1-lo-esencial'), /^Ver el detalle legal \(\d+ notas\)$/);
+    const legal = section('1-lo-esencial').match(/<details[\s\S]*?<\/details>/)[0];
+    const legalNotes = new Set([...legal.matchAll(/href="#fn-([^"]+)"/g)].map((m) => m[1])).size;
+    assert.equal(summary('1-lo-esencial'), `Ver el detalle legal (${legalNotes} notas)`);
+
+    const expected = {
+        '2-que-cobra-cada-uno': /^Ver las comisiones publicadas por proveedor \(\d+ filas\)$/,
+        '3-cuanto-te-cuesta-esperar-la-plata': /^Ver cómo se calcula el costo de esperar$/,
+        '4-costos-fijos-y-letra-chica': /^Ver costos mensuales de terminal y letra chica$/,
+        '5-impuestos-y-retenciones': /^Ver los 4 impuestos y retenciones$/,
+        '6-cuotas-el-costo-que-no-se-ve': /^Ver los costos de cuotas de cada proveedor$/,
+        '7-cuanto-pagas-por-mes-segun-tu-comercio': /^Ver el costo por mes según tipo de comercio$/,
+        '8-lo-que-no-pudimos-verificar': /^Ver qué datos no publican los proveedores$/,
+    };
+    for (const [id, pattern] of Object.entries(expected)) {
+        assert.match(summary(id), pattern, id);
+        const body = visible(id);
+        assert.match(body, /<p class="g-takeaway">/, `${id} has one visible takeaway`);
+        assert.equal((body.match(/class="g-takeaway"/g) || []).length, 1, `${id} has exactly one takeaway`);
+        assert.doesNotMatch(body, /<table|<h3/, `${id} keeps tables and H3 inside the drawer`);
+    }
+    assert.doesNotMatch(html, />Ver más</i);
+    assert.match(summary('2-que-cobra-cada-uno'), /\(30 filas\)$/, 'row count comes from the table');
 });
 
 test('section order, ids and headings (stripped #154)', () => {
