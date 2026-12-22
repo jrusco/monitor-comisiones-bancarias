@@ -10,6 +10,8 @@ const fs = require('fs');
 const path = require('path');
 const { formatDate, formatMonth } = require('./verification-date');
 const { waitingCost, STALE_DAYS, BUSINESS_TO_CALENDAR, isStale } = require('./waiting-cost');
+const fees = require('./fees/index.js');
+const { displayConcept } = require('./render-provider-html');
 
 const ROOT = path.join(__dirname, '..');
 const PATHS = {
@@ -276,7 +278,7 @@ function tables(ctx) {
                 // Published ceilings (Payway, Getnet) must not read as the exact fee.
                 const cap = e.ratesAreMaximum ? 'Hasta ' : '';
                 const verified = formatGuideDate(e.lastUpdated);
-                lines.push(`| ${e.name} [^dj-${e.id}] | ${f.concept} | ${f.term} | ${cap}${spanishRate(f.rate)} | ${verified} |`);
+                lines.push(`| ${fees.displayName(e.name)} [^dj-${e.id}] | ${displayConcept(f.concept)} | ${fees.termCell(f.term)} | ${cap}${spanishRate(f.rate)} | ${verified} |`);
             }
         }
         return lines.join('\n');
@@ -287,7 +289,7 @@ function tables(ctx) {
             '| --- | --- |',
         ];
         for (const { entity, mono, ri, prefix } of cuotasTotals(ctx)) {
-            lines.push(`| ${entity.name} | ${prefix}${pct(mono, 2)} (monotributista) · ${prefix}${pct(ri, 2)} (responsable inscripto) |`);
+            lines.push(`| ${fees.displayName(entity.name)} | ${prefix}${pct(mono, 2)} (monotributista) · ${prefix}${pct(ri, 2)} (responsable inscripto) |`);
         }
         return lines.join('\n');
     };
@@ -315,7 +317,7 @@ function footnotes(ctx) {
         if (!ctx.used.has('dj:' + e.id)) continue;
         const stale = isStale(e.lastUpdated, ctx.referenceTime) ? ` Verificación con más de ${STALE_DAYS} días.` : '';
         const when = formatGuideDate(e.lastUpdated);
-        lines.push(`[^dj-${e.id}]: ${e.name}: comisiones de data.json, verificadas por cobrocontarjeta.com.ar el ${when}. Fuente: <${e.feeUrl}>.${stale}`);
+        lines.push(`[^dj-${e.id}]: ${fees.displayName(e.name)}: comisiones que sigue cobrocontarjeta.com.ar, verificadas el ${when}. Fuente: <${e.feeUrl}>.${stale}`);
     }
     for (const [key, s] of Object.entries(ctx.sources)) {
         if (!ctx.used.has(key)) continue;
@@ -328,7 +330,7 @@ function footnotes(ctx) {
 
 function staleList(ctx) {
     const stale = [];
-    for (const e of ctx.data) if (isStale(e.lastUpdated, ctx.referenceTime)) stale.push(`- ${e.name} (\`data.json\`, ${e.lastUpdated.slice(0, 10)})`);
+    for (const e of ctx.data) if (isStale(e.lastUpdated, ctx.referenceTime)) stale.push(`- ${fees.displayName(e.name)} (${e.lastUpdated.slice(0, 10)})`);
     for (const [key, s] of Object.entries(ctx.sources)) if (isStale(s.verificado, ctx.referenceTime)) stale.push(`- ${s.fuente} (${s.verificado})`);
     const refDate = formatGuideDate(new Date(ctx.referenceTime).toISOString());
     return stale.length ? stale.join('\n') : `Ninguna: todas las cifras se verificaron dentro de los ${STALE_DAYS} días anteriores al ${refDate}.`;

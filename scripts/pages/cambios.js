@@ -3,7 +3,8 @@
 const fees = require('../fees/index.js');
 const { formatDate, verificationSummary } = require('../verification-date');
 const { ORIGIN, SITE_NAME, pageUrl } = require('../site-urls');
-const { navHref } = require('../site-nav');
+const { siblingTopicLinks } = require('../site-nav');
+const { displayConcept } = require('../render-provider-html');
 const { faqTableScrollOpen, faqTableScrollClose } = require('../faq-table-scroll');
 
 const esc = fees.escapeHtml;
@@ -13,56 +14,84 @@ const DESCRIPTION = 'Mirá qué comisiones por cobrar con tarjeta cambiaron y cu
 const INTRO = 'Cada domingo revisamos las páginas oficiales de cada proveedor. Acá queda cada cambio que encontramos, con la fecha en que lo detectamos.';
 const EMPTY = 'Todavía no registramos cambios.';
 
-function isGuiaPublished() {
-    const { PAGES } = require('../page-registry');
-    const guia = PAGES.find((p) => p.id === 'guia');
-    return guia && guia.publish === true;
+// Rates in changelog.json use a dot decimal; the page uses Argentine spacing
+// and the same payout wording as the rest of the site.
+function normalizePayout(text) {
+    return String(text)
+        .replace(/\b24\s*hs\s+hábiles\b/gi, '24 horas hábiles')
+        .replace(/\b48\s*hs\b/gi, '48 horas')
+        .replace(/\b24\s*hs\b/gi, '24 horas')
+        .replace(/\b8-10\s+días\s+hábiles\b/gi, '8 a 10 días hábiles')
+        .replace(/\bInmediat[oa]\b/gi, 'en el momento');
 }
 
-// Rates in changelog.json use a dot decimal; the page uses Argentine spacing.
 function displayRate(value) {
     if (value == null || value === '') return null;
-    return String(value)
+    return normalizePayout(String(value)
         .replace(/(\d)\.(\d)/g, '$1,$2')
-        .replace(/(\d(?:,\d+)?)\s*%/g, '$1 %');
+        .replace(/(\d(?:,\d+)?)\s*%/g, '$1 %'));
 }
 
 function changeLine(change) {
-    const { field, from, to, concept, province } = change;
+    const { field, from, to, concept, province, entityName } = change;
     const where = province ? ` (${province})` : '';
-    const head = `${concept}${where}`;
+    const head = `${displayConcept(concept)}${where}`;
+    const provider = entityName ? fees.displayName(entityName) : '';
+    const a = from == null ? null : (displayRate(from) ?? String(from));
+    const b = to == null ? null : (displayRate(to) ?? String(to));
 
     if (field === 'entity' && to) {
-        return { head: 'Nueva entidad', text: to };
+        return { head: '', text: `Sumamos ${b}` };
     }
-    if (field === 'fee' && from == null && to) {
-        return { head, text: `Nueva fila: ${displayRate(to) || to}` };
-    }
-    if (field === 'fee' && to == null && from) {
-        return { head, text: `Se quitó: ${displayRate(from) || from}` };
+    if (field === 'fee') {
+        if (from == null && b != null) return { head, text: `Nueva fila: ${b}` };
+        if (to == null && a != null) return { head, text: `Se quitó: ${a}` };
     }
     if (field === 'rate') {
-        const a = displayRate(from) || from;
-        const b = displayRate(to) || to;
+        if (a === b) return null;
+        if (a == null && b != null) return { head, text: `Nueva comisión: ${b}` };
+        if (b == null && a != null) return { head, text: `Se quitó: ${a}` };
         return { head, text: `de ${a} a ${b}` };
     }
-    if (field === 'cuotas' || field === 'ratesByProvince' || field === 'province' || field === 'financing' || field === 'arancel') {
-        const a = from == null ? '—' : (displayRate(from) || from);
-        const b = to == null ? '—' : (displayRate(to) || to);
+    if (field === 'cuotas') {
+        if (from == null && b != null) return { head, text: `Empezamos a mostrar las comisiones de cuotas sin interés${provider ? ` de ${provider}` : ''}` };
+        if (to == null && a != null) return { head, text: `Dejamos de mostrar las comisiones de cuotas sin interés${provider ? ` de ${provider}` : ''}` };
+        if (a === b) return null;
+        return { head, text: `Cambiamos las comisiones de cuotas sin interés: de ${a} a ${b}` };
+    }
+    if (field === 'ratesByProvince') {
+        if (from == null && b != null) return { head, text: `Agregamos comisiones por provincia (${b})` };
+        if (to == null && a != null) return { head, text: 'Quitamos las comisiones por provincia' };
+        if (a === b) return null;
+        return { head, text: `Cambiamos las comisiones por provincia: de ${a} a ${b}` };
+    }
+    if (field === 'province') {
+        if (from == null && b != null) return { head: `Provincia: ${b}`, text: `Agregamos las comisiones de ${b}` };
+        if (to == null && a != null) return { head: `Provincia: ${a}`, text: `Quitamos las comisiones de ${a}` };
+    }
+    if (field === 'financing' || field === 'arancel') {
+        if (from == null && b != null) return { head, text: `Empezamos a mostrar ${displayConcept(concept)}: ${b}` };
+        if (to == null && a != null) return { head, text: `Dejamos de mostrar ${displayConcept(concept)}: ${a}` };
+        if (a === b) return null;
         return { head, text: `de ${a} a ${b}` };
     }
-    const a = from == null ? '—' : (displayRate(from) || from);
-    const b = to == null ? '—' : (displayRate(to) || to);
+    if (a != null && b != null && a === b) return null;
+    if (a == null && b != null) return { head, text: `Empezamos a mostrar ${b}` };
+    if (b == null && a != null) return { head, text: `Dejamos de mostrar ${a}` };
     return { head, text: `de ${a} a ${b}` };
 }
 
-function flattenChangelog(changelog) {
+function flattenChangelog(changelog, entities = []) {
+    const byId = new Map(entities.map((entity) => [entity.id, entity]));
     const rows = [];
     for (const entry of changelog || []) {
+        const current = byId.get(entry.entity);
+        const entityName = fees.displayName(current ? current.name : entry.entityName);
         for (const c of entry.changes || []) {
             rows.push({
                 date: entry.date,
-                entityName: entry.entityName,
+                entity: entry.entity,
+                entityName,
                 ...c,
             });
         }
@@ -119,30 +148,29 @@ function verificationTable(entities) {
                 ${faqTableScrollClose}`;
 }
 
-function changeList(changelog) {
-    const rows = flattenChangelog(changelog);
-    if (!rows.length) {
+function changeList(changelog, entities) {
+    const rows = flattenChangelog(changelog, entities);
+    const entries = rows.map((row) => ({ row, line: changeLine(row) })).filter(({ line }) => line);
+    if (!entries.length) {
         return `<p class="changelog-empty">${esc(EMPTY)}</p>`;
     }
     return `<ol class="changelog-list">
-${rows.map((row) => {
+${entries.map(({ row, line }) => {
         const when = formatDate(row.date);
-        const { head, text } = changeLine(row);
+        const head = [row.entityName, line.head].filter(Boolean).join(' · ');
         return `                <li class="changelog-entry">
                     <p class="changelog-detected">Detectado el ${esc(when)}</p>
-                    <p class="changelog-head">${esc(row.entityName)} · ${esc(head)}</p>
-                    <p class="changelog-change">${esc(text)}</p>
+                    <p class="changelog-head">${esc(head)}</p>
+                    <p class="changelog-change">${esc(line.text)}</p>
                 </li>`;
     }).join('\n')}
             </ol>`;
 }
 
 function siblingLinks() {
-    const links = [`<li><a href="${navHref('')}">Calculadora</a></li>`];
-    if (isGuiaPublished()) {
-        links.push(`<li><a href="${navHref('guia')}">Guía de costos</a></li>`);
-    }
-    return links.join('\n                    ');
+    return siblingTopicLinks('cambios')
+        .map((link) => `<li><a href="${esc(link.href)}">${esc(link.label)}</a></li>`)
+        .join('\n                    ');
 }
 
 function renderBody({ entities, changelog }) {
@@ -155,7 +183,7 @@ function renderBody({ entities, changelog }) {
             <p class="page-intro">${esc(INTRO)}</p>
             ${verificationTable(entities)}
             <h2 class="section-title changelog-title">Cambios detectados</h2>
-            ${changeList(changelog)}
+            ${changeList(changelog, entities)}
             <p class="topic-cta"><a href="/#calculadora">Calculá cuánto te queda de una venta</a></p>
             <h2 class="section-title topic-siblings-title">Otras comisiones por tema</h2>
             <ul class="topic-links">
