@@ -10,6 +10,7 @@ const { inlineHashes } = require('./inline-hashes');
 const { topicSectionHtml, drawerHtml, plainText, collapseSelects, sharedValue, ANSWER_MAX } = require('./topic-page');
 const { RI_NOTE } = require('./topic-lead');
 const { inflationSource, waitingCost, termCalendarDays } = require('./waiting-cost');
+const { buildTime } = require('./verification-date');
 const posnet = require('./pages/posnet');
 const getnet = require('./pages/getnet');
 const mercadoPago = require('./pages/mercado-pago');
@@ -433,7 +434,8 @@ test('payway page is ad-free, cites Payway maxima not BNA contract, and matches 
     const bna = entities.find((e) => e.id === 'bna');
     const html = buildPageHtml(publishedPageDefs().find((p) => p.id === 'payway'), { entities, changelog: [] });
     assert.doesNotMatch(html, /adsbygoogle/);
-    assert.match(html, /comisiones máximas/);
+    const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/)?.[1] ?? '';
+    assert.ok(main.includes('Con tu contrato puede ser más'), 'main states the figures are a ceiling');
     assert.doesNotMatch(html, /Los números son los máximos/, 'the maximums disclaimer is not repeated in the notes');
     assert.doesNotMatch(html, /class="provider-name">Payway \(vía BNA\)/);
     for (const fee of bna.fees) {
@@ -646,7 +648,13 @@ test('posnet: "Fiserv no publica la comisión de la terminal" is visible under t
 
 test('getnet: the terminal line shows the price, the cut-off and its own verification date from fuentes.json', () => {
     const main = topicMain('getnet');
-    assert.match(main, /<p class="topic-terminal">La terminal de Getnet cuesta \$51\.500 \+ IVA por mes\. Los primeros 12 meses son gratis si te das de alta hasta el 31 de dic de 2026\. Verificado el 10 de dic de 2026\.<\/p>/);
+    const sources = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'guia-costos', 'fuentes.json'), 'utf8'));
+    const cutoff = sources.getnet_terminal.vigente.match(/\d{4}-\d{2}-\d{2}/)[0];
+    const promo = buildTime(readData()) > new Date(`${cutoff}T23:59:59-03:00`).getTime()
+        ? 'La bonificación de 12 meses era para altas hasta el 31 de dic de 2026.'
+        : 'Los primeros 12 meses son gratis si te das de alta hasta el 31 de dic de 2026.';
+    const line = `<p class="topic-terminal">La terminal de Getnet cuesta $51.500 + IVA por mes. ${promo} Verificado el 10 de dic de 2026.</p>`;
+    assert.ok(main.includes(line), line);
 });
 
 test('payway: the terminal line links to the guide section and prints no price', () => {
