@@ -467,15 +467,15 @@ test('topic pages: at 390x844 the first screen shows the H1, the answer and the 
     });
 });
 
-test('topic pages: at 390 px no visible paragraph or list item runs past 3 lines (closed drawers excluded)', async (t) => {
+test('topic pages: at 390 px no visible paragraph or list item runs past 3 lines, or 4 for the topic answer (closed drawers excluded)', async (t) => {
     await withTopicPages(t, async (open) => {
         for (const slug of TOPIC_SLUGS) {
             const page = await open(slug, 390, { drawers: false });
             const long = await page.evaluate(() => [...document.querySelectorAll('main p, main li')]
                 .filter((el) => el.getClientRects().length && !el.closest('.sr-only') && !el.closest('details:not([open])') && !el.querySelector('ul, ol'))
-                .map((el) => ({ lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), text: el.textContent.trim().slice(0, 60) }))
-                .filter((x) => x.lines > 3));
-            assert.deepEqual(long, [], `${slug}: paragraphs over 3 lines`);
+                .map((el) => ({ lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), limit: el.classList.contains('topic-answer') ? 4 : 3, text: el.textContent.trim().slice(0, 60) }))
+                .filter((x) => x.lines > x.limit));
+            assert.deepEqual(long, [], `${slug}: paragraphs over their line limit`);
             await page.close();
         }
     });

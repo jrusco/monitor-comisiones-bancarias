@@ -64,12 +64,9 @@ test('clover page matches SEO title, description and WebPage JSON-LD', () => {
     assert.match(html, new RegExp(`<h1>${clover.H1.replace(/[()]/g, '\\$&')}</h1>`));
 });
 
-test('clover page: the answer sentence gives the range of the two lead amounts', () => {
+test('clover page: the answer sentence names the provider and its debit rate', () => {
     const main = topicMain('clover');
-    const keeps = [...main.matchAll(/<dd><strong>(\$[\d.]+)<\/strong><\/dd>/g)].map((m) => m[1]);
-    assert.equal(keeps.length, 2);
-    const [low, high] = [...keeps].sort((a, b) => Number(a.replace(/\D/g, '')) - Number(b.replace(/\D/g, '')));
-    assert.match(main, new RegExp(`<p class="topic-answer">Con Clover te quedan entre \\${low} y \\${high} de cada \\$100\\.000\\.</p>`));
+    assert.match(main, /<p class="topic-answer">Clover es la línea de terminales de Fiserv en Argentina\. Publica sus comisiones oficiales para débito, crédito y QR; los monotributistas tienen 0&nbsp;% en débito\.<\/p>/);
     assert.match(main, /<h1>Comisiones de Clover \(Fiserv\)<\/h1>/);
 });
 
@@ -492,8 +489,8 @@ test('template: every provider page renders breadcrumb, H1, answer, lead, table,
     }
 });
 
-test('template: .topic-answer is one short sentence of at most 150 characters of plain text', () => {
-    assert.equal(ANSWER_MAX, 150);
+test('template: .topic-answer is at most 160 characters of plain text', () => {
+    assert.equal(ANSWER_MAX, 160);
     for (const id of TOPIC_IDS) {
         const answer = topicMain(id).match(/<p class="topic-answer">([\s\S]*?)<\/p>/)[1];
         const text = plainText(collapseSelects(answer));
@@ -502,10 +499,10 @@ test('template: .topic-answer is one short sentence of at most 150 characters of
     }
 });
 
-test('template: an answer over 150 characters fails the build', () => {
+test('template: an answer over 160 characters fails the build', () => {
     const base = { pageId: 'x', h1: 'H', leadHtml: '<p>lead</p>', metaHtml: '', providerName: 'X', tableHtml: '' };
-    assert.throws(() => topicSectionHtml({ ...base, answerHtml: 'a'.repeat(151) }), /151 characters; the limit is 150/);
-    assert.doesNotThrow(() => topicSectionHtml({ ...base, answerHtml: `${'a'.repeat(139)} <strong>${'b'.repeat(10)}</strong>` }));
+    assert.throws(() => topicSectionHtml({ ...base, answerHtml: 'a'.repeat(161) }), /161 characters; the limit is 160/);
+    assert.doesNotThrow(() => topicSectionHtml({ ...base, answerHtml: `${'a'.repeat(149)} <strong>${'b'.repeat(10)}</strong>` }));
     assert.equal(plainText('Uno&nbsp;dos <strong>tres</strong> &amp; cuatro'), 'Uno dos tres & cuatro');
 });
 

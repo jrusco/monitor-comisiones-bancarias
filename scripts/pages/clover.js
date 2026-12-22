@@ -1,10 +1,8 @@
 'use strict';
 
 const { topicSectionHtml, entityById, renderEntitySurfaceTable, renderTopicCuotasSection, webPageJsonLd } = require('../topic-page');
-const { renderLeadMoney, leadCells, monotributoDebitLine, SALE } = require('../topic-lead');
+const { renderLeadMoney, monotributoDebitLine } = require('../topic-lead');
 const { FISERV_TERMINAL } = require('../terminal-lines');
-const { inflationSource } = require('../waiting-cost');
-const { pesos } = require('../guide-components');
 const { pageLastmodIso } = require('../sitemap');
 const fees = require('../fees/index.js');
 
@@ -43,8 +41,7 @@ function renderBody({ entities }) {
         { label: 'con débito', fee: debit },
         { label: 'con crédito en 1 pago', fee: credit },
     ];
-    const keeps = leadCells(clover, cases, { inflation: inflationSource().monthly }).map((c) => c.keep);
-    const answerHtml = `Con Clover te quedan entre ${pesos(Math.min(...keeps))} y ${pesos(Math.max(...keeps))} de cada ${pesos(SALE)}.`;
+    const answerHtml = 'Clover es la línea de terminales de Fiserv en Argentina. Publica sus comisiones oficiales para débito, crédito y QR; los monotributistas tienen 0&nbsp;% en débito.';
 
     const fork = monotributoDebitLine({ entity: clover, fee: debit });
     const leadHtml = renderLeadMoney({ entity: clover, entities, cases, fork });
