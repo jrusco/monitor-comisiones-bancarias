@@ -90,7 +90,7 @@ test('results title names the amount, the payment type and IVA off', () => {
 });
 
 // textContent of a result row's .result-keep.
-const keepText = (rowHtml) => rowHtml.match(/<p class="result-keep">([\s\S]*?)<\/p>/)[1].replace(/<[^>]+>/g, '');
+const keepText = (rowHtml) => rowHtml.match(/<td role="cell" class="result-keep num" data-l="Te quedan">([\s\S]*?)<\/td>/)[1].replace(/<[^>]+>/g, '');
 const amountOf = (text) => fees.validateAmount(text).amount;
 
 test('parses Argentine amounts', () => {
@@ -116,9 +116,9 @@ test('rate labels add IVA only when the source rate says so', () => {
 test('labels published maximum tariffs in the results (issue 66)', () => {
     const capped = [{ ...entities[0], ratesAreMaximum: true }, entities[1]];
     const html = fees.resultsHtml(capped, 'debito', 10000, true);
-    const [rowA, rowB] = html.split('</li>');
-    assert.match(rowA, /<p class="result-meta">Hasta 1,4\sa\s1,6\s%\s\+\sIVA/);
-    assert.equal(keepText(rowA), 'Te quedan como mínimo $9.806 a $9.831');
+    const [rowA, rowB] = html.split('</tr>');
+    assert.match(rowA, /<p class="result-meta"><span class="num">Hasta 1,4\sa\s1,6\s%\s\+\sIVA/);
+    assert.equal(keepText(rowA), 'como mínimo $9.806 a $9.831');
     assert.doesNotMatch(rowB, /Hasta|como mínimo/);
 });
 
@@ -285,21 +285,24 @@ test('pasted amounts still work, and a pasted decimal dot becomes the comma (iss
 test('the results list renders the amount error state', () => {
     assert.equal(
         fees.resultsHtml(entities, 'debito', 0, true, 'invalid'),
-        '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>'
+        '<tr role="row"><td role="cell" class="result-empty" colspan="6">Corregí el monto para ver cuánto te queda.</td></tr>'
     );
     assert.match(fees.resultsHtml(entities, 'debito', 0, true, null), /Ingresá el monto/);
 });
 
-test('a published maximum never shares "Menor costo" with an exact rate', () => {
+// Issue 185 changed this rule: a ceiling equal to the cheapest exact rate now
+// shares the tag, and "como mínimo" says what the ceiling means.
+test('a published maximum equal to the cheapest exact rate shares "Menor costo" (issue 185)', () => {
     // Banco Provincia (exact 0,8 %) sorts before Payway (maximum 0,8 %) on QR.
     const tie = [
         { id: 'bapro', name: 'Banco Provincia', color: 'bg-x', fees: [{ concept: 'QR (Saldo en Cuenta)', term: 'Inmediato', rate: '0.8% + IVA' }] },
         { id: 'bna', name: 'Payway', color: 'bg-y', ratesAreMaximum: true, fees: [{ concept: 'QR', term: 'Inmediato', rate: '0.8% + IVA' }] }
     ];
     assert.equal(fees.options(tie, 'qr')[0].name, 'Banco Provincia');
-    assert.equal(fees.winnerText(tie, 'qr', 10000, true), 'Menor costo: Banco\u00a0Provincia, te quedan $9.903.');
+    assert.equal(fees.winnerText(tie, 'qr', 10000, true), 'Menor costo: Banco\u00a0Provincia y Payway, te quedan como mínimo $9.903.');
     const html = fees.resultsHtml(tie, 'qr', 10000, true);
-    assert.equal((html.match(/Menor costo/g) || []).length, 1, 'only the exact rate gets the tag');
+    assert.equal((html.match(/result-tag">Menor costo</g) || []).length, 2, 'both tied rows get the tag');
+    assert.equal((html.match(/como mínimo/g) || []).length, 1, 'only the ceiling reads "como mínimo"');
 });
 
 test('the status sentence names only the cheapest option (issue 70)', () => {
@@ -321,16 +324,16 @@ test('three or more tied winners read as a list, with exact rates before ceiling
     const mk = (id, name, rate, max) => ({ id, name, color: 'x', ratesAreMaximum: max, fees: [{ concept: 'QR', term: 'Inmediata', rate }] });
     const entities = [mk('c', 'Ceiling', '0.8% + IVA', true), mk('b', 'Beta', '0.8% + IVA', false), mk('a', 'Alfa', '0.8% + IVA', false)];
     assert.deepEqual(fees.options(entities, 'qr').map((o) => o.name), ['Alfa', 'Beta', 'Ceiling']);
-    assert.equal(fees.winnerText(entities, 'qr', 10000, true), 'Menor costo: Alfa y Beta, te quedan $9.903.');
+    assert.equal(fees.winnerText(entities, 'qr', 10000, true), 'Menor costo: Alfa, Beta y Ceiling, te quedan como mínimo $9.903.');
     const three = [...entities, mk('d', 'Delta', '0.8% + IVA', false)];
-    assert.match(fees.winnerText(three, 'qr', 10000, true), /^Menor costo: Alfa, Beta y Delta, te quedan \$9\.903\.$/);
+    assert.match(fees.winnerText(three, 'qr', 10000, true), /^Menor costo: Alfa, Beta, Delta y Ceiling, te quedan como mínimo \$9\.903\.$/);
 });
 
 test('a ceiling below every exact rate ranks first but gets no "Menor costo" tag', () => {
     const mk = (id, name, rate, max) => ({ id, name, color: 'x', ratesAreMaximum: max, fees: [{ concept: 'QR', term: 'Inmediata', rate }] });
     const entities = [mk('c', 'Ceiling', '0.5% + IVA', true), mk('a', 'Alfa', '0.8% + IVA', false)];
     const html = fees.resultsHtml(entities, 'qr', 10000, true);
-    const rows = html.split('</li>').filter((r) => r.includes('result-row'));
+    const rows = html.split('</tr>').filter((r) => r.includes('result-row'));
     assert.doesNotMatch(rows[0], /Menor costo/);
     assert.match(rows[1], /Menor costo/);
     assert.equal(fees.winnerText(entities, 'qr', 10000, true), 'Menor costo: Alfa, te quedan $9.903.');
@@ -369,21 +372,21 @@ function withStale(ids) {
 
 test('an unverified provider shows "Sin verificar desde el …" on its row and never gets "Menor costo" (issue 82)', () => {
     const fresh = withStale([]);
-    const freshTop = fees.resultsHtml(fresh, 'debito', 10000, true).match(/<li class="result-row is-best"[^>]*data-entity="([^"]+)"/)[1];
+    const freshTop = fees.resultsHtml(fresh, 'debito', 10000, true).match(/<tr role="row" class="result-row is-best"[^>]*data-entity="([^"]+)"/)[1];
     const html = fees.resultsHtml(withStale([freshTop]), 'debito', 10000, true);
-    const row = html.match(new RegExp(`<li class="result-row[^"]*" data-entity="${freshTop}">[\\s\\S]*?</li>`))[0];
+    const row = html.match(new RegExp(`<tr role="row" class="result-row[^"]*" data-entity="${freshTop}">[\\s\\S]*?</tr>`))[0];
     assert.match(row, /class="result-row is-unverified"/);
-    assert.match(row, /<p class="result-unverified">Sin verificar desde el \d{1,2}\sde\s[a-z]{3,4}\.?\sde\s\d{4}<\/p>/);
+    assert.match(row, /<span class="result-unverified">Sin verificar desde el \d{1,2}\sde\s[a-z]{3,4}\.?\sde\s\d{4}<\/span>/);
     assert.doesNotMatch(row, /Menor costo/);
     // The next fresh exact rate gets the tag instead.
-    const best = html.match(/<li class="result-row is-best"[^>]*data-entity="([^"]+)"/);
+    const best = html.match(/<tr role="row" class="result-row is-best"[^>]*data-entity="([^"]+)"/);
     assert.ok(best, 'a fresh row is "Menor costo"');
     assert.notEqual(best[1], freshTop);
     const stale = withStale([freshTop]);
     const name = stale.find((e) => e.id === freshTop).name;
     assert.doesNotMatch(fees.winnerText(stale, 'debito', 10000, true), new RegExp(name.replace(/[()]/g, '\\$&')));
     // The stale row keeps its place by price: it is still listed first.
-    assert.match(html, new RegExp(`^<li class="result-row is-unverified" data-entity="${freshTop}"`));
+    assert.match(html, new RegExp(`^<tr role="row" class="result-row is-unverified" data-entity="${freshTop}"`));
 });
 
 test('with every provider unverified, no row is "Menor costo" and the status names nobody (issue 82)', () => {
@@ -425,7 +428,8 @@ test('termLabel and termCell cover every term in data.json', () => {
 
 test('results rows include a payout line separate from the rate', () => {
     const html = fees.resultsHtml(entities, 'debito', 10000, true);
-    assert.match(html, /class="result-payout">Acreditación/);
+    assert.match(html, /class="result-payout" data-l="Te acreditan">En\s1\sdía</);
+    assert.match(html, /class="result-payout" data-l="Te acreditan">En\sel\smomento</);
     assert.doesNotMatch(html, /result-meta">[^<]*·[^<]*hs/);
 });
 
@@ -551,7 +555,7 @@ test('each Point group shows its published rate at $10.000 (issue 92)', () => {
 });
 
 test('the Mercado Pago row holds the province picker; other rows do not (issue 92)', () => {
-    const row = (html, id) => html.split('<li ').find((li) => li.includes(`data-entity="${id}"`));
+    const row = (html, id) => html.split('<tr ').find((tr) => tr.includes(`data-entity="${id}"`));
     const santaFe = fees.resultsHtml(fees.withProvince(siteData, 'Santa Fe'), 'credito', 10000, true);
     assert.match(row(santaFe, 'mercadopago'), /<label for="tu-provincia">Tu provincia:<\/label> <span class="province-inline"><select id="tu-provincia" name="provincia">/);
     assert.match(row(santaFe, 'mercadopago'), /<option value="Santa Fe" selected>Santa Fe<\/option>/);
@@ -611,7 +615,7 @@ const cuotasEntities = [
     ] } },
     { id: 'callado', name: 'Callado', color: 'bg-d', fees: [{ concept: 'Crédito', term: '1 día', rate: '1% + IVA' }] }
 ];
-const cuotasRow = (html, id) => html.split('<li ').find((li) => li.includes(`data-entity="${id}"`)) || '';
+const cuotasRow = (html, id) => html.split('<tr ').find((tr) => tr.includes(`data-entity="${id}"`)) || '';
 const spaces = (s) => s.replace(/\u00a0/g, ' ');
 
 test('cuotas cost is the commission plus the financing, one row per provider (issue 91)', () => {
@@ -641,15 +645,16 @@ test('the cuotas note says who pays the interest and what is left out (issue 91)
 const withTope = (financing) => cuotasEntities.map((e) => e.id === 'tope'
     ? { ...e, cuotas: { ...e.cuotas, plans: [{ cuotas: 3, financing }] } } : e);
 
-test('a cuotas maximum that is not below every exact rate ranks but never gets "Menor costo" (issue 91)', () => {
-    // Ceiling 2 + 6,8 = 8,8: equal to the exact 8,8 is not below it.
+test('a cuotas maximum equal to the cheapest exact rate shares "Menor costo"; one above it does not (issues 91, 185)', () => {
+    assert.doesNotMatch(cuotasRow(fees.resultsHtml(withTope(6.9), 'credito-3', 10000, true, null), 'tope'), /result-tag/);
+    // Ceiling 2 + 6,8 = 8,8: equal to the exact 8,8.
     const entities = withTope(6.8);
     const html = fees.resultsHtml(entities, 'credito-3', 10000, true, null);
-    assert.doesNotMatch(cuotasRow(html, 'tope'), /Menor costo/);
-    assert.match(cuotasRow(html, 'exacto'), /Menor costo/);
+    assert.match(cuotasRow(html, 'tope'), /result-tag">Menor costo</);
+    assert.match(cuotasRow(html, 'exacto'), /result-tag">Menor costo</);
     assert.match(spaces(cuotasRow(html, 'tope')), /Hasta 8,8 % \+ IVA/);
     assert.match(spaces(cuotasRow(html, 'tope')), /Comisión hasta 2 % \+ costo financiero 6,8 %/);
-    assert.match(spaces(fees.winnerText(entities, 'credito-3', 10000, true)), /^Crédito en 3 cuotas, menor costo: Exacto, te quedan \$8\.935\.$/);
+    assert.match(spaces(fees.winnerText(entities, 'credito-3', 10000, true)), /^Crédito en 3 cuotas, menor costo: Exacto y Tope, te quedan como mínimo \$8\.935\.$/);
 });
 
 test('a "hasta" row below every exact rate gets "Tope más bajo", on screen and for screen readers (PR #117)', () => {
@@ -749,7 +754,7 @@ test('"costo financiero" and "hasta 7 días hábiles" never break across lines (
     // Only the short phrase is bound; the whole line stays free to wrap.
     assert.match(cuotasRow(html, 'exacto'), /Comisión 2,7 % \+ costo financiero/);
     const nave = [{ ...cuotasEntities[0], id: 'n', name: 'N', cuotas: { ...cuotasEntities[0].cuotas, term: 'Hasta 7 días hábiles' } }];
-    assert.match(fees.resultsHtml(nave, 'credito-3', 10000, true, null), /Acreditación hasta 7 días hábiles/);
+    assert.match(fees.resultsHtml(nave, 'credito-3', 10000, true, null), />Hasta 7 días hábiles/);
 });
 
 test('the cuotas commission follows the province (issue 91)', () => {
@@ -789,22 +794,23 @@ test('every cuotas payout term in data.json parses, and each count ranks (issue 
 test('cuotas are a way to pay with crédito, not a payment type (issue 91)', () => {
     assert.deepEqual(fees.PAYMENT_TYPES.map((t) => t.id), ['debito', 'credito', 'qr']);
     const spoken = spaces(fees.winnerText(withTope(6.8), 'credito-3', 10000, true));
-    assert.match(spoken, /^Crédito en 3 cuotas, menor costo: Exacto, te quedan \$8\.935\.$/);
+    assert.match(spoken, /^Crédito en 3 cuotas, menor costo: Exacto y Tope, te quedan como mínimo \$8\.935\.$/);
     assert.match(fees.winnerText(cuotasEntities, 'credito', 10000, true), /^Menor costo: /);
 });
 
 test('every cap row shows "como mínimo" above its amount, and a screen reader hears it once (PR #117)', () => {
     const html = fees.resultsHtml(cuotasEntities, 'credito-3', 10000, true, null);
     const tope = cuotasRow(html, 'tope');
-    assert.match(tope, /<span class="sr-only">Te quedan <\/span><span class="result-min">como mínimo<\/span> \$9\.153/);
+    assert.match(tope, /data-l="Te quedan"><span class="result-min">como mínimo<\/span> \$9\.153/);
     assert.doesNotMatch(tope, /aria-hidden="true">como mínimo/);
     // textContent reads once, in order, with single spaces.
-    assert.equal(keepText(tope), 'Te quedan como mínimo $9.153');
-    // Exact rows keep "Te quedan " + the amount and have no "como mínimo".
+    assert.equal(keepText(tope), 'como mínimo $9.153');
+    // Exact rows show only the amount; the column header says "Te quedan".
     assert.doesNotMatch(cuotasRow(html, 'exacto'), /result-min|como mínimo/);
-    assert.match(keepText(cuotasRow(html, 'exacto')), /^Te quedan \$\d/);
-    // The fee line keeps its "Costo: " / "Comisión: " pattern.
-    assert.match(tope, /<span class="sr-only">Costo: <\/span>/);
+    assert.match(keepText(cuotasRow(html, 'exacto')), /^\$\d/);
+    // With cuotas the total includes the financing, so the stacked label says "Costo".
+    assert.match(tope, /class="result-rate" data-l="Costo"/);
+    assert.match(fees.resultsHtml(cuotasEntities, 'credito', 10000, true), /class="result-rate" data-l="Comisión"/);
     // Plain tabs too: a ceiling row in the QR tab.
     const capped = [{ id: 'c', name: 'C', color: 'x', ratesAreMaximum: true, fees: [{ concept: 'QR', term: 'Inmediata', rate: '0.8% + IVA' }] }];
     assert.match(fees.resultsHtml(capped, 'qr', 10000, true), /<span class="result-min">como mínimo<\/span> /);
@@ -814,10 +820,10 @@ test('every cap row shows "como mínimo" above its amount, and a screen reader h
 
 test('published ceilings read "Hasta" in every calculator tab (issues #117, #119)', () => {
     const mk = (concept) => [{ id: 'c', name: 'C', color: 'x', ratesAreMaximum: true, fees: [{ concept, term: 'Inmediata', rate: '2.8% + IVA' }] }];
-    assert.match(spaces(fees.resultsHtml(mk('Crédito'), 'credito', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
-    assert.match(spaces(fees.resultsHtml(mk('Crédito'), 'credito', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
-    assert.match(spaces(fees.resultsHtml(mk('Débito'), 'debito', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
-    assert.match(spaces(fees.resultsHtml(mk('QR'), 'qr', 10000, true)), /<p class="result-meta">Hasta 2,8 % \+ IVA/);
+    assert.match(spaces(fees.resultsHtml(mk('Crédito'), 'credito', 10000, true)), /<p class="result-meta"><span class="num">Hasta 2,8 % \+ IVA/);
+    assert.match(spaces(fees.resultsHtml(mk('Crédito'), 'credito', 10000, true)), /<p class="result-meta"><span class="num">Hasta 2,8 % \+ IVA/);
+    assert.match(spaces(fees.resultsHtml(mk('Débito'), 'debito', 10000, true)), /<p class="result-meta"><span class="num">Hasta 2,8 % \+ IVA/);
+    assert.match(spaces(fees.resultsHtml(mk('QR'), 'qr', 10000, true)), /<p class="result-meta"><span class="num">Hasta 2,8 % \+ IVA/);
 });
 
 test('the province reads "Provincia de Buenos Aires" and the city "CABA", right after it', () => {

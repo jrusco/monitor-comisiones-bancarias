@@ -242,7 +242,7 @@ async function withGuia(t, fn) {
         return page;
     };
     try {
-        await fn(open, origin);
+        await fn(open, origin, browser);
     } finally {
         await browser.close();
         await new Promise((resolve) => server.close(resolve));
@@ -490,6 +490,55 @@ test('guia: hash targets open every closed ancestor details on load, hashchange 
     });
 });
 
+
+// ---- Home (issue 185). The home page has its own fonts and type sizes; /guia/ and the
+// topic pages keep ALLOWED_SIZES and Figtree.
+
+const HOME_SIZES = ['13px', '14px', '16px', '18px', '20px', '24px', '28px', '32px', '36px', '40px', '48px', '56px', '64px'];
+const HOME_FAMILIES = ['Archivo', 'IBM Plex Mono'];
+
+test('home: only its own font sizes and families, no overflow with menus open, no new inline style or handler', async (t) => {
+    await withGuia(t, async (_open, origin, browser) => {
+        for (const width of [320, 360, 390, 768, 1024, 1440]) {
+            const page = await browser.newPage();
+            await page.setRequestInterception(true);
+            page.on('request', (req) => (req.url().startsWith(origin) || req.url().startsWith('data:') ? req.continue() : req.abort()));
+            await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+            await page.goto(origin, { waitUntil: 'networkidle0', timeout: 120000 });
+            await page.evaluate(() => document.fonts.ready);
+            const m = await page.evaluate(() => {
+                const overflow = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
+                const closed = overflow();
+                document.querySelectorAll('details').forEach((d) => { d.open = true; });
+                const sizes = new Set();
+                const families = new Set();
+                for (const el of document.querySelectorAll('body *')) {
+                    if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue;
+                    const cs = getComputedStyle(el);
+                    if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('.sr-only') || !el.getBoundingClientRect().width) continue;
+                    sizes.add(cs.fontSize);
+                    families.add(cs.fontFamily.split(',')[0].replace(/["']/g, ''));
+                }
+                return {
+                    closed,
+                    opened: overflow(),
+                    sizes: [...sizes],
+                    families: [...families].sort(),
+                    styled: [...document.querySelectorAll('body [style]')].filter((el) => !el.closest('.ad-block')).length,
+                    handlers: [...document.querySelectorAll('body *')].flatMap((e) => [...e.attributes].filter((a) => /^on/i.test(a.name)).map((a) => a.name)),
+                };
+            });
+            const at = `at ${width}px`;
+            assert.equal(m.closed, 0, `overflow, menus closed, ${at}`);
+            assert.equal(m.opened, 0, `overflow, menus open, ${at}`);
+            assert.deepEqual(m.sizes.filter((s) => !HOME_SIZES.includes(s)), [], `font sizes ${at}`);
+            assert.deepEqual(m.families, HOME_FAMILIES, `font families ${at}`);
+            assert.equal(m.styled, 0, `style attributes outside the ad units ${at}`);
+            assert.deepEqual(m.handlers, ['onsubmit'], `inline handlers ${at}`);
+            await page.close();
+        }
+    });
+});
 
 // ---- Provider topic pages (#161). Same browser setup as /guia/, every drawer open unless a test says closed.
 
