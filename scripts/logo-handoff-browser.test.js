@@ -109,10 +109,12 @@ test('issue 155: mark alignment, overflow and axe on key pages', async (t) => {
                 };
             });
             assert.ok(!wordmarkWrap.error, wordmarkWrap.error);
-            assert.ok(wordmarkWrap.markHeight >= 10.75 && wordmarkWrap.markHeight <= 11.75,
-                `${rel}: mark box height ${wordmarkWrap.markHeight}px (want 11.25±0.5)`);
-            assert.ok(wordmarkWrap.capDelta <= 0.5,
-                `${rel}: mark/text center delta ${wordmarkWrap.capDelta}px (want ≤0.5)`);
+            // Home mark (issue 185): 28 px box, 17.5 px of ink. Other pages: 18 px box, 11.25 px.
+            const [ink, tolerance] = rel === '/' ? [17.5, 1] : [11.25, 0.5];
+            assert.ok(Math.abs(wordmarkWrap.markHeight - ink) <= 0.5,
+                `${rel}: mark ink height ${wordmarkWrap.markHeight}px (want ${ink}±0.5)`);
+            assert.ok(wordmarkWrap.capDelta <= tolerance,
+                `${rel}: mark/text center delta ${wordmarkWrap.capDelta}px (want ≤${tolerance})`);
             assert.ok(wordmarkWrap.linkScrollWidth <= wordmarkWrap.linkClientWidth + 1,
                 `${rel}: wordmark wraps at 320px`);
 

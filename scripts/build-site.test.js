@@ -67,7 +67,7 @@ test('every local file the pages load is in the published site', () => {
     for (const page of ['index.html', '404.html', ...publishedSecondaryPaths()]) {
         const html = fs.readFileSync(path.join(out, page), 'utf8');
         const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1])
-            .map((ref) => ref.replace(/#.*$/, ''))
+            .map((ref) => ref.replace(/[?#].*$/, ''))
             .filter((ref) => ref && !/^(https?:|mailto:|data:)/.test(ref) && ref !== '/');
         assert.ok(refs.length > 3, page);
         for (const ref of refs) {

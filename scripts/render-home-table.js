@@ -159,10 +159,11 @@ function mercadoPagoTablePayload(entities) {
     return { default: fees.DEFAULT_PROVINCE, provinces };
 }
 
+// The official source of each provider, for the "De dónde salen estos números" strip.
 function sourcesHtml(entities) {
-    const links = entities.filter((e) => e.feeUrl).map((e) =>
-        `<a href="${esc(e.feeUrl)}" rel="noopener" target="_blank" data-entity="${esc(e.id)}">${fees.nameHtml(e.name)}</a>`);
-    return links.length ? `<p class="u-sources">Fuentes oficiales: ${links.join(' · ')}</p>` : '';
+    const items = entities.filter((e) => e.feeUrl).map((e) =>
+        `<li><a href="${esc(e.feeUrl)}" rel="noopener" target="_blank" data-entity="${esc(e.id)}">${fees.nameHtml(e.name)}</a></li>`);
+    return items.length ? `<ul class="sources" aria-label="Fuentes oficiales">${items.join('')}</ul>` : '';
 }
 
 // "Verificado el <time>…</time>": under the table and in the footer.
@@ -186,7 +187,6 @@ function unifiedTableHtml(entities, now, datetime) {
                 </tbody>
             </table>
             <p class="u-notes">«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor. Las cuotas suman la comisión y el costo financiero; tu cliente no paga interés. No incluye retenciones impositivas.</p>
-            ${sourcesHtml(entities)}
             <p class="u-verified">${verifiedInnerHtml(datetime)}</p>
 `;
 }
@@ -194,6 +194,7 @@ function unifiedTableHtml(entities, now, datetime) {
 module.exports = {
     unifiedTableHtml,
     mercadoPagoTablePayload,
+    sourcesHtml,
     verifiedInnerHtml,
     provinceCaveat,
     COLUMNS,

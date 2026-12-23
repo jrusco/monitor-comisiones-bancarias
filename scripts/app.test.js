@@ -57,7 +57,7 @@ function createElement(tag, attrs = {}) {
     return el;
 }
 
-function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, province = 'Buenos Aires', provinceTable } = {}) {
+function bootApp({ amount = '100.000', medio = 'debito', cuotas = '1', datos, province = 'Buenos Aires', provinceTable } = {}) {
     const data = datos || JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const form = createElement('form', { id: 'calculadora' });
     const monto = createElement('input', { id: 'monto', value: amount });
@@ -73,7 +73,7 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
     form.appendChild(provincia);
     [monto, iva, medioDebito, medioCredito, ...cuotasInputs, ordenCosto, ordenRapido].forEach((n) => form.appendChild(n));
 
-    const list = createElement('ul', { id: 'resultados' });
+    const list = createElement('tbody', { id: 'resultados' });
     list.classList.add('results');
     const title = createElement('h2', { id: 'resultados-titulo' });
     title.textContent = 'Te quedan';
@@ -114,7 +114,7 @@ function bootApp({ amount = '10.000', medio = 'debito', cuotas = '1', datos, pro
         querySelector(sel) {
             if (sel === '[name="orden"]:checked') return ordenCosto.checked ? ordenCosto : ordenRapido;
             if (sel === 'input[name="orden"]:checked') return ordenCosto.checked ? ordenCosto : ordenRapido;
-            if (sel === '#comparacion tr[data-entity="mercadopago"]') return provinceTable ? tableRow : null;
+            if (sel === '#todas tr[data-entity="mercadopago"]') return provinceTable ? tableRow : null;
             return null;
         },
         querySelectorAll() { return []; },
@@ -153,13 +153,13 @@ test('app.js init runs without throwing', () => {
 
 test('corrupt fee data clears the results title (issue 98)', () => {
     const form = createElement('form', { id: 'calculadora' });
-    const monto = createElement('input', { id: 'monto', value: '10.000' });
+    const monto = createElement('input', { id: 'monto', value: '100.000' });
     const iva = createElement('input', { id: 'iva', type: 'checkbox', checked: true });
     form.appendChild(monto);
     form.appendChild(iva);
-    const list = createElement('ul', { id: 'resultados' });
+    const list = createElement('tbody', { id: 'resultados' });
     const title = createElement('h2', { id: 'resultados-titulo' });
-    title.textContent = 'Te quedan de $10.000 con débito';
+    title.textContent = 'Te quedan de $100.000 con débito';
     const datosEl = createElement('script', { id: 'datos', type: 'application/json' });
     datosEl.textContent = '{not json';
     const byId = {
@@ -196,7 +196,7 @@ test('corrupt fee data clears the results title (issue 98)', () => {
     window.verificationDate = ctx.verificationDate;
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'), ctx);
     assert.match(title.textContent, /No pudimos cargar las comisiones/);
-    assert.doesNotMatch(title.textContent, /\$10\.000/);
+    assert.doesNotMatch(title.textContent, /\$100\.000/);
 });
 
 test('restored calculator values trigger a redraw after init', () => {
@@ -206,7 +206,7 @@ test('restored calculator values trigger a redraw after init', () => {
     assert.ok(list.innerHTML.includes('result-row'), 'results list should be rendered');
 });
 
-test('syncHeaderStale adds stale suffix when sources are past the check', () => {
+test('the sources strip date adds a stale suffix when sources are past the check', () => {
     const stale = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8')).map((e, i) => ({
         ...e,
         lastUpdated: i === 0 ? '2020-01-01T00:00:00.000Z' : e.lastUpdated,
@@ -222,7 +222,7 @@ test('the province select is enabled once the data loads (issue 92)', () => {
 
 test('a restored province redraws the Mercado Pago row with its rates (issue 92)', () => {
     const { list } = bootApp({ province: 'Santa Fe' });
-    const row = list.innerHTML.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
+    const row = list.innerHTML.split('<tr ').find((tr) => tr.includes('data-entity="mercadopago"'));
     assert.match(row, /<option value="Santa Fe" selected>Santa Fe<\/option>/);
     assert.match(row, /3,05\u00a0%/);
 });
@@ -253,7 +253,7 @@ test('crédito in 1 pago is the plain crédito ranking, and débito ignores the 
     const fees = require('./fees.js');
     const data = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const { title, list } = bootApp({ medio: 'credito', cuotas: '1' });
-    assert.match(title.textContent, /^Te quedan de \$10\.000 con crédito$/);
+    assert.match(title.textContent, /^Te quedan de \$100\.000 con crédito$/);
     assert.doesNotMatch(list.innerHTML, /costo[\s\u00a0]financiero/);
     for (const entity of new Set(fees.ranking(data, 'credito').map((o) => o.entityId))) {
         assert.ok(list.innerHTML.includes(`data-entity="${entity}"`), entity);

@@ -22,7 +22,10 @@ function contrast(foreground, background) {
     return (hi + 0.05) / (lo + 0.05);
 }
 
-function themeColors(css) {
+// The site palette. The home page overrides some tokens inside .home;
+// scripts/home-hero.test.js checks those pairs.
+function themeColors(source) {
+    const css = source.replace(/\n\.home \{[^}]*\}/, '');
     const colors = {};
     for (const match of css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)) {
         colors[match[1]] = match[2].toLowerCase();
