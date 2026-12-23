@@ -45,6 +45,7 @@ const PUBLISHED = [
     'scripts/app.js',
     'scripts/fees.js',
     'scripts/faq-table-focus.js',
+    'scripts/site-menu.js',  // closes the header menu on Escape and outside click
     'scripts/guia-details.js',  // opens the drawer that holds a footnote or section target
     'scripts/province-memory.js',  // remembers the picked province across pages and visits
     'scripts/mercado-pago-province.js',  // /mercado-pago/: swaps the amounts when the reader picks a province
