@@ -559,11 +559,15 @@ a:hover { color: var(--color-ink); }
 .changelog-title { margin-top: var(--space-8); }
 .changelog-verify { margin-top: var(--space-6); }
 .changelog-list { list-style: none; margin: var(--space-4) 0 0; padding: 0; }
-.changelog-entry { padding-block: var(--space-3); border-bottom: 1px solid var(--color-line); }
+.changelog-entry { padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
 .changelog-entry:first-child { border-top: 1px solid var(--color-line); }
-.changelog-detected { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted); margin: 0; }
-.changelog-head { margin: var(--space-1) 0 0; font-size: var(--text-body); font-weight: 600; }
-.changelog-change { margin: var(--space-1) 0 0; font-size: var(--text-body); }
+.changelog-lead { margin-top: var(--space-2); font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; }
+.changelog-verified { margin-top: var(--space-2); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
+.changelog-week { margin-top: var(--space-4); font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 700; }
+.changelog-entry > span { display: block; }
+.changelog-head { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600; }
+.changelog-change, .changelog-impact { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
+.topic-drawer-body > .changelog-list { margin-top: 0; }
 .changelog-empty { margin-top: var(--space-4); font-size: var(--text-body); }
 .topic-cta { margin-top: var(--space-6); }
 .topic-cta a { display: inline-flex; align-items: center; min-height: var(--size-target); font-size: var(--text-body); font-weight: 600; }
