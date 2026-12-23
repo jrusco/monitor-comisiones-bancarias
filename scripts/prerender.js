@@ -9,7 +9,6 @@
 // fails when index.html is not what build() makes from data.json and those files.
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
 const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
 const { formatDate, formatMonth, verificationSummary, isStale, markStale, buildTime, verifiedStripHtml } = require('./verification-date');
@@ -18,6 +17,7 @@ const { unifiedTableHtml, mercadoPagoTablePayload, sourcesHtml, verifiedInnerHtm
 const { faqPlainTextFromHtml } = require('./faq-plain-text');
 const { siteNavHtml, footerNavHtml } = require('./site-nav');
 const { OG_IMAGE_HOME } = require('./layout');
+const { versionAssets } = require('./asset-version');
 
 const ROOT = path.join(__dirname, '..');
 const SITE = 'https://cobrocontarjeta.com.ar/';
@@ -25,17 +25,6 @@ const esc = fees.escapeHtml;
 
 // "<" inside a <script> element can close it; < keeps the JSON valid.
 const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
-
-// _headers caches the CSS and scripts for a day and the HTML not at all, so after a
-// deploy a returning visitor could run yesterday's fees.js on today's markup. A hash of
-// each file in its URL makes the browser fetch the version this HTML was built with.
-// Run this script after npm run build:css and after editing a script the page loads.
-function versionAssets(html) {
-    return html.replace(/((?:href|src)=")(\/?(?:tailwind\.min\.css|scripts\/[\w-]+\.js))(?:\?v=[^"]*)?"/g, (_, attr, url) => {
-        const file = fs.readFileSync(path.join(ROOT, url));
-        return `${attr}${url}?v=${crypto.createHash('sha256').update(file).digest('hex').slice(0, 10)}"`;
-    });
-}
 
 function nameReplacementsPlain(entities) {
     const reps = [];
@@ -305,7 +294,6 @@ function buildPage(entities, html) {
     const staleCount = entities.filter((e) => isStale(e.lastUpdated, now)).length;
     fill('updated', `<time id="globalLastUpdated"${summary.datetime ? ` datetime="${esc(summary.datetime)}"` : ''}>${verifiedStripHtml(summary.datetime, staleCount)}</time>`);
     fill('sources', sourcesHtml(entities));
-    // No verified date in the home header: the sources strip carries it (issue 185).
     fill('site-nav', siteNavHtml({ currentId: 'home' }));
     fill('footer-nav', footerNavHtml({ currentId: 'home' }));
     fill('results', resultsHtml);

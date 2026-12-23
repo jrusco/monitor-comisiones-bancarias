@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { build, updatedHeaderHtml } = require('./build-pages');
+const { build, verifiedFooterHtml } = require('./build-pages');
 const { renderPage } = require('./layout');
 const { generateSitemap, pageLastmod, pageLastmodIso } = require('./sitemap');
 const { PAGES, sitemapPages } = require('./page-registry');
@@ -112,7 +112,7 @@ test('build-pages output is deterministic', () => {
         description: 'Página de prueba del generador.',
         breadcrumbNames: ['Mercado Pago'],
         mainHtml: '        <section class="wrap section"><h1>Fixture</h1></section>',
-        updatedHtml: updatedHeaderHtml(entities),
+        verifiedHtml: verifiedFooterHtml(entities),
     };
     const htmlA = renderPage(fixture);
     const htmlB = renderPage(fixture);
@@ -126,7 +126,7 @@ test('secondary pages use directory index.html paths for force-trailing-slash UR
         description: 'Guía de costos.',
         breadcrumbNames: ['Guía'],
         mainHtml: '        <section class="wrap section"><h1>Guía</h1></section>',
-        updatedHtml: updatedHeaderHtml(readData()),
+        verifiedHtml: verifiedFooterHtml(readData()),
     });
     assert.match(html, /<link rel="canonical" href="https:\/\/cobrocontarjeta\.com\.ar\/guia\/">/);
     assert.match(html, /"itemListElement"/);
@@ -154,7 +154,7 @@ test('secondary pages ship without ads and every inline block is hashed in _head
         description: 'Guía de costos.',
         breadcrumbNames: ['Guía'],
         mainHtml: '        <section class="wrap section"><h1>Guía</h1></section>',
-        updatedHtml: updatedHeaderHtml(readData()),
+        verifiedHtml: verifiedFooterHtml(readData()),
     });
     assert.doesNotMatch(html, /adsbygoogle/);
     assert.doesNotMatch(html, /pagead2\.googlesyndication/);

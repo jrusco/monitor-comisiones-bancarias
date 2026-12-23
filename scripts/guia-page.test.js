@@ -195,7 +195,7 @@ test('no inline script, handler or style attribute in the guide body; the only p
     assert.doesNotMatch(main, /\sstyle=/);
     assert.doesNotMatch(main, /<script/);
     assert.doesNotMatch(html, /\son[a-z]+=/i);
-    const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).filter((s) => s.startsWith('/'));
+    const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1].replace(/\?v=[0-9a-f]{10}$/, '')).filter((s) => s.startsWith('/'));
     assert.deepEqual(scripts, ['/scripts/site-menu.js', '/scripts/faq-table-focus.js', '/scripts/guia-details.js']);
 });
 

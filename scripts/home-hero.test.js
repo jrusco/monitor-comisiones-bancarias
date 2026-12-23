@@ -1,6 +1,6 @@
 'use strict';
 // The home page redesign (issue 185): hero bar chart, spread callout, answer card,
-// ranked table, sources strip with the verification date, home-only palette and fonts.
+// ranked table, sources strip with the verification date, palette and fonts.
 // Three layers: the committed HTML and CSS, app.js run against a small fake DOM, and
 // Chrome (CHROME, puppeteer-core). With REQUIRE_BROWSER_TESTS=1 (CI) a missing browser fails.
 const { test } = require('node:test');
@@ -222,10 +222,6 @@ test('the verification date is in the sources strip and not in the home header',
     assert.match(strip, /<a href="https:\/\/github\.com\/[^"]+" rel="noopener" target="_blank">Código abierto en GitHub<\/a>/);
     for (const e of readData()) assert.ok(strip.includes(`href="${fees.escapeHtml(e.feeUrl)}"`), `${e.id} source link`);
     assert.ok(html.indexOf('id="resultados"') < html.indexOf('id="fuentes"'), 'the strip sits below the ranked table');
-    // The other pages keep the date in their header.
-    for (const page of ['guia', 'cambios', 'clover']) {
-        assert.match(read(`${page}/index.html`).match(/<header class="site-header">[\s\S]*?<\/header>/)[0], /<p class="site-updated"><time id="globalLastUpdated"/);
-    }
 });
 
 test('the strip date follows data.json: a new date, a stale source and no date', () => {
@@ -241,9 +237,7 @@ test('the strip date follows data.json: a new date, a stale source and no date',
 
 // ---------- Fonts and palette ----------
 
-const homeBlock = () => read('input.css').match(/\n\.home \{([^}]*)\}/)[1];
-
-test('fonts: Archivo and IBM Plex Mono are self-hosted, published and scoped to the home', () => {
+test('fonts: Archivo and IBM Plex Mono are self-hosted and published', () => {
     const css = read('input.css');
     const { publishedFiles } = require('./build-site');
     const published = new Set(publishedFiles());
@@ -257,30 +251,23 @@ test('fonts: Archivo and IBM Plex Mono are self-hosted, published and scoped to 
         assert.match(face, /font-display: swap/);
     }
     for (const license of ['OFL-Archivo.txt', 'OFL-IBMPlexMono.txt']) assert.match(read(`assets/fonts/${license}`), /SIL OPEN FONT LICENSE/i);
-    assert.match(homeBlock(), /--font-sans: 'Archivo'/);
-    assert.match(css.match(/@theme static \{[\s\S]*?\n\}/)[0], /--font-sans: 'Figtree'/, 'the other pages keep Figtree');
+    assert.match(css.match(/@theme static \{[\s\S]*?\n\}/)[0], /--font-sans: 'Archivo'/);
     assert.match(read('_headers'), /font-src 'self'/);
     assert.match(read('index.html'), /<body class="home">/);
-    for (const page of ['guia', 'cambios', 'clover', 'mercado-pago', 'uala-bis', 'getnet', 'naranja-x', 'payway']) {
-        assert.doesNotMatch(read(`${page}/index.html`), /class="home"|archivo-latin|ibm-plex/, page);
-    }
 });
 
 test('"Te acreditan" is not a mono column; the amounts and rates are', () => {
     const row = region(read('index.html'), 'results').match(/<tr[\s\S]*?<\/tr>/)[0];
     assert.match(row, /<td role="cell" class="result-payout" data-l="Te acreditan">/);
     for (const cell of ['result-fee', 'result-keep']) assert.match(row, new RegExp(`class="${cell} num"`));
-    // .num is the only selector that sets the mono family.
+    // Only .num and the kept amounts set the mono family.
     const css = read('input.css').replace(/@font-face \{[^}]*\}/g, '');
-    const mono = [...css.matchAll(/([^{}]+)\{[^{}]*font-family:\s*var\(--font-mono\)/g)].map((m) => m[1].trim());
-    assert.deepEqual(mono, ['.home .num']);
+    const mono = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{[^{}]*font-family:\s*var\(--font-mono\)/g)].map((m) => m[1].trim());
+    assert.deepEqual(mono, ['.num, .g-keep strong']);
 });
 
-test('the home palette is the approved one and passes contrast', () => {
-    const token = (name) => {
-        const m = homeBlock().match(new RegExp(`--color-${name}: (#[0-9a-f]{6})`)) || read('input.css').match(new RegExp(`--color-${name}: (#[0-9a-f]{6})`));
-        return m[1];
-    };
+test('the site palette is the approved one and passes contrast', () => {
+    const token = (name) => read('input.css').match(new RegExp(`--color-${name}: (#[0-9a-f]{6})`))[1];
     const approved = { forest: '#064e3b', paper: '#ffffff', sunken: '#f4f6f5', mint: '#a7f3d0', 'keep-deep': '#065f46', fee: '#9a3412', 'keep-tint': '#ecfdf5' };
     for (const [name, hex] of Object.entries(approved)) assert.equal(token(name), hex, name);
     const lum = (hex) => [16, 8, 0].map((shift) => {

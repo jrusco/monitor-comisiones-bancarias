@@ -34,9 +34,10 @@
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <meta name="theme-color" content="#fffdf8">
-    <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/tailwind.min.css">
+    <meta name="theme-color" content="#064e3b">
+    <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/tailwind.min.css?v=780425e177">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-P3TXD7HDBH"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -114,15 +115,14 @@
 <li><a href="/payway/">Payway</a></li>
 </ul>
 </nav>
-<p class="nav-meta">Verificado el <time class="verified-date" datetime="2026-12-20T08:51:53.000Z">20 de dic de 2026</time></p>
 </div>
 </div>
 </details>
 <nav class="site-nav" aria-label="Secciones">
 <ul class="nav-links">
 <li><a href="/">Calculadora</a></li>
-<li><a href="/guia/" aria-current="page"><span aria-hidden="true">Guía<span class="nav-long"> de costos</span></span><span class="sr-only">Guía de costos</span></a></li>
-<li><a href="/cambios/"><span aria-hidden="true"><span class="nav-short">Cambios</span><span class="nav-long">Registro de cambios</span></span><span class="sr-only">Registro de cambios</span></a></li>
+<li><a href="/guia/" aria-current="page"><span aria-hidden="true">Guía</span><span class="sr-only">Guía de costos</span></a></li>
+<li><a href="/cambios/"><span aria-hidden="true">Cambios</span><span class="sr-only">Registro de cambios</span></a></li>
 <li><details class="nav-drop">
 <summary class="nav-sum">Proveedores<span class="nav-caret" aria-hidden="true"></span></summary>
 <div class="nav-panel"><ul aria-label="Proveedores">
@@ -136,16 +136,25 @@
 </details></li>
 </ul>
 </nav>
-            <p class="site-updated"><time id="globalLastUpdated" datetime="2026-12-20T08:51:53.000Z"><span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span><span class="updated-date">20 de dic de 2026</span></time></p>
         </div>
     </header>
 
     <main id="contenido" tabindex="-1">
+        <div class="page-band">
+        <div class="wrap">
+        <nav class="breadcrumb" aria-label="Ruta">
+            <ol>
+                <li><a href="/">Calculadora</a></li>
+                <li aria-hidden="true">/</li>
+                <li><span aria-current="page">Guía de costos</span></li>
+            </ol>
+        </nav>
+            <h1>Cuánto te cuesta de verdad cobrar con tarjeta y QR</h1>
+            <p class="g-answer">Además de la comisión, te cuestan el IVA, esperar la plata, el abono de la terminal y algunas retenciones.</p>
+        </div>
+        </div>
         <div class="wrap">
 <article class="guide-page g-strip">
-<nav class="breadcrumb" aria-label="Ruta"><a href="/">Calculadora</a><span aria-hidden="true"> / </span><span aria-current="page">Guía de costos</span></nav>
-<h1>Cuánto te cuesta de verdad cobrar con tarjeta y QR</h1>
-<p class="g-answer">Además de la comisión, cobrar con tarjeta o QR te cuesta el IVA de la comisión, esperar la plata, el abono de la terminal y algunas retenciones.</p>
 <p class="guide-meta">Datos al <time datetime="2026-12-20">20 de dic de 2026</time>. Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.</p>
 <section class="g-sec" aria-labelledby="ejemplo">
 <h2 class="section-title" id="ejemplo">Adónde va una venta de $100.000 con crédito</h2>
@@ -159,8 +168,8 @@
 <colgroup><col><col class="num"><col class="num"></colgroup>
 <thead><tr><th scope="col">De $100.000</th><th scope="col" class="num">En el momento</th><th scope="col" class="num">A 10 días</th></tr></thead>
 <tbody>
-<tr><th scope="row">Comisión<sup><a href="#fn-dj-mercadopago" id="ref-dj-mercadopago" aria-label="Nota 1">1</a></sup></th><td class="num">−$6.290<span class="g-sub">6,29 % + IVA</span></td><td class="num">−$4.400<span class="g-sub">4,40 % + IVA</span></td></tr>
-<tr><th scope="row">IVA de la comisión, 21 %<sup><a href="#fn-iva_general" id="ref-iva_general" aria-label="Nota 2">2</a></sup></th><td class="num">−$1.321</td><td class="num">−$924</td></tr>
+<tr><th scope="row">Comisión<sup><a href="#fn-dj-mercadopago" id="ref-dj-mercadopago" aria-label="Nota 1">1</a></sup></th><td class="num"><span class="g-fee">−$6.290</span><span class="g-sub">6,29 % + IVA</span></td><td class="num"><span class="g-fee">−$4.400</span><span class="g-sub">4,40 % + IVA</span></td></tr>
+<tr><th scope="row">IVA de la comisión, 21 %<sup><a href="#fn-iva_general" id="ref-iva_general" aria-label="Nota 2">2</a></sup></th><td class="num"><span class="g-fee">−$1.321</span></td><td class="num"><span class="g-fee">−$924</span></td></tr>
 <tr><th scope="row">Costo de esperar (en pesos de hoy, no se descuenta del depósito)<sup><a href="#fn-indec_ipc" id="ref-indec_ipc" aria-label="Nota 3">3</a></sup></th><td class="num">$0</td><td class="num">−$723</td></tr>
 </tbody></table>
 <p>Si esperás 10 días, cobrás $2.287 más: te depositan $94.676 en vez de $92.389. Descontado lo que pierde la plata por esperar, equivalen a $93.953 de hoy: $1.564 más en pesos de hoy. Si sos responsable inscripto, el IVA de la comisión lo recuperás: lo descontás del IVA que le pagás a ARCA<sup><a href="#fn-monotributo_iva" id="ref-monotributo_iva" aria-label="Nota 4">4</a></sup>.</p>
@@ -244,13 +253,14 @@
                 <li><a href="/payway/">Payway</a></li>
             </ul></div>
             </nav>
+            <p class="footer-verified">Comisiones publicadas por cada proveedor, <time id="globalLastUpdated" datetime="2026-12-20T08:51:53.000Z">verificadas el <span class="updated-date">20 de dic de 2026</span></time>.</p>
             <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
         </div>
     </footer>
-    <script src="/scripts/site-menu.js" defer></script>
-    <script src="/scripts/faq-table-focus.js" defer></script>
-    <script src="/scripts/guia-details.js" defer></script>
+    <script src="/scripts/site-menu.js?v=df085d24e8" defer></script>
+    <script src="/scripts/faq-table-focus.js?v=541d39e20c" defer></script>
+    <script src="/scripts/guia-details.js?v=e6e40daec0" defer></script>
 
 </body>
 

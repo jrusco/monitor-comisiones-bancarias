@@ -34,9 +34,9 @@
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <meta name="theme-color" content="#fffdf8">
-    <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/tailwind.min.css">
+    <meta name="theme-color" content="#064e3b">
+    <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/tailwind.min.css?v=780425e177">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-P3TXD7HDBH"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -113,15 +113,14 @@
 <li><a href="/payway/">Payway</a></li>
 </ul>
 </nav>
-<p class="nav-meta">Verificado el <time class="verified-date" datetime="2026-12-20T08:51:53.000Z">20 de dic de 2026</time></p>
 </div>
 </div>
 </details>
 <nav class="site-nav" aria-label="Secciones">
 <ul class="nav-links">
 <li><a href="/">Calculadora</a></li>
-<li><a href="/guia/"><span aria-hidden="true">Guía<span class="nav-long"> de costos</span></span><span class="sr-only">Guía de costos</span></a></li>
-<li><a href="/cambios/" aria-current="page"><span aria-hidden="true"><span class="nav-short">Cambios</span><span class="nav-long">Registro de cambios</span></span><span class="sr-only">Registro de cambios</span></a></li>
+<li><a href="/guia/"><span aria-hidden="true">Guía</span><span class="sr-only">Guía de costos</span></a></li>
+<li><a href="/cambios/" aria-current="page"><span aria-hidden="true">Cambios</span><span class="sr-only">Registro de cambios</span></a></li>
 <li><details class="nav-drop">
 <summary class="nav-sum">Proveedores<span class="nav-caret" aria-hidden="true"></span></summary>
 <div class="nav-panel"><ul aria-label="Proveedores">
@@ -135,19 +134,26 @@
 </details></li>
 </ul>
 </nav>
-            <p class="site-updated"><time id="globalLastUpdated" datetime="2026-12-20T08:51:53.000Z"><span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span><span class="updated-date">20 de dic de 2026</span></time></p>
         </div>
     </header>
 
     <main id="contenido" tabindex="-1">
+        <div class="page-band">
+        <div class="wrap">
+        <nav class="breadcrumb" aria-label="Ruta">
+            <ol>
+                <li><a href="/">Calculadora</a></li>
+                <li aria-hidden="true">/</li>
+                <li><span aria-current="page">Registro de cambios</span></li>
+            </ol>
+        </nav>
+            <h1>Registro de cambios en las comisiones por cobrar con tarjeta</h1>
+            <p class="page-sub">Cada domingo revisamos las páginas oficiales de cada proveedor y anotamos acá cada cambio.</p>
+        </div>
+        </div>
         <section class="wrap section">
             <div class="page-column">
-            <nav class="breadcrumb" aria-label="Ruta">
-                <a href="/">Calculadora</a><span class="breadcrumb-sep" aria-hidden="true"> / </span><span aria-current="page">Registro de cambios</span>
-            </nav>
-            <h1>Registro de cambios en las comisiones por cobrar con tarjeta</h1>
             <p class="changelog-lead">Última actualización del registro: 15 de dic de 2026 (8 cambios en la última semana).</p>
-            <p class="page-intro">Cada domingo revisamos las páginas oficiales de cada proveedor. Acá queda cada cambio que encontramos, con la fecha en que lo detectamos.</p>
             <p class="changelog-verified">Todos los proveedores se verificaron el 20 de dic de 2026.</p>
             <h2 class="section-title changelog-title">Cambios detectados</h2>
             <h3 class="changelog-week">Semana del 14 al 20 de dic de 2026 (8 cambios)</h3>
@@ -228,12 +234,13 @@
                 <li><a href="/payway/">Payway</a></li>
             </ul></div>
             </nav>
+            <p class="footer-verified">Comisiones publicadas por cada proveedor, <time id="globalLastUpdated" datetime="2026-12-20T08:51:53.000Z">verificadas el <span class="updated-date">20 de dic de 2026</span></time>.</p>
             <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
         </div>
     </footer>
-    <script src="/scripts/site-menu.js" defer></script>
-    <script src="/scripts/faq-table-focus.js" defer></script>
+    <script src="/scripts/site-menu.js?v=df085d24e8" defer></script>
+    <script src="/scripts/faq-table-focus.js?v=541d39e20c" defer></script>
 
 </body>
 

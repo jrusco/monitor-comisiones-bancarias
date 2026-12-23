@@ -5,14 +5,14 @@ const { formatDate, verificationSummary } = require('../verification-date');
 const { ORIGIN, SITE_NAME, pageUrl } = require('../site-urls');
 const { siblingTopicLinks } = require('../site-nav');
 const { displayConcept } = require('../render-provider-html');
-const { drawerHtml } = require('../topic-page');
+const { drawerHtml, pageBandHtml } = require('../topic-page');
 const { faqTableScrollOpen, faqTableScrollClose } = require('../faq-table-scroll');
 
 const esc = fees.escapeHtml;
 
 const TITLE = 'Registro de cambios en las comisiones por cobrar con tarjeta';
 const DESCRIPTION = 'Mirá qué comisiones por cobrar con tarjeta cambiaron y cuándo lo detectamos. Revisamos las páginas oficiales de cada proveedor todos los domingos.';
-const INTRO = 'Cada domingo revisamos las páginas oficiales de cada proveedor. Acá queda cada cambio que encontramos, con la fecha en que lo detectamos.';
+const INTRO = 'Cada domingo revisamos las páginas oficiales de cada proveedor y anotamos acá cada cambio.';
 const EMPTY = 'Todavía no registramos cambios.';
 
 // Rates in changelog.json use a dot decimal; the page uses Argentine spacing
@@ -291,14 +291,10 @@ function siblingLinks() {
 
 function renderBody({ entities, changelog }) {
     const weeks = groupByWeek(visibleEntries(changelog, entities));
-    return `        <section class="wrap section">
+    return `${pageBandHtml({ breadcrumbLabel: 'Registro de cambios', h1: TITLE, subtitleHtml: esc(INTRO), subtitleClass: 'page-sub' })}
+        <section class="wrap section">
             <div class="page-column">
-            <nav class="breadcrumb" aria-label="Ruta">
-                <a href="/">Calculadora</a><span class="breadcrumb-sep" aria-hidden="true"> / </span><span aria-current="page">Registro de cambios</span>
-            </nav>
-            <h1>${esc(TITLE)}</h1>
             <p class="changelog-lead">${esc(leadSentence(weeks))}</p>
-            <p class="page-intro">${esc(INTRO)}</p>
             ${verificationBlock(entities)}
             <h2 class="section-title changelog-title">Cambios detectados</h2>
             ${changeList(weeks)}

@@ -77,7 +77,7 @@ async function withBrowser(t, fn, { javaScriptEnabled = true } = {}) {
 
 const headerHeight = (page) => page.evaluate(() => document.querySelector('.site-header').getBoundingClientRect().height);
 
-test('closed header is 56 px at 390 and 1440 px (home: 64 px from 768 px, issue 185) on all 9 pages, with no overflow at every width', async (t) => {
+test('closed header is 56 px on phones and 64 px from 768 px on all 9 pages, with no overflow at every width', async (t) => {
     await withBrowser(t, async ({ open }) => {
         for (const route of ROUTES) {
             for (const width of WIDTHS) {
@@ -88,7 +88,7 @@ test('closed header is 56 px at 390 and 1440 px (home: 64 px from 768 px, issue 
                 }));
                 // The header has a 1 px bottom border in some layouts; 56 px is the content bar.
                 const bar = await page.evaluate(() => document.querySelector('.site-header-inner').getBoundingClientRect().height);
-                const want = route === '/' && width >= 768 ? 64 : 56;
+                const want = width >= 768 ? 64 : 56;
                 if (width === 390 || width === 1440) assert.equal(bar, want, `${route} bar at ${width}px`);
                 assert.ok(h >= want && h <= want + 1, `${route} header ${h}px at ${width}px`);
                 assert.equal(overflow, 0, `${route} overflows by ${overflow}px at ${width}px (menus closed)`);
@@ -124,7 +124,7 @@ test('menus open: no overflow, no fold shift, at every width on all 9 pages', as
     });
 });
 
-test('Menú drawer at 390 px: grouped links, 2-column providers, date (not on the home), every target is at least 44x44 px', async (t) => {
+test('Menú drawer at 390 px: grouped links, 2-column providers, no date, every target is at least 44x44 px', async (t) => {
     await withBrowser(t, async ({ open }) => {
         for (const route of ROUTES) {
             const page = await open(route, 390);
@@ -140,7 +140,7 @@ test('Menú drawer at 390 px: grouped links, 2-column providers, date (not on th
                     small: links.filter((a) => rect(a).height < 44 || rect(a).width < 44).map((a) => a.textContent),
                     columns: new Set(providers).size,
                     summarySmall: summary.height < 44 || summary.width < 44,
-                    meta: document.querySelector('.nav-meta time') ? document.querySelector('.nav-meta').textContent : '',
+                    dates: document.querySelectorAll('.site-header time').length,
                     drawerTop: Math.round(drawer.top),
                     headerBottom: Math.round(rect(document.querySelector('.site-header')).bottom),
                     drawerWidth: Math.round(drawer.width),
@@ -150,8 +150,7 @@ test('Menú drawer at 390 px: grouped links, 2-column providers, date (not on th
             assert.deepEqual(info.small, [], `${route} drawer links under 44x44`);
             assert.equal(info.columns, 2, `${route} providers use 2 columns`);
             assert.equal(info.summarySmall, false, `${route} Menú toggle is at least 44x44`);
-            if (route === '/') assert.equal(info.meta, '', 'the home date is in the sources strip');
-            else assert.match(info.meta, /^Verificado el /);
+            assert.equal(info.dates, 0, `${route}: the date is not in the header`);
             assert.ok(Math.abs(info.drawerTop - info.headerBottom) <= 1, `${route} drawer sits under the header`);
             assert.equal(info.drawerWidth, 390);
             await page.close();
@@ -292,47 +291,18 @@ test('the date is never truncated at 320-1440 px, including 1024-1080, on all 9 
         for (const route of ROUTES) {
             for (const width of [320, 360, 390, 768, 1000, 1023, 1024, 1039, 1079, 1080, 1280, 1440]) {
                 const page = await open(route, width);
-                if (route === '/') {
-                    // No date in the home header or drawer: the sources strip has it (issue 185).
-                    const r = await page.evaluate(() => {
-                        document.querySelector('.trust .updated-date').textContent = '28 de sept de 2026';
-                        const date = document.querySelector('.trust .updated-date').getBoundingClientRect();
-                        const text = document.querySelector('.trust-text').getBoundingClientRect();
-                        return { inHeader: document.querySelectorAll('.site-header time').length, left: date.left - text.left, right: text.right - date.right, height: date.height };
-                    });
-                    assert.equal(r.inHeader, 0, `home header has a date at ${width}px`);
-                    assert.ok(r.height > 0 && r.left >= -0.5 && r.right >= -0.5, `strip date clipped at ${width}px`);
-                } else if (width < 768) {
-                    // The header date is hidden here; the Menú drawer carries it.
-                    const r = await page.evaluate(() => {
-                        const header = document.querySelector('.site-header .site-updated');
-                        const headerHidden = !header || getComputedStyle(header).display === 'none';
-                        document.querySelector('.site-menu').open = true;
-                        const meta = document.querySelector('.nav-meta');
-                        const time = meta && meta.querySelector('time');
-                        if (!meta || !time) return { headerHidden, found: false };
-                        const m = meta.getBoundingClientRect();
-                        const tm = time.getBoundingClientRect();
-                        return { headerHidden, found: true, scroll: meta.scrollWidth, client: meta.clientWidth, tl: tm.left, tr: tm.right, ml: m.left, mr: m.right };
-                    });
-                    assert.ok(r.headerHidden, `${route} header date is hidden at ${width}px`);
-                    assert.ok(r.found, `${route} drawer date exists at ${width}px`);
-                    assert.ok(r.scroll <= r.client, `${route} drawer date clipped at ${width}px (${r.scroll} > ${r.client})`);
-                    assert.ok(r.tr <= r.mr + 0.5 && r.tl >= r.ml - 0.5, `${route} drawer <time> outside its line at ${width}px`);
-                } else {
+                // No date in any header or drawer: the home's sources strip or the footer has it.
+                const line = route === '/' ? '.trust-text' : '.footer-verified';
+                const r = await page.evaluate((sel) => {
                     // Measure with the longest realistic date, not only the current one.
-                    await page.evaluate(() => {
-                        const d = document.querySelector('.site-header .site-updated .updated-date');
-                        if (d) d.textContent = '28 de sept de 2026';
-                    });
-                    const r = await page.evaluate(() => {
-                        const el = [...document.querySelectorAll('.site-header .site-updated')]
-                            .find((e) => e.getBoundingClientRect().width > 0);
-                        return el ? { scroll: el.scrollWidth, client: el.clientWidth } : null;
-                    });
-                    assert.ok(r, `${route} shows a header date at ${width}px`);
-                    assert.ok(r.scroll <= r.client, `${route} date clipped at ${width}px (${r.scroll} > ${r.client})`);
-                }
+                    const el = document.querySelector(`${sel} .updated-date`);
+                    el.textContent = '28 de sept de 2026';
+                    const date = el.getBoundingClientRect();
+                    const text = document.querySelector(sel).getBoundingClientRect();
+                    return { inHeader: document.querySelectorAll('.site-header time').length, left: date.left - text.left, right: text.right - date.right, height: date.height };
+                }, line);
+                assert.equal(r.inHeader, 0, `${route} header has a date at ${width}px`);
+                assert.ok(r.height > 0 && r.left >= -0.5 && r.right >= -0.5, `${route} date clipped at ${width}px`);
                 await page.close();
             }
         }

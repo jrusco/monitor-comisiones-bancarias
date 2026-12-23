@@ -10,7 +10,7 @@ const ui = require('../guide-components');
 const fees = require('../fees/index.js');
 const { pageUrl } = require('../site-urls');
 const { siblingTopicLinks } = require('../site-nav');
-const { drawerHtml } = require('../topic-page');
+const { drawerHtml, pageBandHtml } = require('../topic-page');
 
 const esc = fees.escapeHtml;
 const { md, pesos } = ui;
@@ -22,7 +22,7 @@ const META_DESCRIPTION =
 const H1 = 'Cuánto te cuesta de verdad cobrar con tarjeta y QR';
 const DATE_PUBLISHED = '2026-12-20';
 const SALE = 100000;
-const ANSWER = 'Además de la comisión, cobrar con tarjeta o QR te cuesta el IVA de la comisión, esperar la plata, el abono de la terminal y algunas retenciones.';
+const ANSWER = 'Además de la comisión, te cuestan el IVA, esperar la plata, el abono de la terminal y algunas retenciones.';
 const COMMERCE_NAMES = ['Kiosco', 'Almacén', 'Ferretería'];
 const MONTHLY_ORDER = ['getnet', 'getnet13', 'payway', 'uala', 'mp10', 'mp', 'bapro'];
 
@@ -177,7 +177,9 @@ function exampleSection(ctx) {
     const { now, later } = exampleAmounts(ctx);
     const cheque = firstPercent(ctx.src('icyd_alicuota').valor);
     const [ibLow, ibHigh] = percentRange(ctx.src('arba_billeteras').valor);
-    const row = (label, fn, nowAmt, laterAmt, subNow, subLater) => `<tr><th scope="row">${label}${fn}</th><td class="num">${nowAmt ? pesos(nowAmt, '−') : '$0'}${subNow}</td><td class="num">${laterAmt ? pesos(laterAmt, '−') : '$0'}${subLater}</td></tr>`;
+    const amount = (n, deducted) => (deducted && n ? `<span class="g-fee">${pesos(n, '−')}</span>` : n ? pesos(n, '−') : '$0');
+    // `deducted`: taken out of the deposit, so it is in the fee colour. The waiting cost is not.
+    const row = (label, fn, nowAmt, laterAmt, subNow, subLater, deducted) => `<tr><th scope="row">${label}${fn}</th><td class="num">${amount(nowAmt, deducted)}${subNow}</td><td class="num">${amount(laterAmt, deducted)}${subLater}</td></tr>`;
     const body = `<section class="g-sec" aria-labelledby="ejemplo">
 <h2 class="section-title" id="ejemplo">Adónde va una venta de ${pesos(SALE)} con crédito</h2>
 <p>Mercado Pago Point en la Provincia de Buenos Aires, si sos monotributista.</p>
@@ -192,9 +194,9 @@ function exampleSection(ctx) {
 <tbody>
 ${row(`Comisión`, md('[^dj-mercadopago]'), now.commission, later.commission,
     `<span class="g-sub">${nbspPercents(esc(rateText(now.rate.text)))}</span>`,
-    `<span class="g-sub">${nbspPercents(esc(rateText(later.rate.text)))}</span>`)}
-${row(`IVA de la comisión, ${formatNumber(ctx.num('iva_general') * 100, 0)}\u00a0%`, md('[^iva_general]'), now.vat, later.vat, '', '')}
-${row('Costo de esperar (en pesos de hoy, no se descuenta del depósito)', later.wait ? md('[^indec_ipc]') : '', now.wait, later.wait, '', '')}
+    `<span class="g-sub">${nbspPercents(esc(rateText(later.rate.text)))}</span>`, true)}
+${row(`IVA de la comisión, ${formatNumber(ctx.num('iva_general') * 100, 0)}\u00a0%`, md('[^iva_general]'), now.vat, later.vat, '', '', true)}
+${row('Costo de esperar (en pesos de hoy, no se descuenta del depósito)', later.wait ? md('[^indec_ipc]') : '', now.wait, later.wait, '', '', false)}
 </tbody></table>
 <p>Si esperás 10 días, cobrás ${pesos(later.keep - now.keep)} más: te depositan ${pesos(later.keep)} en vez de ${pesos(now.keep)}. Descontado lo que pierde la plata por esperar, equivalen a ${pesos(later.keepToday)} de hoy: ${pesos(later.keepToday - now.keepToday)} más en pesos de hoy. Si sos responsable inscripto, el IVA de la comisión lo recuperás: lo descontás del IVA que le pagás a ARCA${md('[^monotributo_iva]')}.</p>
 <p>Después pueden descontarte dos cosas más:</p>
@@ -424,9 +426,6 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
     const tocSections = parsed.numbered.map((s) => ({ id: s.id, title: s.title }));
     const parts = [
         '<article class="guide-page g-strip">',
-        '<nav class="breadcrumb" aria-label="Ruta"><a href="/">Calculadora</a><span aria-hidden="true"> / </span><span aria-current="page">Guía de costos</span></nav>',
-        `<h1>${esc(H1)}</h1>`,
-        `<p class="g-answer">${esc(ANSWER)}</p>`,
         `<p class="guide-meta">Datos al <time datetime="${esc(meta.dateModifiedIso)}">${esc(meta.dateModifiedVisible)}</time>. Esta guía no es asesoramiento impositivo. Para tu caso concreto, consultá con tu contador.</p>`,
         exampleSection(ctx),
         indexNav(tocSections),
@@ -476,7 +475,8 @@ function renderBody(context, root = path.join(__dirname, '..', '..')) {
     parts.push(`<section class="topic-siblings" aria-labelledby="guia-siblings"><h2 class="section-title" id="guia-siblings">Otras comisiones por tema</h2><ul class="topic-links">${siblings.map((l) => `<li><a href="${esc(l.href)}">${esc(l.label)}</a></li>`).join('')}</ul></section>`);
     parts.push('</article>');
 
-    const numbered = ui.numberFootnotes(`        <div class="wrap">\n${parts.join('\n')}\n        </div>`, parsed.notes);
+    const band = pageBandHtml({ breadcrumbLabel: 'Guía de costos', h1: H1, subtitleHtml: esc(ANSWER), subtitleClass: 'g-answer' });
+    const numbered = ui.numberFootnotes(`${band}\n        <div class="wrap">\n${parts.join('\n')}\n        </div>`, parsed.notes);
     if (numbered.unused.length) {
         throw new Error(`guia: sources with no citation in the page: ${numbered.unused.join(', ')}`);
     }

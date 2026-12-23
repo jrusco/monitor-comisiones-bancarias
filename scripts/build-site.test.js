@@ -84,7 +84,7 @@ test('guia loads guia-details.js as an external deferred script and ships it (is
     const { out, files } = buildTmp();
     assert.ok(files.includes('scripts/guia-details.js'));
     const html = fs.readFileSync(path.join(out, 'guia/index.html'), 'utf8');
-    assert.match(html, /<script src="\/scripts\/guia-details\.js" defer><\/script>/);
+    assert.match(html, /<script src="\/scripts\/guia-details\.js\?v=[0-9a-f]{10}" defer><\/script>/);
     const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>/g)];
     // Only the layout's analytics block is inline, and _headers hashes it.
     assert.equal(inline.length, 1);

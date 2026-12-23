@@ -25,8 +25,23 @@ function breadcrumbVisible(shortLabel) {
         </nav>`;
 }
 
+/**
+ * The forest-green opening band of every page but the home: breadcrumb, H1 and a one-line
+ * subtitle. It is full width, so it goes before the page's .wrap.
+ */
+function pageBandHtml({ breadcrumbLabel, h1, subtitleHtml, subtitleClass }) {
+    return `        <div class="page-band">
+        <div class="wrap">
+${breadcrumbVisible(breadcrumbLabel)}
+            <h1>${esc(h1)}</h1>
+            <p class="${subtitleClass}">${subtitleHtml}</p>
+        </div>
+        </div>`;
+}
+
 const CEILING_NOTE = /^Son las comisiones máximas que publica la fuente/;
-const ANSWER_MAX = 150;
+// One line at 20 px in the 1104 px shell.
+const ANSWER_MAX = 110;
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 
@@ -59,7 +74,7 @@ function drawerHtml({ summary, bodyHtml, open = false }) {
 }
 
 /**
- * Provider topic page, top to bottom: breadcrumb, H1, one-sentence answer, lead amounts,
+ * Provider topic page, top to bottom: the band (breadcrumb, H1, one-sentence answer), lead amounts,
  * fee table with its source line, then closed drawers (notes first). Nothing else: the header
  * and footer already link to the calculator, the guide and the other providers.
  */
@@ -94,11 +109,9 @@ function topicSectionHtml({
             ${[notesDrawer, ...drawers].join('\n            ')}
         </div>`;
 
-    return `        <div class="wrap">
+    return `${pageBandHtml({ breadcrumbLabel: breadcrumbLabel || h1, h1, subtitleHtml: answerHtml, subtitleClass: 'topic-answer' })}
+        <div class="wrap">
             <div class="topic-page">
-${breadcrumbVisible(breadcrumbLabel || h1)}
-                <h1>${esc(h1)}</h1>
-                <p class="topic-answer">${answerHtml}</p>
 ${leadHtml}
                 <section class="topic-table" aria-labelledby="topic-table-title">
                     <h2 id="topic-table-title" class="sr-only">Comisiones de ${esc(providerName)}</h2>
@@ -199,5 +212,5 @@ module.exports = {
     renderEntitySurfaceTable,
     renderTopicCuotasSection,
     webPageJsonLd,
-    breadcrumbVisible,
+    pageBandHtml,
 };

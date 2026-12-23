@@ -34,9 +34,10 @@
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <meta name="theme-color" content="#fffdf8">
-    <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/tailwind.min.css">
+    <meta name="theme-color" content="#064e3b">
+    <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/tailwind.min.css?v=780425e177">
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-P3TXD7HDBH"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -116,15 +117,14 @@
 <li><a href="/payway/">Payway</a></li>
 </ul>
 </nav>
-<p class="nav-meta">Verificado el <time class="verified-date" datetime="2026-12-20T08:51:53.000Z">20 de dic de 2026</time></p>
 </div>
 </div>
 </details>
 <nav class="site-nav" aria-label="Secciones">
 <ul class="nav-links">
 <li><a href="/">Calculadora</a></li>
-<li><a href="/guia/"><span aria-hidden="true">Guía<span class="nav-long"> de costos</span></span><span class="sr-only">Guía de costos</span></a></li>
-<li><a href="/cambios/"><span aria-hidden="true"><span class="nav-short">Cambios</span><span class="nav-long">Registro de cambios</span></span><span class="sr-only">Registro de cambios</span></a></li>
+<li><a href="/guia/"><span aria-hidden="true">Guía</span><span class="sr-only">Guía de costos</span></a></li>
+<li><a href="/cambios/"><span aria-hidden="true">Cambios</span><span class="sr-only">Registro de cambios</span></a></li>
 <li><details class="nav-drop">
 <summary class="nav-sum is-section">Proveedores<span class="nav-caret" aria-hidden="true"></span></summary>
 <div class="nav-panel"><ul aria-label="Proveedores">
@@ -138,13 +138,12 @@
 </details></li>
 </ul>
 </nav>
-            <p class="site-updated"><time id="globalLastUpdated" datetime="2026-12-20T08:51:53.000Z"><span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span><span class="updated-date">20 de dic de 2026</span></time></p>
         </div>
     </header>
 
     <main id="contenido" tabindex="-1">
+        <div class="page-band">
         <div class="wrap">
-            <div class="topic-page">
         <nav class="breadcrumb" aria-label="Ruta">
             <ol>
                 <li><a href="/">Calculadora</a></li>
@@ -152,8 +151,12 @@
                 <li><span aria-current="page">Mercado Pago por provincia</span></li>
             </ol>
         </nav>
-                <h1>Comisiones de Mercado Pago por provincia</h1>
-                <p class="topic-answer">Mercado Pago cobra distinto según la provincia de tu domicilio fiscal. Estos montos son para <span class="province-inline"><select id="tu-provincia" name="provincia" aria-label="Tu provincia" disabled><option value="Buenos Aires" selected>Provincia de Buenos Aires</option><option value="Ciudad de Buenos Aires">CABA</option><option value="Catamarca">Catamarca</option><option value="Chaco">Chaco</option><option value="Chubut">Chubut</option><option value="Córdoba">Córdoba</option><option value="Corrientes">Corrientes</option><option value="Entre Ríos">Entre Ríos</option><option value="Formosa">Formosa</option><option value="Jujuy">Jujuy</option><option value="La Pampa">La Pampa</option><option value="La Rioja">La Rioja</option><option value="Mendoza">Mendoza</option><option value="Misiones">Misiones</option><option value="Neuquén">Neuquén</option><option value="Río Negro">Río Negro</option><option value="Salta">Salta</option><option value="San Juan">San Juan</option><option value="San Luis">San Luis</option><option value="Santa Cruz">Santa Cruz</option><option value="Santa Fe">Santa Fe</option><option value="Santiago del Estero">Santiago del Estero</option><option value="Tierra del Fuego">Tierra del Fuego</option><option value="Tucumán">Tucumán</option></select></span>.</p>
+            <h1>Comisiones de Mercado Pago por provincia</h1>
+            <p class="topic-answer">Mercado Pago cobra según la provincia de tu domicilio fiscal. Estos montos son para <span class="province-inline"><select id="tu-provincia" name="provincia" aria-label="Tu provincia" disabled><option value="Buenos Aires" selected>Provincia de Buenos Aires</option><option value="Ciudad de Buenos Aires">CABA</option><option value="Catamarca">Catamarca</option><option value="Chaco">Chaco</option><option value="Chubut">Chubut</option><option value="Córdoba">Córdoba</option><option value="Corrientes">Corrientes</option><option value="Entre Ríos">Entre Ríos</option><option value="Formosa">Formosa</option><option value="Jujuy">Jujuy</option><option value="La Pampa">La Pampa</option><option value="La Rioja">La Rioja</option><option value="Mendoza">Mendoza</option><option value="Misiones">Misiones</option><option value="Neuquén">Neuquén</option><option value="Río Negro">Río Negro</option><option value="Salta">Salta</option><option value="San Juan">San Juan</option><option value="San Luis">San Luis</option><option value="Santa Cruz">Santa Cruz</option><option value="Santa Fe">Santa Fe</option><option value="Santiago del Estero">Santiago del Estero</option><option value="Tierra del Fuego">Tierra del Fuego</option><option value="Tucumán">Tucumán</option></select></span>.</p>
+        </div>
+        </div>
+        <div class="wrap">
+            <div class="topic-page">
 
                 <section class="topic-lead" aria-labelledby="topic-lead-title">
                     <h2 id="topic-lead-title" class="sr-only">Cuánto te queda de una venta de $100.000</h2>
@@ -315,14 +318,15 @@
                 <li><a href="/payway/">Payway</a></li>
             </ul></div>
             </nav>
+            <p class="footer-verified">Comisiones publicadas por cada proveedor, <time id="globalLastUpdated" datetime="2026-12-20T08:51:53.000Z">verificadas el <span class="updated-date">20 de dic de 2026</span></time>.</p>
             <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
         </div>
     </footer>
-    <script src="/scripts/site-menu.js" defer></script>
-    <script src="/scripts/faq-table-focus.js" defer></script>
-    <script src="/scripts/province-memory.js" defer></script>
-    <script src="/scripts/mercado-pago-province.js" defer></script>
+    <script src="/scripts/site-menu.js?v=df085d24e8" defer></script>
+    <script src="/scripts/faq-table-focus.js?v=541d39e20c" defer></script>
+    <script src="/scripts/province-memory.js?v=6a55d49c7d" defer></script>
+    <script src="/scripts/mercado-pago-province.js?v=4e44754a36" defer></script>
 
 </body>
 

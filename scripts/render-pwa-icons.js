@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Render the PWA manifest icons (icon-192.png, icon-512.png) from the
-// Variant 3A "Te queda" mark: paper mark on the #0a7d55 fill, the same
+// Variant 3A "Te queda" mark: white mark on the #0a7d55 fill, the same
 // lockup as apple-touch-icon.png. The mark fills 54 % of the width, so it
 // stays inside the 80 % maskable safe zone.
 //
@@ -18,7 +18,7 @@ const { pathToFileURL } = require('node:url');
 const root = path.resolve(__dirname, '..');
 const SIZES = [192, 512];
 const KEEP = '#0a7d55';
-const PAPER = '#fffdf8';
+const PAPER = '#ffffff';
 const MARK_PATH = 'M6,6H26A4,4 0 0 1 30,10A4,4 0 0 1 26,14H6A4,4 0 0 1 2,10A4,4 0 0 1 6,6ZM6,18H14A4,4 0 0 1 18,22A4,4 0 0 1 14,26H6A4,4 0 0 1 2,22A4,4 0 0 1 6,18ZM22,22A4,4 0 1 0 30,22A4,4 0 1 0 22,22Z';
 // The mark is 28 units wide (x 2-30). Scale it to 54 % of the icon, centred.
 const MARK_UNITS = 28;

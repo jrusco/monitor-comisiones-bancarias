@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { siteNavHtml, footerNavHtml } = require('./site-nav');
+const { footerNavHtml } = require('./site-nav');
 
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -31,16 +31,15 @@ const section = (html, open, close) => html.slice(html.indexOf(open), html.index
 const currentHrefs = (html) => [...html.matchAll(/<a href="([^"]+)" aria-current="page"/g)].map((m) => m[1]);
 
 for (const page of PAGES) {
-    test(`${page.id}: header carries the Menú drawer with all 9 links${page.id === 'home' ? '' : ' and the date'}`, () => {
+    test(`${page.id}: header carries the Menú drawer with all 9 links, and no date`, () => {
         const header = headerOf(read(page.file));
         const drawer = section(header, '<details class="site-menu">', '</details>');
         assert.match(drawer, /<summary class="nav-sum site-menu-sum">Menú/);
         assert.match(drawer, /id="nav-tools-label">Herramientas</);
         assert.match(drawer, /id="nav-prov-label">Proveedores</);
         assert.deepEqual(hrefs(drawer).sort(), [...ALL_HREFS].sort());
-        // The home date is in the "De dónde salen estos números" strip (issue 185).
-        if (page.id === 'home') assert.doesNotMatch(header, /nav-meta|site-updated|<time/);
-        else assert.match(drawer, /<p class="nav-meta">Verificado el <time class="verified-date" datetime="[^"]+">[^<]+<\/time><\/p>/);
+        // The date is in the home's sources strip and in the other pages' footer (issues 185, 187).
+        assert.doesNotMatch(header, /Verificado|Verif\.|<time/);
         assert.deepEqual(hrefs(section(drawer, '<ul class="nav-providers">', '</ul>')).sort(), [...PROVIDER_HREFS].sort());
     });
 
@@ -84,17 +83,10 @@ for (const page of PAGES) {
             assert.doesNotMatch(part, /\son[a-z]+=/);
             assert.doesNotMatch(part, /\sstyle=/);
         }
-        // The home page versions its scripts with a content hash (prerender.js versionAssets).
-        const tag = page.id === 'home'
-            ? /<script src="scripts\/site-menu\.js\?v=[0-9a-f]{10}" defer><\/script>/
-            : /<script src="\/scripts\/site-menu\.js" defer><\/script>/;
-        assert.match(html, tag, 'site-menu.js is loaded with defer');
+        // Scripts carry a content hash (asset-version.js).
+        assert.match(html, /<script src="\/?scripts\/site-menu\.js\?v=[0-9a-f]{10}" defer><\/script>/, 'site-menu.js is loaded with defer');
     });
 }
-
-test('siteNavHtml leaves the date line out when no verification date is given', () => {
-    assert.doesNotMatch(siteNavHtml({ currentId: 'home' }), /nav-meta/);
-});
 
 test('footerNavHtml keeps the footer link order: tools, then providers', () => {
     assert.deepEqual(hrefs(footerNavHtml({ currentId: 'home' })), ALL_HREFS);
