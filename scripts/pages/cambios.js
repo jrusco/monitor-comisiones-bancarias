@@ -5,6 +5,7 @@ const { formatDate, verificationSummary } = require('../verification-date');
 const { ORIGIN, SITE_NAME, pageUrl } = require('../site-urls');
 const { siblingTopicLinks } = require('../site-nav');
 const { displayConcept } = require('../render-provider-html');
+const { drawerHtml } = require('../topic-page');
 const { faqTableScrollOpen, faqTableScrollClose } = require('../faq-table-scroll');
 
 const esc = fees.escapeHtml;
@@ -148,23 +149,138 @@ function verificationTable(entities) {
                 ${faqTableScrollClose}`;
 }
 
-function changeList(changelog, entities) {
-    const rows = flattenChangelog(changelog, entities);
-    const entries = rows.map((row) => ({ row, line: changeLine(row) })).filter(({ line }) => line);
-    if (!entries.length) {
-        return `<p class="changelog-empty">${esc(EMPTY)}</p>`;
+const TIME_ZONE = 'America/Argentina/Buenos_Aires';
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const SALE = 100000;
+const IVA = 1.21;
+
+// "2026-12-15T20:33:51-03:00" -> { y, m, d } as seen in Buenos Aires.
+function localDay(iso) {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(new Date(iso));
+    const get = (type) => Number(parts.find((p) => p.type === type).value);
+    return { y: get('year'), m: get('month'), d: get('day') };
+}
+
+// Monday of the week that holds the day, as a UTC-midnight timestamp.
+function weekStart({ y, m, d }) {
+    const t = Date.UTC(y, m - 1, d);
+    const sinceMonday = (new Date(t).getUTCDay() + 6) % 7;
+    return t - sinceMonday * 86400000;
+}
+
+function dayParts(t) {
+    const date = new Date(t);
+    return { y: date.getUTCFullYear(), m: date.getUTCMonth(), d: date.getUTCDate() };
+}
+
+function weekLabel(startT, count) {
+    const a = dayParts(startT);
+    const b = dayParts(startT + 6 * 86400000);
+    let range;
+    if (a.y !== b.y) range = `${a.d} de ${MONTHS[a.m]} de ${a.y} al ${b.d} de ${MONTHS[b.m]} de ${b.y}`;
+    else if (a.m !== b.m) range = `${a.d} de ${MONTHS[a.m]} al ${b.d} de ${MONTHS[b.m]} de ${b.y}`;
+    else range = `${a.d} al ${b.d} de ${MONTHS[b.m]} de ${b.y}`;
+    return `Semana del ${range} (${count} ${count === 1 ? 'cambio' : 'cambios'})`;
+}
+
+function exactDay(iso) {
+    const { m, d } = localDay(iso);
+    return `${d} de ${MONTHS[m - 1]}`;
+}
+
+// One percentage, optionally "+ IVA": pesos on a $100.000 sale. Ranges and
+// text without a single percentage return null.
+function pesoTotal(rate) {
+    const found = String(rate == null ? '' : rate).match(/\d+(?:,\d+)?\s*%/g);
+    if (!found || found.length !== 1) return null;
+    if (/%\s*-\s*\d/.test(rate)) return null;
+    const pct = Number(found[0].replace('%', '').replace(',', '.'));
+    if (!Number.isFinite(pct)) return null;
+    // "(Regulado)" is the capped rate, which also carries IVA: same total as "+ IVA".
+    const includesIva = /\+\s*IVA|\(Regulado\)/i.test(rate);
+    return { pesos: Math.round(SALE * pct / 100 * (includesIva ? IVA : 1)), includesIva };
+}
+
+function formatPesos(n) {
+    return `$${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}
+
+function pesoImpact(change) {
+    if (change.field !== 'rate') return null;
+    const before = pesoTotal(displayRate(change.from));
+    const after = pesoTotal(displayRate(change.to));
+    if (!before || !after || before.pesos === after.pesos) return null;
+    const iva = before.includesIva || after.includesIva ? ' (IVA incluido)' : '';
+    return `Sobre ${formatPesos(SALE)}: de ${formatPesos(before.pesos)} a ${formatPesos(after.pesos)}${iva}.`;
+}
+
+function visibleEntries(changelog, entities) {
+    return flattenChangelog(changelog, entities)
+        .map((row) => ({ row, line: changeLine(row) }))
+        .filter(({ line }) => line);
+}
+
+// Monday-to-Sunday groups in Buenos Aires time, newest first.
+function groupByWeek(entries) {
+    const weeks = new Map();
+    for (const entry of entries) {
+        const start = weekStart(localDay(entry.row.date));
+        if (!weeks.has(start)) weeks.set(start, []);
+        weeks.get(start).push(entry);
     }
+    return [...weeks.entries()].sort((x, y) => y[0] - x[0])
+        .map(([start, items]) => ({ start, items }));
+}
+
+function leadSentence(weeks) {
+    if (!weeks.length) return EMPTY;
+    const newest = weeks[0].items;
+    const when = formatDate(newest[0].row.date);
+    if (newest.length === 1) {
+        const { row, line } = newest[0];
+        return `Último cambio detectado el ${when}: ${row.entityName} (${line.text}).`;
+    }
+    return `Última actualización del registro: ${when} (${newest.length} cambios en la última semana).`;
+}
+
+function verificationBlock(entities) {
+    const days = new Set(entities.map((entity) => (entity.lastUpdated ? formatDate(entity.lastUpdated) : null)));
+    if (entities.length && days.size === 1 && !days.has(null)) {
+        return `<p class="changelog-verified">Todos los proveedores se verificaron el ${esc([...days][0])}.</p>`;
+    }
+    return drawerHtml({
+        summary: `Ver la última verificación de cada proveedor (${entities.length})`,
+        bodyHtml: verificationTable(entities),
+    });
+}
+
+function entryHtml({ row, line }, showDay) {
+    const head = [row.entityName, line.head].filter(Boolean).join(' · ');
+    const detail = showDay ? `${exactDay(row.date)}: ${line.text}` : line.text;
+    const impact = pesoImpact(row);
+    return `<li class="changelog-entry"><span class="changelog-head">${esc(head)}</span><span class="changelog-change">${esc(detail)}</span>${impact ? `<span class="changelog-impact">${esc(impact)}</span>` : ''}</li>`;
+}
+
+function weekList(week) {
+    const days = new Set(week.items.map(({ row }) => {
+        const { y, m, d } = localDay(row.date);
+        return `${y}-${m}-${d}`;
+    }));
+    const showDay = days.size > 1;
     return `<ol class="changelog-list">
-${entries.map(({ row, line }) => {
-        const when = formatDate(row.date);
-        const head = [row.entityName, line.head].filter(Boolean).join(' · ');
-        return `                <li class="changelog-entry">
-                    <p class="changelog-detected">Detectado el ${esc(when)}</p>
-                    <p class="changelog-head">${esc(head)}</p>
-                    <p class="changelog-change">${esc(line.text)}</p>
-                </li>`;
-    }).join('\n')}
+${week.items.map((entry) => `                ${entryHtml(entry, showDay)}`).join('\n')}
             </ol>`;
+}
+
+function changeList(weeks) {
+    if (!weeks.length) return `<p class="changelog-empty">${esc(EMPTY)}</p>`;
+    const [newest, ...older] = weeks;
+    const label = (week) => weekLabel(week.start, week.items.length);
+    const open = `<h3 class="changelog-week">${esc(label(newest))}</h3>
+            ${weekList(newest)}`;
+    const closed = older.map((week) => drawerHtml({ summary: label(week), bodyHtml: weekList(week) }));
+    return [open, ...closed].join('\n            ');
 }
 
 function siblingLinks() {
@@ -174,16 +290,18 @@ function siblingLinks() {
 }
 
 function renderBody({ entities, changelog }) {
+    const weeks = groupByWeek(visibleEntries(changelog, entities));
     return `        <section class="wrap section">
             <div class="page-column">
             <nav class="breadcrumb" aria-label="Ruta">
                 <a href="/">Calculadora</a><span class="breadcrumb-sep" aria-hidden="true"> / </span><span aria-current="page">Registro de cambios</span>
             </nav>
             <h1>${esc(TITLE)}</h1>
+            <p class="changelog-lead">${esc(leadSentence(weeks))}</p>
             <p class="page-intro">${esc(INTRO)}</p>
-            ${verificationTable(entities)}
+            ${verificationBlock(entities)}
             <h2 class="section-title changelog-title">Cambios detectados</h2>
-            ${changeList(changelog, entities)}
+            ${changeList(weeks)}
             <p class="topic-cta"><a href="/#calculadora">Calculá cuánto te queda de una venta</a></p>
             <h2 class="section-title topic-siblings-title">Otras comisiones por tema</h2>
             <ul class="topic-links">
@@ -199,6 +317,12 @@ module.exports = {
     flattenChangelog,
     changeLine,
     displayRate,
+    pesoImpact,
+    weekLabel,
+    groupByWeek,
+    visibleEntries,
+    leadSentence,
+    verificationBlock,
     TITLE,
     DESCRIPTION,
     INTRO,
