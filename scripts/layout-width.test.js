@@ -178,11 +178,14 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             return out;
                         };
 
-                        const common = ['.site-header-inner', '.site-footer > .wrap', 'main .wrap', '.breadcrumb', 'h1', 'h2:not(.results-title)'];
+                        const common = ['.site-header-inner', '.site-footer > .wrap', 'main .wrap', '.breadcrumb', 'h1', 'h2'];
+                        // Home (issue 185): the H1 shares its row with the calculator card, and
+                        // these two titles sit in a flex row or a two-column strip.
+                        const notFullWidth = kind === 'home' ? ['h1', '#comparacion-titulo', '#fuentes-titulo'] : [];
                         const byKind = {
                             home: {
-                                left: ['.calc-form', '.u-table', '.home-answer', '.lead', '.section-lead', '.u-notes', '.u-sources', '.u-verified', '.qa-list', '.qa p', 'main table'],
-                                right: ['.calc-form', '.results', '.u-table', '.home-answer', '.lead', '.section-lead', '.u-notes', '.u-sources', '.u-verified', '.qa-list', '.qa', 'main table'],
+                                left: ['.hero', '.compare', '.rank', '.trust-inner', '.u-table', '.home-answer', '.lead', '.section-lead', '.u-notes', '.u-verified', '.qa-list', '.qa p', 'main table'],
+                                right: ['.hero', '.calc-card', '.compare', '.results', '.rank', '.trust-inner', '.sources', '.u-table', '.home-answer', '.lead', '.section-lead', '.u-notes', '.u-verified', '.qa-list', '.qa', 'main table'],
                             },
                             topic: {
                                 left: ['.topic-page', '.topic-answer', '.topic-lead', '.topic-lead .g-keep', '.topic-lead-note', '.topic-lead-fork', '.topic-terminal', '.topic-table', '.fee-table', '.provider-foot', '.topic-drawers', '.topic-drawer', '.topic-drawer-body', '.provider-notes', 'main table', '.topic-siblings', '.topic-links', '.topic-cta'],
@@ -198,10 +201,11 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             },
                         };
                         const leftSels = [...common, ...byKind[kind].left];
-                        if (kind === 'home' && window.innerWidth < 768) leftSels.push('.results');
+                        if (kind === 'home') leftSels.push('.results');
 
                         const left = unique(leftSels).map(({ sel, el }) => ({ sel, left: edges(el).left }));
-                        const right = unique([...common, ...byKind[kind].right]).map(({ sel, el }) => ({ sel, right: edges(el).right }));
+                        const right = unique([...common, ...byKind[kind].right])
+                            .filter(({ el }) => !notFullWidth.some((sel) => el.matches(sel))).map(({ sel, el }) => ({ sel, right: edges(el).right }));
 
                         const containers = unique(['.topic-page', '.guide-page', '.page-column', '.qa-list']).map(({ sel, el }) => ({
                             sel,
@@ -210,7 +214,7 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                         }));
 
                         const requiredByKind = {
-                            home: ['.qa-list', '.qa p', '.u-table', '.u-notes', '.u-sources', '.u-verified'],
+                            home: ['.hero', '.calc-card', '.rank', '.sources', '.qa-list', '.qa p', '.u-table', '.u-notes', '.u-verified'],
                             topic: ['.topic-page', '.topic-answer', '.topic-lead .g-keep', '.topic-lead-note', '.topic-table'],
                             guide: ['.guide-page', '.g-answer', '.guide-meta', '.g-keep', '.g-sec p', '.g-sec .guide-list li'],
                             cambios: ['.page-column', '.page-intro', '.changelog-list'],
@@ -219,7 +223,7 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             (sel) => ![...document.querySelectorAll(sel)].some(visible)
                         );
 
-                        const notes = unique(['.topic-lead-note', '.topic-lead-fork', '.topic-lead .provider-stale', '.topic-terminal', '.guide-meta', '.u-notes', '.u-sources', '.u-verified']).map(({ sel, el }) => ({
+                        const notes = unique(['.topic-lead-note', '.topic-lead-fork', '.topic-lead .provider-stale', '.topic-terminal', '.guide-meta', '.u-notes', '.u-verified']).map(({ sel, el }) => ({
                             sel,
                             maxWidth: getComputedStyle(el).maxWidth,
                             width: el.getBoundingClientRect().width,

@@ -5,24 +5,37 @@
 // title/description month, the verification dates and the inlined data the
 // calculator reads. Each part sits between <!-- build:NAME --> and
 // <!-- /build:NAME --> markers, so the script can run again on its own
-// output. prerender.test.js fails when index.html is not what build() makes
-// from data.json.
+// output. The page's own CSS and scripts get a ?v= content hash. prerender.test.js
+// fails when index.html is not what build() makes from data.json and those files.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const fees = require('./fees/index.js');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
-const { formatDate, formatMonth, verificationSummary, isStale, markStale, buildTime } = require('./verification-date');
+const { formatDate, formatMonth, verificationSummary, isStale, markStale, buildTime, verifiedStripHtml } = require('./verification-date');
 const { rateHtml } = require('./render-provider-html');
-const { unifiedTableHtml, mercadoPagoTablePayload, verifiedInnerHtml } = require('./render-home-table');
+const { unifiedTableHtml, mercadoPagoTablePayload, sourcesHtml, verifiedInnerHtml } = require('./render-home-table');
 const { faqPlainTextFromHtml } = require('./faq-plain-text');
 const { siteNavHtml, footerNavHtml } = require('./site-nav');
 const { OG_IMAGE_HOME } = require('./layout');
 
+const ROOT = path.join(__dirname, '..');
 const SITE = 'https://cobrocontarjeta.com.ar/';
 const esc = fees.escapeHtml;
 
 // "<" inside a <script> element can close it; < keeps the JSON valid.
 const scriptJson = (value, indent) => JSON.stringify(value, null, indent).replace(/</g, '\\u003c');
+
+// _headers caches the CSS and scripts for a day and the HTML not at all, so after a
+// deploy a returning visitor could run yesterday's fees.js on today's markup. A hash of
+// each file in its URL makes the browser fetch the version this HTML was built with.
+// Run this script after npm run build:css and after editing a script the page loads.
+function versionAssets(html) {
+    return html.replace(/((?:href|src)=")(\/?(?:tailwind\.min\.css|scripts\/[\w-]+\.js))(?:\?v=[^"]*)?"/g, (_, attr, url) => {
+        const file = fs.readFileSync(path.join(ROOT, url));
+        return `${attr}${url}?v=${crypto.createHash('sha256').update(file).digest('hex').slice(0, 10)}"`;
+    });
+}
 
 function nameReplacementsPlain(entities) {
     const reps = [];
@@ -46,7 +59,7 @@ function applyNameReplacements(fragment, reps) {
 // MODO sets no fee of its own, so it has a FAQ entry and no data.json row (issue 93).
 const MODO_FEES_URL = 'https://www.modo.com.ar/ayuda/preguntas-frecuentes/Cu%C3%A1les-son-las-comisiones-para-aceptar-MODO';
 
-// index.html is a function of data.json alone, never of the day it is built.
+// index.html is a function of data.json and the assets it loads, never of the day it is built.
 // The cuotas end dates (validUntil) are read against the newest lastUpdated
 // in the data, the same clock markStale uses (buildTime). So the static page
 // keeps listing an offer that ends after that date until the weekly job
@@ -290,20 +303,19 @@ function buildPage(entities, html) {
     }
 
     const staleCount = entities.filter((e) => isStale(e.lastUpdated, now)).length;
-    const dateText = summary.datetime ? `<span class="updated-date">${esc(formatDate(summary.datetime))}</span>` : 'Sin fecha de verificación';
-    const staleSuffix = staleCount
-        ? `<span class="site-stale"><span class="site-stale-sep"> · </span>${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
-        : '';
-    const updatedHtml = summary.datetime
-        ? `<span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}${staleSuffix}`
-        : 'Sin fecha de verificación';
-    fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
-    fill('site-nav', siteNavHtml({
-        currentId: 'home',
-        verified: summary.datetime ? { datetime: summary.datetime, text: formatDate(summary.datetime) } : null,
-    }));
+    fill('updated', `<time id="globalLastUpdated"${summary.datetime ? ` datetime="${esc(summary.datetime)}"` : ''}>${verifiedStripHtml(summary.datetime, staleCount)}</time>`);
+    fill('sources', sourcesHtml(entities));
+    // No verified date in the home header: the sources strip carries it (issue 185).
+    fill('site-nav', siteNavHtml({ currentId: 'home' }));
     fill('footer-nav', footerNavHtml({ currentId: 'home' }));
     fill('results', resultsHtml);
+    fill('heading', esc(fees.resultsHeading(checked, 'debito')));
+    fill('answer', fees.answerHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true));
+    fill('chart-caption', fees.chartCaptionHtml('debito', fees.DEFAULT_AMOUNT, true));
+    fill('chart', fees.chartBarsHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true));
+    fill('chart-spread', fees.chartSpreadHtml(checked, 'debito', fees.DEFAULT_AMOUNT, true));
+    fill('cta', `Ver los ${entities.length} proveedores`);
+    fill('province', esc(fees.provinceLabel(fees.DEFAULT_PROVINCE)));
     fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));
     fill('table', tableHtml);
     fill('faq', faqHtml);
@@ -347,15 +359,16 @@ function buildPage(entities, html) {
         () => `<script type="application/ld+json">\n${scriptJson(jsonLd, 2)}\n    </script>`
     );
 
+    html = versionAssets(html);
+
     return { html, debitCount: fees.ranking(entities, 'debito').length, faqCount: faq.length, monthLabel };
 }
 
 module.exports = { build };
 
 if (require.main === module) {
-    const root = path.join(__dirname, '..');
-    const entities = JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
-    const htmlPath = path.join(root, 'index.html');
+    const entities = JSON.parse(fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8'));
+    const htmlPath = path.join(ROOT, 'index.html');
     const out = build(entities, fs.readFileSync(htmlPath, 'utf8'));
     fs.writeFileSync(htmlPath, out.html, 'utf8');
     console.log(`✓ index.html: ${out.debitCount} débito results, ${entities.length} providers, ${out.faqCount} FAQ entries, month "${out.monthLabel}"`);

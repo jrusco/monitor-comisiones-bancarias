@@ -1,4 +1,4 @@
-// Calculator behaviour. The results for $10.000 débito and the fee data
+// Calculator behaviour. The results for $100.000 débito and the fee data
 // (#datos) are already in the HTML (scripts/prerender.js); this re-renders the
 // results when the inputs change, flags providers whose rates could not be
 // verified recently (on their result row and their table row), and sends the
@@ -6,9 +6,10 @@
 (function () {
     const {
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
-        winnerText, mercadoPagoProvinceAnnounce, resultsTitle, ranking, withProvince, DEFAULT_AMOUNT, DEFAULT_PROVINCE, AMOUNT_ERRORS
+        winnerText, mercadoPagoProvinceAnnounce, resultsTitle, resultsHeading, answerHtml,
+        chartBarsHtml, chartCaptionHtml, chartSpreadHtml, provinceLabel, ranking, withProvince, DEFAULT_AMOUNT, DEFAULT_PROVINCE, AMOUNT_ERRORS
     } = window.fees;
-    const { isStale, staleWarning, markStale, verificationSummary, formatDate } = window.verificationDate;
+    const { isStale, staleWarning, markStale, verificationSummary, verifiedStripHtml, formatDate } = window.verificationDate;
 
     const form = document.getElementById('calculadora');
     const amountInput = document.getElementById('monto');
@@ -18,7 +19,15 @@
     const amountError = document.getElementById('monto-error');
     const status = document.getElementById('resultados-estado');
     const title = document.getElementById('resultados-titulo');
+    const heading = document.getElementById('comparacion-titulo');
     const resultsPanel = list.closest('.results');
+    // The hero: the best case in the calculator card and the bar chart.
+    const answer = document.getElementById('respuesta');
+    const chart = document.getElementById('grafico');
+    const chartCaption = document.getElementById('grafico-titulo');
+    const chartBars = document.getElementById('grafico-barras');
+    const chartSpread = document.getElementById('grafico-diferencia');
+    const currentProvince = document.getElementById('provincia-actual');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
     const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -64,7 +73,7 @@
         if (!provinceTable) return;
         const entry = provinceTable.provinces && provinceTable.provinces[value];
         if (!entry) return;
-        const row = document.querySelector('#comparacion tr[data-entity="mercadopago"]');
+        const row = document.querySelector('#todas tr[data-entity="mercadopago"]');
         if (!row) return;
         const cells = row.querySelectorAll('td[role="cell"]');
         if (cells.length !== entry.cells.length) return;
@@ -107,6 +116,8 @@
     function draw(s, cue) {
         const shown = view(s);
         showAmountError(s.error);
+        drawHero(s, shown);
+        if (heading) heading.textContent = resultsHeading(shown, s.type);
         // An empty or invalid amount dims the last results instead of
         // collapsing the list, so one Backspace does not move the page.
         const waiting = Boolean(s.error || !s.amount);
@@ -148,6 +159,28 @@
         }
     }
 
+    // The best case and the bars. An empty or invalid amount dims the last
+    // ones, as the list does.
+    function drawHero(s, shown) {
+        const waiting = Boolean(s.error || !s.amount);
+        const amount = waiting ? settledAmount : s.amount;
+        if (answer) answer.innerHTML = answerHtml(shown, s.type, amount, s.iva);
+        if (chartCaption) chartCaption.innerHTML = chartCaptionHtml(s.type, amount, s.iva);
+        if (chartBars) chartBars.innerHTML = chartBarsHtml(shown, s.type, amount, s.iva);
+        if (chartSpread) chartSpread.innerHTML = chartSpreadHtml(shown, s.type, amount, s.iva);
+        if (currentProvince) currentProvince.textContent = provinceLabel(s.province);
+        for (const el of [answer, chart]) {
+            if (!el) continue;
+            if (waiting) {
+                el.dataset.stale = '';
+                el.setAttribute('aria-hidden', 'true');
+            } else {
+                delete el.dataset.stale;
+                el.removeAttribute('aria-hidden');
+            }
+        }
+    }
+
     // The province changes one row, so that row blinks once: the number that
     // moved is the one the eye goes to.
     function flashMercadoPagoRow() {
@@ -164,13 +197,12 @@
         list.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     }
 
-    // On phones the results sit under the amount, behind the keyboard. Enter
-    // ("Listo") closes the keyboard and brings them into view.
+    // On phones the best case sits under the amount, behind the keyboard.
+    // Enter ("Listo") closes the keyboard and brings it into view.
     function showResults() {
-        const results = list.closest('.results');
-        if (!results || window.matchMedia('(min-width: 768px)').matches) return;
+        if (!answer || window.matchMedia('(min-width: 768px)').matches) return;
         amountInput.blur();
-        results.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        answer.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
     }
 
     // The error sits under the field, tied to it by aria-describedby.
@@ -246,28 +278,20 @@
     // data.json. A visit days later can find more of them past the check:
     // add the card warning and, if a result row disagrees, redraw the list
     // (draw only, so a page view is not counted as a calculator use).
-    // Header date: oldest lastUpdated, plus stale count (spec §2). Matches prerender.
-    function syncHeaderStale() {
+    // Date in the sources strip: oldest lastUpdated, plus the stale count
+    // (spec §2). Same markup as the prerender.
+    function syncVerifiedStrip() {
         const timeEl = document.getElementById('globalLastUpdated');
         if (!timeEl || !entities) return;
         syncVerifiedDates();
-        const summary = verificationSummary(entities);
+        const { datetime } = verificationSummary(entities);
         const staleCount = entities.filter((e) => isStale(e.lastUpdated)).length;
-        const when = summary.datetime ? formatDate(summary.datetime) : null;
-        const dateText = when ? `<span class="updated-date">${when}</span>` : 'Sin fecha de verificación';
-        const staleSuffix = staleCount
-            ? `<span class="site-stale"><span class="site-stale-sep"> · </span>${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
-            : '';
-        if (summary.datetime) {
-            timeEl.setAttribute('datetime', summary.datetime);
-            timeEl.innerHTML = `<span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}${staleSuffix}`;
-        } else {
-            timeEl.removeAttribute('datetime');
-            timeEl.textContent = 'Sin fecha de verificación';
-        }
+        if (datetime) timeEl.setAttribute('datetime', datetime);
+        else timeEl.removeAttribute('datetime');
+        timeEl.innerHTML = verifiedStripHtml(datetime, staleCount);
     }
 
-    // The dates under the table and in the footer follow the header's.
+    // The dates under the table and in the footer follow the strip's.
     function syncVerifiedDates() {
         const summary = verificationSummary(entities);
         const when = summary.datetime ? formatDate(summary.datetime) : null;
@@ -284,10 +308,10 @@
             return entity && Boolean(entity.unverified) !== row.classList.contains('is-unverified');
         });
         if (rowsDisagree) draw(state());
-        syncHeaderStale();
+        syncVerifiedStrip();
         for (const entity of entities) {
             if (!isStale(entity.lastUpdated)) continue;
-            const row = document.querySelector(`#comparacion tr[data-entity="${entity.id}"]`);
+            const row = document.querySelector(`#todas tr[data-entity="${entity.id}"]`);
             const head = row && row.querySelector('th');
             if (!head || head.querySelector('.provider-stale')) continue;
             const warning = document.createElement('span');
@@ -324,7 +348,7 @@
                 seen.unobserve(entry.target);
             }
         }, { threshold: 0.5 });
-        document.querySelectorAll('#comparacion tr[data-entity]').forEach((row) => seen.observe(row));
+        document.querySelectorAll('#todas tr[data-entity]').forEach((row) => seen.observe(row));
     }
 
     function track(name, params) {
@@ -341,10 +365,12 @@
     try {
         entities = markStale(JSON.parse(document.getElementById('datos').textContent));
     } catch (error) {
-        // Without data the prerendered $10.000 débito list would sit under
-        // inputs it does not match, so replace it with a visible error.
+        // Without data the prerendered $100.000 débito numbers would sit by
+        // inputs they do not match, so replace them with a visible error.
         console.error('No se pudieron leer las comisiones:', error);
-        list.innerHTML = '<li class="result-empty">No pudimos cargar las comisiones. Recargá la página para calcular.</li>';
+        list.innerHTML = '<tr role="row"><td role="cell" class="result-empty" colspan="6">No pudimos cargar las comisiones. Recargá la página para calcular.</td></tr>';
+        if (answer) answer.innerHTML = '<p class="answer-label">No pudimos cargar las comisiones. Recargá la página para calcular.</p>';
+        if (chart) chart.hidden = true;
         title.textContent = 'No pudimos cargar las comisiones';
         form.querySelectorAll('input').forEach((input) => { input.disabled = true; });
         return;

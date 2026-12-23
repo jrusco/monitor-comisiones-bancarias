@@ -2,9 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { build } = require('./prerender');
 const { META_DESCRIPTION, SOCIAL_DESCRIPTION, pageTitle } = require('./seo');
-const { formatDate, formatMonth, verificationSummary } = require('./verification-date');
+const { formatDate, formatMonth, verificationSummary, isStale, buildTime } = require('./verification-date');
 const { faqPlainTextFromHtml, FAQ_FORBIDDEN_NBSP_IN_HTML_RE } = require('./faq-plain-text');
 
 const root = path.join(__dirname, '..');
@@ -21,7 +22,7 @@ test('home title and meta description match SEO sign-off', () => {
     assert.ok(html.includes(`<meta property="og:description" content="${SOCIAL_DESCRIPTION}">`));
     assert.ok(html.includes(`<meta name="twitter:description" content="${SOCIAL_DESCRIPTION}">`));
     const headerWhen = formatDate(summary.datetime);
-    assert.ok(headerWhen && html.includes(headerWhen), 'title month and header date share verificationSummary.datetime');
+    assert.ok(headerWhen && html.includes(headerWhen), 'title month and verification date share verificationSummary.datetime');
 });
 
 test('index.html has no banned brand variants in visible copy', () => {
@@ -46,6 +47,25 @@ test('index.html matches what prerender builds from data.json', () => {
     );
 });
 
+// _headers caches CSS and scripts for a day while the HTML revalidates. Without a version
+// in the URL, a returning visitor runs the old fees.js on the new markup after a deploy.
+test('every stylesheet and script of the home has its content hash in the URL (issue 185)', () => {
+    const html = readHtml();
+    const urls = [...html.matchAll(/<(?:link rel="stylesheet" href|script [^>]*?src)="([^"]+)"/g)].map((m) => m[1]).filter((url) => !/^https:/.test(url));
+    const versions = Object.fromEntries(urls.map((url) => url.replace(/^\//, '').split('?v=')));
+    assert.deepEqual(Object.keys(versions).sort(), [
+        'scripts/app.js', 'scripts/fees.js', 'scripts/province-memory.js', 'scripts/site-menu.js', 'scripts/verification-date.js', 'tailwind.min.css'
+    ]);
+    for (const [file, version] of Object.entries(versions)) {
+        const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex');
+        assert.equal(version, hash.slice(0, 10), `${file} changed after index.html was built. Run: node scripts/prerender.js`);
+    }
+    // A page built with an older version, or with none, gets the current one.
+    for (const old of ['?v=0000000000', '']) {
+        assert.ok(build(readData(), html.replace(/\?v=[0-9a-f]{10}/g, old)).html === html, `from "${old}"`);
+    }
+});
+
 test('home header gets the same menu and desktop nav as secondary pages (#94, #183)', () => {
     const { html } = build(readData(), readHtml());
     assert.match(html, /<!-- build:site-nav -->\s*<details class="site-menu">/);
@@ -65,7 +85,7 @@ test('the Dataset spatialCoverage uses Place, not Country (issue 135)', () => {
 
 test('the results list is not a live region; the status and error elements exist', () => {
     const html = readHtml();
-    const list = html.match(/<ol[^>]*id="resultados"[^>]*>/);
+    const list = html.match(/<tbody[^>]*id="resultados"[^>]*>/);
     assert.ok(list, '#resultados exists');
     assert.doesNotMatch(list[0], /aria-live/);
     const status = html.match(/<[^>]*id="resultados-estado"[^>]*>/);
@@ -119,16 +139,17 @@ test('og:image and twitter:image point at the same 1200x630 PNG in the repo', ()
     );
 });
 
-test('the header badge keeps the long label for screen readers', () => {
-    const { html } = build(readData(), readHtml());
-    const badge = html.match(/<!-- build:updated -->([\s\S]*?)<!-- \/build:updated -->/)[1];
-    assert.match(badge, /<span class="updated-long">Verificado el <\/span>/);
-    assert.match(badge, /<span class="updated-short" aria-hidden="true">Verif\. <\/span>/);
+test('the sources strip carries the verification date, and says so when there is none (issue 185)', () => {
+    const updated = (data) => build(data, readHtml()).html.match(/<!-- build:updated -->([\s\S]*?)<!-- \/build:updated -->/)[1];
+    // Fixed dates, so a source that is stale in data.json this week changes nothing here:
+    // first every source on the same day, then one of them past the 14-day check.
+    const dated = readData().map((e) => ({ ...e, lastUpdated: '2026-11-30T12:00:00.000Z' }));
+    assert.ok(updated(dated).endsWith(`>verificadas el <span class="updated-date">${formatDate('2026-11-30T12:00:00.000Z')}</span></time>`));
+    dated[0].lastUpdated = '2026-11-10T12:00:00.000Z';
+    assert.ok(updated(dated).endsWith(`>verificadas el <span class="updated-date">${formatDate('2026-11-10T12:00:00.000Z')}</span><span class="site-stale"> · 1 fuente sin verificar</span></time>`));
 
-    const undated = readData().map((e) => ({ ...e, lastUpdated: undefined }));
-    const none = build(undated, readHtml()).html.match(/<!-- build:updated -->([\s\S]*?)<!-- \/build:updated -->/)[1];
-    assert.match(none, />Sin fecha de verificación</);
-    assert.doesNotMatch(none, /<span/);
+    const none = updated(readData().map((e) => ({ ...e, lastUpdated: undefined })));
+    assert.equal(none, '<time id="globalLastUpdated">sin fecha de verificación</time>');
 });
 
 test('the new providers rank in every calculator tab (issue 62)', () => {
@@ -155,16 +176,17 @@ const tableRow = (html, id) => html.match(new RegExp(`<tr role="row" id="entidad
 const ENTITY_ORDER = ['bna', 'bapro', 'mercadopago', 'uala', 'getnet', 'naranjax', 'galicia', 'clover'];
 const flat = (s) => s.replace(/ /g, ' ');
 
-test('the home has one unified table: no <details>, no FAQ tables, one row per entity (issue 158)', () => {
+test('the home has the ranked table and one unified table: no <details>, no FAQ tables, one row per entity (issues 158, 185)', () => {
     const html = readHtml();
-    assert.equal((html.match(/<table\b/g) || []).length, 1);
+    assert.equal((html.match(/<table\b/g) || []).length, 2);
+    assert.equal((html.match(/<table class="rank" role="table"/g) || []).length, 1);
     assert.equal((html.match(/<table class="u-table" role="table">/g) || []).length, 1);
     // The only <details> on the home are the two header menus (issue 183).
     const body = html.replace(/<header class="site-header">[\s\S]*?<\/header>/, '');
     assert.equal((body.match(/<details\b/g) || []).length, 0);
     assert.equal((html.match(/class="faq-table/g) || []).length, 0);
     assert.equal((html.match(/<article class="provider/g) || []).length, 0);
-    const section = html.match(/<section[^>]*id="comparacion"[\s\S]*?<\/section>/)[0];
+    const section = html.match(/<section[^>]*id="todas"[\s\S]*?<\/section>/)[0];
     assert.match(section, /<!-- build:table -->/);
     const rows = [...html.matchAll(/<tr role="row" id="entidad-([a-z]+)" data-entity="([a-z]+)" data-updated="[^"]+">/g)];
     assert.deepEqual(rows.map((m) => m[1]), ENTITY_ORDER);
@@ -235,11 +257,12 @@ test('the home lead counts providers and keeps generic posnet as plain prose (is
     assert.doesNotMatch(lead, /<a\b|Payway|Mercado|tasas oficiales/);
 });
 
-test('the table shows when it was verified, in the table, the footer and the mobile menu drawer (issues 158, 183)', () => {
+test('the date is under the full table and in the footer; the sources strip has its own (issues 158, 185)', () => {
     const summary = verificationSummary(readData());
     const html = readHtml();
     const when = formatDate(summary.datetime);
-    assert.equal((html.match(/<time class="verified-date"/g) || []).length, 3);
+    assert.equal((html.match(/<time class="verified-date"/g) || []).length, 2);
+    assert.equal((html.match(/id="globalLastUpdated"/g) || []).length, 1);
     assert.match(html, new RegExp(`Verificado el <time class="verified-date" datetime="[^"]+">${when}</time>`));
 });
 
@@ -299,7 +322,7 @@ test('Getnet and Galicia have FAQ entries with rates and links (issue 62)', () =
     assert.match(answer(/Galicia o Mercado Pago/), /Galicia es más barato en débito: [\d,]+ % \+ IVA contra [\d,]+ % \+ IVA/);
     const region = faqRegion(html);
     assert.match(region, /href="\/getnet\/">Ver todas las comisiones de Getnet<\/a>/);
-    const sources = html.match(/<p class="u-sources">[\s\S]*?<\/p>/)[0];
+    const sources = html.match(/<ul class="sources"[\s\S]*?<\/ul>/)[0];
     for (const url of ['https://www.getnet.net/ar/aranceles', 'https://www.galicia.ar/empresas/tarjetas-y-cuentas/cuenta-comercio/nave']) {
         assert.ok(sources.includes(`href="${url}"`), `sources link ${url}`);
     }
@@ -313,7 +336,7 @@ test('Naranja X has FAQ entries with rates and a link (issue 79)', () => {
     assert.match(nxRate.acceptedAnswer.text, /Naranja X cobra 1,2 % \+ IVA en débito y 4,5 % \+ IVA en crédito/);
     assert.match(faqRegion(html), /href="\/naranja-x\/">Más sobre Naranja X<\/a>/);
     assert.ok(nxRate.acceptedAnswer.text.includes('Más sobre Naranja X'));
-    assert.ok(html.match(/<p class="u-sources">[\s\S]*?<\/p>/)[0].includes('href="https://www.naranjax.com/codigo-qr-comercios"'));
+    assert.ok(html.match(/<ul class="sources"[\s\S]*?<\/ul>/)[0].includes('href="https://www.naranjax.com/codigo-qr-comercios"'));
 });
 
 test('Clover has a FAQ entry with rates, and its row has its logo-free name and source (issue 93)', () => {
@@ -324,7 +347,7 @@ test('Clover has a FAQ entry with rates, and its row has its logo-free name and 
     assert.match(rate.acceptedAnswer.text, /Monotributistas: 0\s% en débito/);
     assert.match(faqRegion(html), /href="\/clover\/">Ver comisiones de Clover<\/a>/);
     assert.doesNotMatch(faqRegion(html), />Tasas de Clover</);
-    assert.ok(html.match(/<p class="u-sources">[\s\S]*?<\/p>/)[0].includes('href="https://ar.clover.com/clover-app/"'));
+    assert.ok(html.match(/<ul class="sources"[\s\S]*?<\/ul>/)[0].includes('href="https://ar.clover.com/clover-app/"'));
     assert.doesNotMatch(flat(tableRow(html, 'clover')), /máximo|hasta/i, 'Clover publishes exact rates, not ceilings');
 });
 
@@ -332,7 +355,7 @@ test('the crédito FAQ names a range in pesos and keeps "Hasta" as a published m
     const { html } = build(readData(), readHtml());
     const q = '¿Cuánto me descuentan si cobro con tarjeta de crédito en Argentina?';
     const entry = homeFaqLd(html).find((e) => e.name === q);
-    assert.match(entry.acceptedAnswer.text, /^Por una venta de \$10\.000 con crédito te descuentan entre \$\d+ y \$\d+, IVA incluido/);
+    assert.match(entry.acceptedAnswer.text, /^Por una venta de \$100\.000 con crédito te descuentan entre \$\d\.\d{3} y \$\d\.\d{3}, IVA incluido/);
     const sentence = '«Hasta» es un máximo publicado: tu contrato puede tener una comisión menor.';
     assert.equal(entry.acceptedAnswer.text.split(sentence).length - 1, 1, 'once in the JSON-LD');
     const visible = flat(faqRegion(html)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -373,11 +396,17 @@ test('a provider past the 14-day check is flagged in the page source, without JS
     const head = tableRow(html, 'bapro').match(/<th scope="row"[\s\S]*?<\/th>/)[0];
     assert.match(head, /<span class="u-sub provider-stale">No pudimos verificar estas comisiones desde el \d{1,2} de [a-z]{3,4}\.? de \d{4}\. Confirmalas en la fuente oficial\.<\/span>/);
     const results = html.match(/<!-- build:results -->[\s\S]*?<!-- \/build:results -->/)[0];
-    const row = results.match(/<li class="result-row[^"]*" data-entity="bapro">[\s\S]*?<\/li>/)[0];
+    const row = results.match(/<tr role="row" class="result-row[^"]*" data-entity="bapro">[\s\S]*?<\/tr>/)[0];
     assert.match(row, /Sin verificar desde el/);
     assert.doesNotMatch(row, /Menor costo/);
-    // The other rows stay unflagged, and the inlined data has no marker.
-    assert.equal((html.match(/provider-stale/g) || []).length, 1);
+    // Exactly the stale rows are flagged: Banco Provincia, plus any source that is
+    // already past the check in data.json. The strip counts the same ones.
+    const stale = data.filter((e) => isStale(e.lastUpdated, buildTime(data))).map((e) => e.id);
+    assert.ok(stale.includes('bapro'));
+    assert.deepEqual(data.map((e) => e.id).filter((id) => tableRow(html, id).includes('provider-stale')), stale);
+    assert.equal((html.match(/provider-stale/g) || []).length, stale.length);
+    assert.match(html, new RegExp(`<span class="site-stale"> · ${stale.length} fuentes? sin verificar</span>`));
+    // The inlined data has no marker.
     assert.doesNotMatch(html.match(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/)[0], /unverified/);
     assert.doesNotMatch(homeLd(html)['@graph'].map((n) => JSON.stringify(n)).join(''), /provider-stale/);
 });
@@ -400,7 +429,7 @@ test('Mercado Pago says which province the page shows and links to the province 
     // The rest is alphabetical by visible label.
     assert.match(select[1], /<option value="Chubut">Chubut<\/option><option value="Córdoba">/);
     const results = html.match(/<!-- build:results -->([\s\S]*?)<!-- \/build:results -->/)[1];
-    const mpRow = results.split('<li ').find((li) => li.includes('data-entity="mercadopago"'));
+    const mpRow = results.split('<tr ').find((tr) => tr.includes('data-entity="mercadopago"'));
     assert.match(mpRow, /<label for="tu-provincia">Tu provincia:<\/label> <span class="province-inline"><select id="tu-provincia"/);
     assert.equal((results.match(/id="tu-provincia"/g) || []).length, 1, 'one picker, in the Mercado Pago row only');
 });
@@ -480,7 +509,7 @@ test('the ad slots on the home have distinct accessible names (issue 158)', () =
 test('the calculator is one form that holds the inputs and the results (issue 158)', () => {
     const html = readHtml();
     const form = html.match(/<form class="calc-form" id="calculadora"[\s\S]*?<\/form>/)[0];
-    for (const id of ['monto', 'iva', 'tu-provincia', 'resultados', 'resultados-estado']) assert.ok(form.includes(`id="${id}"`), `${id} is inside the form`);
+    for (const id of ['monto', 'iva', 'respuesta', 'grafico', 'tu-provincia', 'resultados', 'resultados-estado']) assert.ok(form.includes(`id="${id}"`), `${id} is inside the form`);
     for (const name of ['medio', 'cuotas', 'orden']) assert.ok(form.includes(`name="${name}"`), `${name} is inside the form`);
     assert.doesNotMatch(html, /calc-peek|results-promise|id="como-funciona"/);
 });

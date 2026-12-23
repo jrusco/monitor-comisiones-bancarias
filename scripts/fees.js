@@ -14,7 +14,7 @@ const formatDate = (typeof require === 'function'
         : (typeof globalThis !== 'undefined' ? globalThis : this).verificationDate.formatDate);
 
 const IVA = 0.21;
-    const DEFAULT_AMOUNT = 10000;
+    const DEFAULT_AMOUNT = 100000;
 
     const PAYMENT_TYPES = [
         { id: 'debito', label: 'Débito' },
@@ -552,12 +552,13 @@ const IVA = 0.21;
             .replace(/"/g, '&quot;');
     }
 
-    // "Menor costo" goes to the cheapest exact rate, never to a published
+    // "Menor costo" is set by the cheapest exact rate, never by a published
     // ceiling (it only says the fee is at most that much; the one exception,
-    // a cuotas "hasta" row below every exact rate, is in taggedRows) and never to a
-    // provider whose rates are past the verification check: the next fresh
-    // row gets it, and with every row unverified nothing does. Ties share
-    // the tag: two providers at exactly 0,8 % are both the cheapest.
+    // a cuotas "hasta" row below every exact rate, is in taggedRows) and never
+    // goes to a provider whose rates are past the verification check: the next
+    // fresh row gets it, and with every row unverified nothing does. Ties share
+    // the tag, a ceiling equal to the cheapest exact rate included (issue 185):
+    // it costs that much at most.
     function isBest(option, top) {
         return Boolean(top) && !option.isMaximum && !option.unverified &&
             option.min === top.min && option.max === top.max;
@@ -578,13 +579,22 @@ const IVA = 0.21;
         return `<span class="range-part">${prefix}${from}</span> <span class="range-part">a ${prefix}${to}</span>`;
     }
 
-    // Heading over the results: the amount and payment type the list is for,
+    // "con débito", "con crédito en 3 cuotas sin interés".
+    function paymentPhrase(type) {
+        const count = cuotasCount(type);
+        return count ? `con crédito en ${count} cuotas sin interés` : `con ${{ debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type}`;
+    }
+
+    // The sale amount as typed: centavos only when it has them.
+    function saleText(amount) {
+        return money(amount, !Number.isInteger(Math.round(amount * 100) / 100));
+    }
+
+    // Line over the results: the amount and payment type the table is for,
     // so it still makes sense once the inputs are scrolled away.
     function resultsTitle(type, amount, includeIVA) {
         if (!amount) return 'Te quedan, de mayor a menor';
-        const count = cuotasCount(type);
-        const how = count ? `con crédito en ${count} cuotas sin interés` : `con ${{ debito: 'débito', credito: 'crédito', qr: 'QR' }[type] || type}`;
-        const base = `Te quedan de ${money(amount, !Number.isInteger(Math.round(amount * 100) / 100))} ${how}${includeIVA ? '' : ', sin sumar IVA'}`;
+        const base = `Te quedan de ${saleText(amount)} ${paymentPhrase(type)}${includeIVA ? '' : ', sin sumar IVA'}`;
         return sortOrder() === 'rapido' ? `${base}, por cobro más rápido` : base;
     }
 
@@ -594,81 +604,184 @@ const IVA = 0.21;
     }
 
     const eligible = (o) => !o.isMaximum && !o.unverified;
-    // "Tope más bajo" when the tagged rows are published maximums ("hasta"):
+    // "Tope más bajo" when every tagged row is a published maximum ("hasta"):
     // they are the lowest ceiling, not an exact price.
     function tagLabel(tagged = []) {
         if (sortOrder() === 'rapido') return 'Cobro más rápido';
-        return [...tagged].some((o) => o.isMaximum) ? 'Tope más bajo' : 'Menor costo';
+        const all = [...tagged];
+        return all.length && all.every((o) => o.isMaximum) ? 'Tope más bajo' : 'Menor costo';
     }
 
-    function taggedRows(rows) {
+    function taggedRows(rows, order = sortOrder()) {
         if (!rows.length) return new Set();
-        let pool = rows;
-        if (sortOrder() === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
+        const fast = order === 'rapido';
+        const pool = fast ? rows.filter((o) => o.days === rows[0].days) : rows;
         const top = pool.find(eligible);
         if (!top) return new Set();
         // In a cuotas tab, with "Menor costo": a "hasta" row (its total reads
         // "hasta 7,56 %") whose ceiling is below every exact rate costs less
-        // than any of them, so it takes the tag. Plain tabs keep the tag on
-        // exact rates, and so does "Cobro más rápido", which is about the term.
-        const ceiling = sortOrder() === 'rapido' ? null
+        // than any of them, so it takes the tag. "Cobro más rápido" is about
+        // the term and keeps the tag on exact rates.
+        const ceiling = fast ? null
             : pool.find((o) => o.financing && o.isMaximum && !o.unverified && o.max < top.min);
         if (ceiling) return new Set(pool.filter((o) => o.isMaximum && !o.unverified && o.min === ceiling.min && o.max === ceiling.max));
-        return new Set(pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max));
+        return new Set(pool.filter((o) => (fast ? eligible(o) : !o.unverified) && o.min === top.min && o.max === top.max));
     }
 
-    // One <li> per option, or one empty-state <li>. Same markup in the
-    // prerender and the browser. error is validateAmount's error, if any.
+    // Position of each row: ties share it ("1, 1, 3").
+    function positions(rows) {
+        const same = (a, b) => a.min === b.min && a.max === b.max && a.days === b.days;
+        const out = [];
+        rows.forEach((o, i) => out.push(i && same(o, rows[i - 1]) ? out[i - 1] : i + 1));
+        return out;
+    }
+
+    // Provider logo. alt="" on purpose: the provider name is the next text.
+    function logoHtml(option, size) {
+        return option.logoUrl
+            ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="${size}" height="${size}" class="result-logo ${escapeHtml(option.color)}">`
+            : `<span class="result-logo logo-fallback ${escapeHtml(option.color)}" aria-hidden="true">${escapeHtml(option.logo || '')}</span>`;
+    }
+
+    // Heading of the ranked table. Not every provider publishes a cost for QR
+    // or for each number of cuotas, so the count follows the rows.
+    function resultsHeading(entities, type) {
+        const count = ranking(entities, type).length;
+        const who = count === entities.length ? `Los ${count} proveedores` : `${count} de ${entities.length} proveedores`;
+        return `${who}, ${sortOrder() === 'rapido' ? 'por cobro más rápido' : 'de menor a mayor costo'}`;
+    }
+
+    // The ranked table's body: one <tr> per option, or one empty-state row.
+    // Same markup in the prerender and the browser. The explicit roles keep
+    // it a table when CSS stacks the rows on narrow screens, where each cell
+    // shows its data-l as a label. error is validateAmount's error, if any.
     function resultsHtml(entities, type, amount, includeIVA, error, { provinceDisabled = false } = {}) {
-        if (error) {
-            return '<li class="result-empty">Corregí el monto para ver cuánto te queda.</li>';
-        }
+        const empty = (text) => `<tr role="row"><td role="cell" class="result-empty" colspan="6">${text}</td></tr>`;
+        if (error) return empty('Corregí el monto para ver cuánto te queda.');
+        if (!amount) return empty('Ingresá el monto de la venta para ver cuánto te queda.');
         const rows = ranking(entities, type);
-        if (!amount) {
-            return '<li class="result-empty">Ingresá el monto de la venta para ver cuánto te queda.</li>';
-        }
         const best = taggedRows(rows);
+        const place = positions(rows);
         const cents = usesCents(amount);
-        return rows.map((option) => {
+        return rows.map((option, i) => {
             const r = calculate(option, amount, includeIVA);
             const isBestRow = best.has(option);
             const keep = r.isRange ? rangeHtml(money(r.keepMin, cents), money(r.keepMax, cents)) : money(r.keepMax, cents);
-            const fee = r.isRange ? rangeHtml(money(r.feeMin, cents), money(r.feeMax, cents), '−') : `−${money(r.feeMin, cents)}`;
             const productText = option.product ? nameHtml(option.product) : '';
             const product = productText ? ` <span class="result-product">${productText}</span>` : '';
-            const rateNbsp = capitalize(optionRateText(option, includeIVA)).replace(/ (%|\+|IVA)/g, '\u00a0$1').replace(/(\d) a (\d)/g, '$1\u00a0a\u00a0$2');
-            const note = option.note ? ` (${nbsp(escapeHtml(option.note))})` : '';
+            const note = option.note ? ` <span class="result-note">(${nbsp(escapeHtml(option.note))})</span>` : '';
             const parts = option.financing ? `
                     <p class="result-parts">${cuotasParts(option).replace(/ %/g, '\u00a0%')}</p>` : '';
-            const payout = `Acreditación ${termHtml(escapeHtml(termLabel(option.term)))}`;
-            // alt="" on purpose: the provider name is the next text in the row.
-            const logo = option.logoUrl
-                ? `<img src="${escapeHtml(option.logoUrl)}" alt="" width="40" height="40" class="result-logo ${escapeHtml(option.color)}">`
-                : `<span class="result-logo logo-fallback ${escapeHtml(option.color)}" aria-hidden="true">${escapeHtml(option.logo || '')}</span>`;
             const unverified = option.unverified
-                ? `<p class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</p>`
+                ? ` <span class="result-unverified">${escapeHtml(option.unverified).replace(/\d{1,2} de \S+ de \d{4}$/, nbsp)}</span>`
                 : '';
             const province = option.province
-                ? `<p class="result-province"><label for="tu-provincia">Tu provincia:</label> ${provinceSelectHtml(entities, option.province, { disabled: provinceDisabled })}</p>`
+                ? `
+                    <p class="result-province"><label for="tu-provincia">Tu provincia:</label> ${provinceSelectHtml(entities, option.province, { disabled: provinceDisabled })}</p>`
                 : '';
-            // A cap row reads "Te quedan" (sr-only) + "como mínimo" (visible, 13px block
-            // above the amount) + the amount, once each. The space after the block span
-            // collapses in layout and keeps the words apart in textContent.
+            // A cap row reads "como mínimo" (13px, above the amount) + the amount. The
+            // space after the span keeps the words apart in textContent.
             const keepMin = option.isMaximum ? '<span class="result-min">como mínimo</span> ' : '';
-            return `<li class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
-                ${logo}
-                <div class="result-who">
-                    ${isBestRow ? `<span class="result-tag">${tagLabel(best)}</span>` : ''}
-                    <p class="result-name">${nameHtml(option.name)}${product}</p>
-                    <p class="result-meta">${rateNbsp}${note}</p>${parts}
-                    <p class="result-payout">${payout}</p>${province}${unverified}
-                </div>
-                <div class="result-money">
-                    <p class="result-keep"><span class="sr-only">Te quedan </span>${keepMin}${keep}</p>
-                    <p class="result-fee"><span class="sr-only">${option.financing ? 'Costo' : 'Comisión'}: </span>${fee}</p>
-                </div>
-            </li>`;
+            return `<tr role="row" class="result-row${isBestRow ? ' is-best' : ''}${option.unverified ? ' is-unverified' : ''}" data-entity="${escapeHtml(option.entityId)}">
+                <td role="cell" class="result-pos num">${place[i]}</td>
+                <th role="rowheader" scope="row" class="result-who"><span class="result-prov">${logoHtml(option, 32)}<span class="result-id"><span class="result-name">${nameHtml(option.name)}${product}</span>${isBestRow ? ` <span class="result-tag">${tagLabel(best)}</span>` : ''}${unverified}</span></span></th>
+                <td role="cell" class="result-rate" data-l="${option.financing ? 'Costo' : 'Comisión'}">
+                    <p class="result-meta"><span class="num">${formatAnnounceRate(option, includeIVA)}</span>${note}</p>${parts}${province}
+                </td>
+                <td role="cell" class="result-payout" data-l="Te acreditan">${termHtml(escapeHtml(capitalize(termLabel(option.term))))}</td>
+                <td role="cell" class="result-fee num" data-l="Te descuentan">${feeHtml(r, cents)}</td>
+                <td role="cell" class="result-keep num" data-l="Te quedan">${keepMin}${keep}</td>
+            </tr>`;
         }).join('');
+    }
+
+    // "−$968", or "−$1.694 a −$1.936" in two spans.
+    function feeHtml(r, cents) {
+        return r.isRange ? rangeHtml(money(r.feeMin, cents), money(r.feeMax, cents), '−') : `−${money(r.feeMin, cents)}`;
+    }
+
+    // "Comisión + IVA"; with cuotas the total includes the financing: "Costo + IVA".
+    function feeLabel(type, includeIVA) {
+        return `${cuotasCount(type) ? 'Costo' : 'Comisión'} ${includeIVA ? '+ IVA' : 'sin IVA'}`;
+    }
+
+    // ---------- Hero: best case and bar chart (issue 185) ----------
+    // Both follow cost, whatever order the table is sorted in.
+
+    // The calculator card's answer: the cheapest provider for this sale. A
+    // published ceiling or a range leaves the seller that much at least.
+    function answerHtml(entities, type, amount, includeIVA) {
+        const rows = cheapRanking(entities, type);
+        const option = [...taggedRows(rows, 'costo')][0] || rows.find((o) => !o.unverified) || rows[0];
+        if (!option || !amount) return '';
+        const r = calculate(option, amount, includeIVA);
+        const cents = usesCents(amount);
+        const figure = money(r.keepMin, cents);
+        const min = option.isMaximum || r.isRange ? '<span class="result-min">como mínimo</span> ' : '';
+        const medium = capitalize(paymentPhrase(type).replace(/^con /, ''));
+        const unverified = option.unverified ? ` <span class="result-unverified">${escapeHtml(option.unverified)}</span>` : '';
+        return `<p class="answer-label">Te quedan, en el mejor caso</p>
+                            <p class="answer-figure num${figure.length > 8 ? ' is-long' : ''}">${min}${figure}</p>
+                            <p class="answer-who">${logoHtml(option, 28)} <span class="answer-id"><span class="answer-name">${nameHtml(option.name)}</span> <span class="answer-detail">${medium}, ${optionRateText(option, includeIVA).replace(/ (%|\+|IVA)/g, '\u00a0$1')} · ${termHtml(escapeHtml(termLabel(option.term)))}</span>${unverified}</span></p>
+                            <p class="answer-fee">${feeLabel(type, includeIVA)}: <span class="num">${feeHtml(r, cents)}</span></p>`;
+    }
+
+    // One bar per provider, cheapest first, scaled to the largest fee. A range
+    // is drawn at its upper end. Providers that publish no cost for this
+    // payment type come last, with no bar.
+    function chartRows(entities, type, amount, includeIVA) {
+        const rows = cheapRanking(entities, type)
+            .map((option) => ({ option, ...calculate(option, amount, includeIVA) }))
+            .sort((a, b) => a.option.max - b.option.max || byCost(a.option, b.option));
+        if (!rows.length) return [];
+        const low = rows[0].option;
+        const top = rows[rows.length - 1].option.max;
+        const ranked = rows.map((r) => ({
+            ...r,
+            entityId: r.option.entityId,
+            name: r.option.name,
+            width: Math.round((r.option.max / top) * 10000) / 100,
+            isBest: !r.option.unverified && r.option.min === low.min && r.option.max === low.max,
+            isWorst: r.option.max === top && top > low.max
+        }));
+        const listed = new Set(ranked.map((r) => r.entityId));
+        const missing = entities.filter((e) => !listed.has(e.id))
+            .map((e) => ({ entityId: e.id, name: displayName(e.name), missing: true }));
+        return [...ranked, ...missing];
+    }
+
+    // The bar width is an SVG attribute: the CSP and the page tests allow no
+    // new style="" attributes.
+    function chartBarsHtml(entities, type, amount, includeIVA) {
+        const cents = usesCents(amount);
+        return chartRows(entities, type, amount, includeIVA).map((r) => {
+            const state = r.missing ? ' is-missing' : r.isBest ? ' is-best' : r.isWorst ? ' is-worst' : '';
+            const bar = r.missing ? '' : `<rect class="bar" width="${r.width}%" height="100%"/>`;
+            const value = r.missing ? '<span class="bar-val">No lo publica</span>' : `<span class="bar-val num">${feeHtml(r, cents)}</span>`;
+            return `
+                            <li class="bar-row${state}" data-bar="${escapeHtml(r.entityId)}"><span class="bar-name">${escapeHtml(r.name)}</span> <svg class="bar-track" width="100%" height="14" aria-hidden="true" focusable="false">${bar}</svg> ${value}</li>`;
+        }).join('');
+    }
+
+    function chartCaptionHtml(type, amount, includeIVA) {
+        return `${feeLabel(type, includeIVA)} que te descuentan de <span class="num">${saleText(amount)}</span> ${paymentPhrase(type)}`;
+    }
+
+    // The gap between the two ends of the chart, as the difference of the
+    // amounts shown, so a reader who subtracts them gets the same number. When
+    // an end is a range, or the dearest is a published ceiling, the gap is the
+    // largest possible one and reads "Hasta".
+    function chartSpreadHtml(entities, type, amount, includeIVA) {
+        const rows = chartRows(entities, type, amount, includeIVA).filter((r) => !r.missing);
+        if (rows.length < 2) return '';
+        const cents = usesCents(amount);
+        const shown = (value) => (cents || value < 1 ? Math.round(value * 100) / 100 : Math.round(value));
+        const low = rows[0];
+        const top = rows[rows.length - 1];
+        const gap = shown(top.feeMax) - shown(low.feeMin);
+        if (gap <= 0) return 'Todos descuentan lo mismo en esta venta.';
+        const upTo = low.isRange || top.isRange || top.option.isMaximum ? 'Hasta ' : '';
+        return `${upTo}<strong class="num">${money(gap, cents)}</strong> de diferencia entre el más barato y el más caro, en una sola venta.`;
     }
 
     // ["A", "B", "C"] -> "A, B y C".
@@ -734,16 +847,10 @@ const IVA = 0.21;
     const MODO_NO_FEE = 'MODO no cobra comisión propia: pagás la de tu procesadora.';
     const MODO_PROCESSORS = ['bna', 'clover'];
 
-    // Winners for the home answer: same eligibility as taggedRows / isBest, with a
-    // fixed sort mode so prerender never depends on the DOM.
-    function answerWinners(entities, type, mode) {
-        const rows = mode === 'rapido' ? fastRanking(entities, type) : cheapRanking(entities, type);
-        if (!rows.length) return [];
-        let pool = rows;
-        if (mode === 'rapido') pool = rows.filter((o) => o.days === rows[0].days);
-        const top = pool.find(eligible);
-        if (!top) return [];
-        return pool.filter((o) => eligible(o) && o.min === top.min && o.max === top.max);
+    // Providers the home answer names for one medium: the rows the ranked table tags
+    // "Menor costo" when it sorts by cost. Never reads the DOM.
+    function answerWinners(entities, type) {
+        return [...taggedRows(cheapRanking(entities, type), 'costo')];
     }
 
     // "Cobro más rápido" on débito without reading the DOM — same pool as taggedRows.
@@ -795,24 +902,26 @@ const IVA = 0.21;
         return termHtml(termLabel(term));
     }
 
-    // Plain sentences for under the H1 (prerender only). meta.datetime is
-    // summary.datetime; meta.siteStale when the header shows fuentes sin verificar.
+    // The sentence under the ranked table (prerender only). meta.datetime is
+    // summary.datetime; meta.siteStale when the sources strip shows fuentes sin verificar.
     function homeCheapestAnswer(entities, meta = {}) {
         const { datetime = null, siteStale = false } = meta;
-        const debit = answerWinners(entities, 'debito', 'costo');
+        const debit = answerWinners(entities, 'debito');
         if (!debit.length) return '';
-        const credit = answerWinners(entities, 'credito', 'costo');
+        const credit = answerWinners(entities, 'credito');
         const dateStr = datetime ? formatDate(datetime) : null;
         const prefix = dateStr
             ? (siteStale ? `Según la última lectura (${dateStr}), ` : `Al ${dateStr}, `)
             : '';
         // Each medium names its winners, unless débito and crédito share them.
         const sameWinners = credit.length && sameEntityIds(debit, credit);
+        // The names go in parentheses, so "Banco Galicia (Nave)" drops its own.
+        const inParens = (options) => `(${joinNamesHtml(options.map((o) => ({ name: displayName(o.name).replace(/ \([^)]*\)$/, '') })))})`;
         let text = `${prefix}${prefix ? 'la' : 'La'} comisión publicada más baja es ${answerRateHtml(debit[0])} en débito`;
         if (credit.length) {
-            text += `${sameWinners ? '' : ` (${joinNamesHtml(debit)})`} y ${answerRateHtml(credit[0])} en crédito (${joinNamesHtml(credit)})`;
+            text += `${sameWinners ? '' : ` ${inParens(debit)}`} y ${answerRateHtml(credit[0])} en crédito ${inParens(credit)}`;
         } else {
-            text += ` (${joinNamesHtml(debit)})`;
+            text += ` ${inParens(debit)}`;
         }
         const fastWinners = rapidoDebitCobroMasRapidoWinners(entities);
         if (fastWinners.length && !sameEntityIds(fastWinners, debit)) {
@@ -892,6 +1001,12 @@ const IVA = 0.21;
         AMOUNT_ERRORS,
         escapeHtml,
         resultsHtml,
+        resultsHeading,
+        answerHtml,
+        chartRows,
+        chartBarsHtml,
+        chartCaptionHtml,
+        chartSpreadHtml,
         asideText,
         homeCheapestAnswer,
         rapidoDebitTagged,
