@@ -298,7 +298,10 @@ function buildPage(entities, html) {
         ? `<span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}${staleSuffix}`
         : 'Sin fecha de verificación';
     fill('updated', `<time id="globalLastUpdated" datetime="${esc(summary.datetime || '')}">${updatedHtml}</time>`);
-    fill('site-nav', siteNavHtml({ currentId: 'home' }));
+    fill('site-nav', siteNavHtml({
+        currentId: 'home',
+        verified: summary.datetime ? { datetime: summary.datetime, text: formatDate(summary.datetime) } : null,
+    }));
     fill('footer-nav', footerNavHtml({ currentId: 'home' }));
     fill('results', resultsHtml);
     fill('title', esc(fees.resultsTitle('debito', fees.DEFAULT_AMOUNT, true)));

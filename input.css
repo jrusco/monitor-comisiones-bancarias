@@ -128,20 +128,104 @@ a:hover { color: var(--color-ink); }
 @media (min-width: 640px) { .wrap { padding-inline: var(--space-6); } }
 
 /* ---------- Header and wordmark: one size, 16px, header and footer ---------- */
+.site-header { position: relative; }
 .site-header-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 3.5rem; }
+.site-header .wordmark { min-height: var(--size-target); }
+.site-header-inner > .site-updated { display: none; }
+
+/* Header navigation: native <details>, no JavaScript needed. */
+.nav-links { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; }
+.nav-links > li { display: flex; }
+.nav-links a, .nav-sum {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+    min-height: var(--size-target); min-width: var(--size-target); padding-inline: var(--space-2);
+    font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: 600;
+    color: var(--color-ink-soft); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.nav-links a[aria-current="page"], .nav-sum.is-section {
+    color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep);
+    text-decoration-thickness: 2px; text-underline-offset: 6px;
+}
+@media (hover: hover) {
+    .nav-links a:hover, .nav-sum:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 6px; }
+}
+.nav-sum { list-style: none; }
+.nav-sum::-webkit-details-marker { display: none; }
+.nav-sum::marker { content: ""; }
+.nav-caret {
+    width: 7px; height: 7px; margin: -3px 0 0 3px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(45deg); transition: transform var(--duration-state) var(--ease-out);
+}
+details[open] > .nav-sum { color: var(--color-ink); }
+details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3px; }
+
+/* Phones: Menú drawer under the 56 px bar. */
+.site-menu { margin-left: auto; margin-right: calc(-1 * var(--space-2)); }
 .site-nav { display: none; }
-.site-nav ul { display: flex; align-items: center; gap: var(--space-6); list-style: none; margin: 0; padding: 0; }
+.nav-short { display: inline; }
+.nav-long { display: none; }
+.nav-drawer {
+    position: absolute; z-index: 50; left: 0; right: 0; top: 100%;
+    background: var(--color-paper); border-bottom: 1px solid var(--color-line);
+    padding-block: var(--space-2) var(--space-4);
+}
+.nav-drawer-grid { display: grid; gap: var(--space-4); }
+.nav-drawer ul { margin: 0; padding: 0; list-style: none; }
+.nav-drawer a {
+    display: flex; align-items: center; min-height: var(--size-target); padding-inline: var(--space-2);
+    font-size: var(--text-body); font-weight: 600; color: var(--color-link); text-decoration: none;
+}
+.nav-drawer a[aria-current="page"] {
+    color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep);
+    text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+.nav-drawer .nav-providers { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-4); }
+.nav-group-label {
+    margin: 0; padding-inline: var(--space-2); font-size: var(--text-meta); line-height: var(--text-meta--line-height);
+    font-weight: 600; color: var(--color-ink-muted);
+}
+.nav-meta {
+    margin: var(--space-3) 0 0; padding: var(--space-3) var(--space-2) 0; border-top: 1px solid var(--color-line);
+    font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-muted);
+}
+
+/* Dropdown panel (flat, no shadow). */
+.nav-drop { position: relative; }
+.nav-panel {
+    position: absolute; z-index: 50; right: 0; top: calc(100% + 4px); min-width: 13rem;
+    background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-md);
+    padding: var(--space-2) 0;
+}
+.nav-panel ul { margin: 0; padding: 0; list-style: none; }
+.nav-panel a {
+    display: flex; align-items: center; min-height: var(--size-target); padding-inline: var(--space-4);
+    font-size: var(--text-body); font-weight: 600; color: var(--color-link); text-decoration: none; white-space: nowrap;
+}
+.nav-panel a[aria-current="page"] {
+    color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep);
+    text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+@media (hover: hover) { .nav-panel a:hover { background: var(--color-sunken); } }
+
+@media (min-width: 768px) {
+    .site-menu { display: none; }
+    .site-header-inner > .site-updated { display: block; }
+    .site-nav { display: flex; align-items: center; margin-left: auto; margin-right: var(--space-4); }
+    .nav-links { gap: var(--space-2); }
+}
+/* 768-1079 px: no domain suffix and "Verif." so the bar stays on one row and the date never clips at 1024. */
+@media (min-width: 768px) and (max-width: 1079px) {
+    .site-header .wordmark-tld { display: none; }
+    .site-header .updated-short { display: inline; }
+    .site-header .updated-long { @apply sr-only; }
+}
 @media (min-width: 1024px) {
     .site-header-inner { gap: 0; flex-wrap: nowrap; }
-    .site-nav { display: block; margin-left: auto; margin-right: var(--space-8); }
-    .site-nav a {
-        display: inline-flex; align-items: center; min-height: var(--size-target); padding-inline: var(--space-2);
-        font-size: var(--text-body); font-weight: 600; color: var(--color-ink-soft); text-decoration: none;
-    }
-    .site-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep); text-decoration-thickness: 2px; text-underline-offset: 6px; }
-}
-@media (min-width: 1024px) and (hover: hover) {
-    .site-nav a:hover { color: var(--color-ink); text-decoration: underline; }
+    .site-nav { margin-right: var(--space-8); }
+    .nav-links { gap: var(--space-6); }
+    .nav-short { display: none; }
+    .nav-long { display: inline; }
 }
 .wordmark { display: inline-flex; align-items: center; color: var(--color-ink); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; font-size: var(--text-body); line-height: var(--text-body--line-height); }
 .wordmark:hover { color: var(--color-ink); }
@@ -180,7 +264,17 @@ a:hover { color: var(--color-ink); }
 }
 .footer-nav a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: none; }
 .footer-nav-topics { margin-top: var(--space-4); }
+/* Phones: two labeled columns (Herramientas, Proveedores) instead of a 9-row stack. */
+@media (max-width: 639px) {
+    .footer-nav { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-6); }
+    .footer-nav-topics { margin-top: 0; }
+    .footer-col-label {
+        margin: 0 0 var(--space-1); font-size: var(--text-meta); line-height: var(--text-meta--line-height);
+        font-weight: 600; color: var(--color-ink-muted);
+    }
+}
 @media (min-width: 640px) {
+    .footer-col-label { display: none; }
     .footer-nav ul { display: flex; flex-wrap: wrap; column-gap: var(--space-6); row-gap: 0; }
 }
 

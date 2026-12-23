@@ -39,7 +39,8 @@ test('guide page title omits the domain suffix', () => {
 });
 
 test('stripped chrome: one closed drawer per section plus the footnotes drawer, no switcher or receipt UI', () => {
-    const html = builtGuia();
+    // The header menus (issue 183) are not guide drawers.
+    const html = builtGuia().replace(/<header class="site-header">[\s\S]*?<\/header>/, '');
     assert.equal((html.match(/<details/g) || []).length, 9);
     assert.equal((html.match(/<details[^>]*\bopen\b/g) || []).length, 0, 'drawers start closed');
     assert.match(html, /<details class="faq-item g-notes" id="notas"/);
@@ -195,7 +196,7 @@ test('no inline script, handler or style attribute in the guide body; the only p
     assert.doesNotMatch(main, /<script/);
     assert.doesNotMatch(html, /\son[a-z]+=/i);
     const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).filter((s) => s.startsWith('/'));
-    assert.deepEqual(scripts, ['/scripts/faq-table-focus.js', '/scripts/guia-details.js']);
+    assert.deepEqual(scripts, ['/scripts/site-menu.js', '/scripts/faq-table-focus.js', '/scripts/guia-details.js']);
 });
 
 test('no table has more than 3 columns and none sits in a sideways-scroll region', () => {

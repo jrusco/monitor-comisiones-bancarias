@@ -30,6 +30,11 @@ function updatedHeaderHtml(entities) {
     return html;
 }
 
+function verifiedForNav(entities) {
+    const summary = verificationSummary(entities);
+    return summary.datetime ? { datetime: summary.datetime, text: formatDate(summary.datetime) } : null;
+}
+
 function resolvePublishedPage(page) {
     if (typeof page.pageMeta === 'function' && typeof page.renderBody === 'function') {
         return page;
@@ -57,6 +62,7 @@ function buildPageHtml(page, context) {
         extraJsonLd: meta.extraJsonLd || [],
         mainHtml: impl.renderBody({ ...context, guideMeta: meta.guideMeta }),
         updatedHtml: updatedHeaderHtml(entities),
+        verified: verifiedForNav(entities),
         ads: meta.ads ?? 'none',
         scripts: meta.scripts || [],
     });
