@@ -214,8 +214,8 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
     .site-nav { display: flex; align-items: center; margin-left: auto; margin-right: var(--space-4); }
     .nav-links { gap: var(--space-2); }
 }
-/* 768-1023 px: no domain suffix and "Verif." so the bar stays on one row. */
-@media (min-width: 768px) and (max-width: 1023px) {
+/* 768-1079 px: no domain suffix and "Verif." so the bar stays on one row and the date never clips at 1024. */
+@media (min-width: 768px) and (max-width: 1079px) {
     .site-header .wordmark-tld { display: none; }
     .site-header .updated-short { display: inline; }
     .site-header .updated-long { @apply sr-only; }

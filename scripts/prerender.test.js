@@ -235,11 +235,11 @@ test('the home lead counts providers and keeps generic posnet as plain prose (is
     assert.doesNotMatch(lead, /<a\b|Payway|Mercado|tasas oficiales/);
 });
 
-test('the table shows when it was verified, once in the table and once in the footer (issue 158)', () => {
+test('the table shows when it was verified, in the table, the footer and the mobile menu drawer (issues 158, 183)', () => {
     const summary = verificationSummary(readData());
     const html = readHtml();
     const when = formatDate(summary.datetime);
-    assert.equal((html.match(/<time class="verified-date"/g) || []).length, 2);
+    assert.equal((html.match(/<time class="verified-date"/g) || []).length, 3);
     assert.match(html, new RegExp(`Verificado el <time class="verified-date" datetime="[^"]+">${when}</time>`));
 });
 

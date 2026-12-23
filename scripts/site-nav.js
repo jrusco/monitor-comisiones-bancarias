@@ -76,7 +76,7 @@ function siteNavHtml({ currentId = 'home', verified } = {}) {
     const topicLis = topics.map(({ item, href, current }) => navLink(item, href, current)).join('\n');
     const inSection = topics.some((t) => t.current);
     const meta = verified && verified.datetime
-        ? `\n<p class="nav-meta">Verificado el <time datetime="${esc(verified.datetime)}">${esc(verified.text)}</time></p>`
+        ? `\n<p class="nav-meta">Verificado el <time class="verified-date" datetime="${esc(verified.datetime)}">${esc(verified.text)}</time></p>`
         : '';
     const drawerProviders = topics.length
         ? `\n<nav aria-labelledby="nav-prov-label">

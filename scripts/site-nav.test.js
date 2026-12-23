@@ -38,7 +38,7 @@ for (const page of PAGES) {
         assert.match(drawer, /id="nav-tools-label">Herramientas</);
         assert.match(drawer, /id="nav-prov-label">Proveedores</);
         assert.deepEqual(hrefs(drawer).sort(), [...ALL_HREFS].sort());
-        assert.match(drawer, /<p class="nav-meta">Verificado el <time datetime="[^"]+">[^<]+<\/time><\/p>/);
+        assert.match(drawer, /<p class="nav-meta">Verificado el <time class="verified-date" datetime="[^"]+">[^<]+<\/time><\/p>/);
         assert.deepEqual(hrefs(section(drawer, '<ul class="nav-providers">', '</ul>')).sort(), [...PROVIDER_HREFS].sort());
     });
 

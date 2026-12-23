@@ -284,3 +284,45 @@ test('with JavaScript off, the native <details> still open the menu and the drop
         await desktop.close();
     }, { javaScriptEnabled: false });
 });
+
+test('the date is never truncated at 320-1440 px, including 1024-1080, on all 9 pages', async (t) => {
+    await withBrowser(t, async ({ open }) => {
+        for (const route of ROUTES) {
+            for (const width of [320, 360, 390, 768, 1000, 1023, 1024, 1039, 1079, 1080, 1280, 1440]) {
+                const page = await open(route, width);
+                if (width < 768) {
+                    // The header date is hidden here; the Menú drawer carries it.
+                    const r = await page.evaluate(() => {
+                        const header = document.querySelector('.site-header .site-updated');
+                        const headerHidden = !header || getComputedStyle(header).display === 'none';
+                        document.querySelector('.site-menu').open = true;
+                        const meta = document.querySelector('.nav-meta');
+                        const time = meta && meta.querySelector('time');
+                        if (!meta || !time) return { headerHidden, found: false };
+                        const m = meta.getBoundingClientRect();
+                        const tm = time.getBoundingClientRect();
+                        return { headerHidden, found: true, scroll: meta.scrollWidth, client: meta.clientWidth, tl: tm.left, tr: tm.right, ml: m.left, mr: m.right };
+                    });
+                    assert.ok(r.headerHidden, `${route} header date is hidden at ${width}px`);
+                    assert.ok(r.found, `${route} drawer date exists at ${width}px`);
+                    assert.ok(r.scroll <= r.client, `${route} drawer date clipped at ${width}px (${r.scroll} > ${r.client})`);
+                    assert.ok(r.tr <= r.mr + 0.5 && r.tl >= r.ml - 0.5, `${route} drawer <time> outside its line at ${width}px`);
+                } else {
+                    // Measure with the longest realistic date, not only the current one.
+                    await page.evaluate(() => {
+                        const d = document.querySelector('.site-header .site-updated .updated-date');
+                        if (d) d.textContent = '28 de sept de 2026';
+                    });
+                    const r = await page.evaluate(() => {
+                        const el = [...document.querySelectorAll('.site-header .site-updated')]
+                            .find((e) => e.getBoundingClientRect().width > 0);
+                        return el ? { scroll: el.scrollWidth, client: el.clientWidth } : null;
+                    });
+                    assert.ok(r, `${route} shows a header date at ${width}px`);
+                    assert.ok(r.scroll <= r.client, `${route} date clipped at ${width}px (${r.scroll} > ${r.client})`);
+                }
+                await page.close();
+            }
+        }
+    });
+});
