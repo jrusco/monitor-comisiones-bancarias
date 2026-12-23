@@ -72,14 +72,14 @@
         return times.length ? Math.max(...times) : 0;
     }
 
-    // The date in the home page's sources strip, which goes on from
-    // "Comisiones publicadas por cada proveedor, ". The prerender and the
-    // browser (scripts/app.js) both use it, so they cannot drift apart.
+    // The date in the home page's sources strip and in the other pages' footer,
+    // which goes on from "Comisiones publicadas por cada proveedor, ". The builds
+    // and the browser (scripts/app.js) all use it, so they cannot drift apart.
     function verifiedStripHtml(isoString, staleCount = 0) {
         const when = formatDate(isoString);
         if (!when) return 'sin fecha de verificación';
         const stale = staleCount
-            ? `<span class="site-stale"> · ${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
+            ? `<span class="site-stale">, ${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
             : '';
         return `verificadas el <span class="updated-date">${when}</span>${stale}`;
     }

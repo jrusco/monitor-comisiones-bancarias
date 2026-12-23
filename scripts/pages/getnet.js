@@ -44,7 +44,7 @@ function renderBody({ entities }) {
     const creditStd = needFee(getnet, 'crédito a plazo', (c, t) => c === 'Crédito' && !isNow(t));
     const creditNow = needFee(getnet, 'crédito inmediato', (c, t) => c === 'Crédito' && isNow(t));
 
-    const answerHtml = 'Getnet publica comisiones máximas. La acreditación inmediata en débito y crédito solo aplica con cuenta en Santander.';
+    const answerHtml = 'Getnet publica comisiones máximas. En débito y crédito, acredita en el momento solo con cuenta en Santander.';
 
     const leadHtml = renderLeadMoney({
         entity: getnet,

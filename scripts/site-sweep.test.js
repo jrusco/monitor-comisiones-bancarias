@@ -211,6 +211,14 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
 
 const GUIA_WIDTHS = [320, 360, 390, 1440];
 const ALLOWED_SIZES = ['13px', '16px', '20px', '25px', '32px'];
+const FAMILIES = ['Archivo', 'IBM Plex Mono'];
+// The two exceptions to ALLOWED_SIZES on the secondary pages (issue 187), checked by name
+// so that no other text can use them: the H1 in the band and the wordmark in the header.
+const bandSizes = (width) => (width >= 768 ? { h1: ['48px'], wordmark: ['20px'] } : { h1: ['32px'], wordmark: ['18px'] });
+const sizesOf = (page) => page.evaluate(() => {
+    const px = (sel) => [...new Set([...document.querySelectorAll(sel)].map((el) => getComputedStyle(el).fontSize))];
+    return { h1: px('.page-band h1'), wordmark: px('.site-header .wordmark, .site-header .wordmark-tld') };
+});
 
 async function withGuia(t, fn) {
     const required = process.env.REQUIRE_BROWSER_TESTS === '1';
@@ -342,7 +350,7 @@ test('guia: with every drawer open there is no overflow, no odd type size, no mi
                     if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue;
                     const cs = getComputedStyle(el);
                     if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('.sr-only') || !el.getBoundingClientRect().width) continue;
-                    sizes.add(cs.fontSize);
+                    if (!el.closest('.page-band h1, .site-header .wordmark')) sizes.add(cs.fontSize);
                     families.add(cs.fontFamily.split(',')[0].replace(/["']/g, ''));
                 }
                 const breaks = [];
@@ -375,7 +383,8 @@ test('guia: with every drawer open there is no overflow, no odd type size, no mi
             const at = `at ${width}px`;
             assert.equal(m.overflow, 0, `horizontal overflow ${at}`);
             assert.deepEqual(m.sizes.filter((s) => !ALLOWED_SIZES.includes(s)), [], `font sizes ${at}`);
-            assert.deepEqual(m.families, ['Figtree'], `font family ${at}`);
+            assert.deepEqual(m.families.sort(), FAMILIES, `font families ${at}`);
+            assert.deepEqual(await sizesOf(page), bandSizes(width), `band and wordmark sizes ${at}`);
             assert.deepEqual(m.breaks, [], `mid-word breaks ${at}`);
             assert.ok(m.tableCount >= 7);
             assert.ok(m.maxColumns <= 3, `${m.maxColumns} columns ${at}`);
@@ -491,11 +500,10 @@ test('guia: hash targets open every closed ancestor details on load, hashchange 
 });
 
 
-// ---- Home (issue 185). The home page has its own fonts and type sizes; /guia/ and the
-// topic pages keep ALLOWED_SIZES and Figtree.
+// ---- Home (issue 185). The home page has its own type sizes; /guia/ and the topic pages
+// keep ALLOWED_SIZES.
 
 const HOME_SIZES = ['13px', '14px', '16px', '18px', '20px', '24px', '28px', '32px', '36px', '40px', '48px', '56px', '64px'];
-const HOME_FAMILIES = ['Archivo', 'IBM Plex Mono'];
 
 test('home: only its own font sizes and families, no overflow with menus open, no new inline style or handler', async (t) => {
     await withGuia(t, async (_open, origin, browser) => {
@@ -532,7 +540,7 @@ test('home: only its own font sizes and families, no overflow with menus open, n
             assert.equal(m.closed, 0, `overflow, menus closed, ${at}`);
             assert.equal(m.opened, 0, `overflow, menus open, ${at}`);
             assert.deepEqual(m.sizes.filter((s) => !HOME_SIZES.includes(s)), [], `font sizes ${at}`);
-            assert.deepEqual(m.families, HOME_FAMILIES, `font families ${at}`);
+            assert.deepEqual(m.families, FAMILIES, `font families ${at}`);
             assert.equal(m.styled, 0, `style attributes outside the ad units ${at}`);
             assert.deepEqual(m.handlers, ['onsubmit'], `inline handlers ${at}`);
             await page.close();
@@ -630,7 +638,7 @@ test('topic pages: with every drawer open there is no overflow, no odd type size
                         if (![...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) continue;
                         const cs = getComputedStyle(el);
                         if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('.sr-only') || !el.getBoundingClientRect().width) continue;
-                        sizes.add(cs.fontSize);
+                        if (!el.closest('.page-band h1, .site-header .wordmark')) sizes.add(cs.fontSize);
                         families.add(cs.fontFamily.split(',')[0].replace(/["']/g, ''));
                     }
                     const tables = [...document.querySelectorAll('main table')];
@@ -648,7 +656,8 @@ test('topic pages: with every drawer open there is no overflow, no odd type size
                 const at = `${slug} at ${width}px`;
                 assert.equal(m.overflow, 0, `horizontal overflow ${at}`);
                 assert.deepEqual(m.sizes.filter((size) => !ALLOWED_SIZES.includes(size)), [], `font sizes ${at}`);
-                assert.deepEqual(m.families, ['Figtree'], `font family ${at}`);
+                assert.deepEqual(m.families.sort(), FAMILIES, `font families ${at}`);
+                assert.deepEqual(await sizesOf(page), bandSizes(width), `band and wordmark sizes ${at}`);
                 assert.ok(m.maxColumns <= 3, `${m.maxColumns} columns ${at}`);
                 assert.ok(m.tableOverflow <= 0, `a table is ${m.tableOverflow}px wider than its box ${at}`);
                 assert.equal(m.scrollRegions, 0, `sideways-scroll region ${at}`);

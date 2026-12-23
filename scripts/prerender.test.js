@@ -146,7 +146,7 @@ test('the sources strip carries the verification date, and says so when there is
     const dated = readData().map((e) => ({ ...e, lastUpdated: '2026-11-30T12:00:00.000Z' }));
     assert.ok(updated(dated).endsWith(`>verificadas el <span class="updated-date">${formatDate('2026-11-30T12:00:00.000Z')}</span></time>`));
     dated[0].lastUpdated = '2026-11-10T12:00:00.000Z';
-    assert.ok(updated(dated).endsWith(`>verificadas el <span class="updated-date">${formatDate('2026-11-10T12:00:00.000Z')}</span><span class="site-stale"> · 1 fuente sin verificar</span></time>`));
+    assert.ok(updated(dated).endsWith(`>verificadas el <span class="updated-date">${formatDate('2026-11-10T12:00:00.000Z')}</span><span class="site-stale">, 1 fuente sin verificar</span></time>`));
 
     const none = updated(readData().map((e) => ({ ...e, lastUpdated: undefined })));
     assert.equal(none, '<time id="globalLastUpdated">sin fecha de verificación</time>');
@@ -405,7 +405,7 @@ test('a provider past the 14-day check is flagged in the page source, without JS
     assert.ok(stale.includes('bapro'));
     assert.deepEqual(data.map((e) => e.id).filter((id) => tableRow(html, id).includes('provider-stale')), stale);
     assert.equal((html.match(/provider-stale/g) || []).length, stale.length);
-    assert.match(html, new RegExp(`<span class="site-stale"> · ${stale.length} fuentes? sin verificar</span>`));
+    assert.match(html, new RegExp(`<span class="site-stale">, ${stale.length} fuentes? sin verificar</span>`));
     // The inlined data has no marker.
     assert.doesNotMatch(html.match(/<script type="application\/json" id="datos">[\s\S]*?<\/script>/)[0], /unverified/);
     assert.doesNotMatch(homeLd(html)['@graph'].map((n) => JSON.stringify(n)).join(''), /provider-stale/);

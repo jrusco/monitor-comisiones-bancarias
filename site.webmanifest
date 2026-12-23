@@ -3,8 +3,8 @@
   "short_name": "cobrocontarjeta",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#fffdf8",
-  "theme_color": "#fffdf8",
+  "background_color": "#ffffff",
+  "theme_color": "#064e3b",
   "icons": [
     {
       "src": "/icon-192.png",

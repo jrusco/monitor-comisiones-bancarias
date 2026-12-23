@@ -49,25 +49,23 @@ function topicLinks(currentId) {
     });
 }
 
-// Desktop labels: a short form from 768 to 1023 px keeps the bar on one row.
-// The full label stays in the accessible name.
-const DESKTOP_LABELS = {
-    guia: (item) => `Guía<span class="nav-long"> de costos</span>`,
-    cambios: (item) => `<span class="nav-short">Cambios</span><span class="nav-long">${esc(item.label)}</span>`,
-};
+// Desktop labels: a short form keeps the bar on one row. The full label stays in the
+// accessible name.
+const DESKTOP_LABELS = { guia: 'Guía', cambios: 'Cambios' };
 
 function desktopLink(item, current) {
     const attrs = current ? ' aria-current="page"' : '';
     const href = navHref(item.slug);
     const visible = DESKTOP_LABELS[item.id];
     if (!visible) return `<li><a href="${href}"${attrs}>${esc(item.label)}</a></li>`;
-    return `<li><a href="${href}"${attrs}><span aria-hidden="true">${visible(item)}</span><span class="sr-only">${esc(item.label)}</span></a></li>`;
+    return `<li><a href="${href}"${attrs}><span aria-hidden="true">${esc(visible)}</span><span class="sr-only">${esc(item.label)}</span></a></li>`;
 }
 
 // Header navigation: a Menú drawer below 768 px, an inline bar with a
 // Proveedores dropdown from 768 px. Both are native <details>, so they work
-// without JavaScript. `verified` ({ datetime, text }) adds the date line to the drawer.
-function siteNavHtml({ currentId = 'home', verified } = {}) {
+// without JavaScript. The verification date is not here: the home's sources strip and the
+// other pages' footer carry it (issues 185 and 187).
+function siteNavHtml({ currentId = 'home' } = {}) {
     const items = mainNavItems();
     if (items.length < 2) return '';
     const topics = topicLinks(currentId);
@@ -75,9 +73,6 @@ function siteNavHtml({ currentId = 'home', verified } = {}) {
     const desktopLis = items.map((item) => desktopLink(item, currentId === item.id)).join('\n');
     const topicLis = topics.map(({ item, href, current }) => navLink(item, href, current)).join('\n');
     const inSection = topics.some((t) => t.current);
-    const meta = verified && verified.datetime
-        ? `\n<p class="nav-meta">Verificado el <time class="verified-date" datetime="${esc(verified.datetime)}">${esc(verified.text)}</time></p>`
-        : '';
     const drawerProviders = topics.length
         ? `\n<nav aria-labelledby="nav-prov-label">
 <p class="nav-group-label" id="nav-prov-label">Proveedores</p>
@@ -103,7 +98,7 @@ ${topicLis}
 <ul>
 ${toolLis}
 </ul>
-</nav>${drawerProviders}${meta}
+</nav>${drawerProviders}
 </div>
 </div>
 </details>

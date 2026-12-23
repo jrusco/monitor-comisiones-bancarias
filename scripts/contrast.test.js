@@ -22,10 +22,8 @@ function contrast(foreground, background) {
     return (hi + 0.05) / (lo + 0.05);
 }
 
-// The site palette. The home page overrides some tokens inside .home;
-// scripts/home-hero.test.js checks those pairs.
-function themeColors(source) {
-    const css = source.replace(/\n\.home \{[^}]*\}/, '');
+// The site palette: one set of tokens for every page.
+function themeColors(css) {
     const colors = {};
     for (const match of css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)) {
         colors[match[1]] = match[2].toLowerCase();
@@ -74,7 +72,7 @@ test('page palette text pairs meet WCAG AA (4.5:1)', () => {
             assert.ok(ratio >= 4.5, `--color-${fg} on --color-${bg} is ${ratio.toFixed(2)}:1, under 4.5:1.`);
         }
     }
-    assert.ok(contrast(colors.paper, colors.ink) >= 4.5, 'The selected payment chip (paper on ink) is under 4.5:1.');
+    assert.ok(contrast('#ffffff', colors.forest) >= 4.5, 'The selected payment chip (white on forest) is under 4.5:1.');
     assert.ok(contrast(colors['keep-deep'], colors['keep-tint']) >= 7, 'Best amount on keep-tint is under 7:1.');
     assert.ok(contrast(colors.stale, colors['stale-tint']) >= 4.5, 'Stale chip is under 4.5:1.');
 });

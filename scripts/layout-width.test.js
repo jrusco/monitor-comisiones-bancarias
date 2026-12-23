@@ -48,7 +48,6 @@ test('built CSS: no ch or 48rem max-width caps, and layout tokens are present', 
     assert.match(css, /\.wrap\{max-width:var\(--shell-max\)/);
     assert.match(css, /\.g-sec p,\.g-sec \.guide-list li\{max-width:var\(--prose-max\)\}/);
     assert.match(css, /\.qa p\{[^}]*max-width:var\(--prose-max\)/);
-    assert.match(css, /\.page-intro\{[^}]*max-width:var\(--prose-max\)/);
 });
 
 function staticServer() {
@@ -178,7 +177,7 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             return out;
                         };
 
-                        const common = ['.site-header-inner', '.site-footer > .wrap', 'main .wrap', '.breadcrumb', 'h1', 'h2'];
+                        const common = ['.site-header-inner', '.site-footer > .wrap', 'main .wrap', '.page-band > .wrap', '.breadcrumb', 'h1', 'h2'];
                         // Home (issue 185): the H1 shares its row with the calculator card, and
                         // these two titles sit in a flex row or a two-column strip.
                         const notFullWidth = kind === 'home' ? ['h1', '#comparacion-titulo', '#fuentes-titulo'] : [];
@@ -196,8 +195,8 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                                 right: ['.guide-page', '.g-answer', '.guide-meta', '.g-keep', '.g-jump', 'main table', '.g-notes', '.topic-siblings', '.g-sec', '.g-sec .guide-list', '.guide-footnotes', '.guide-h3'],
                             },
                             cambios: {
-                                left: ['.page-column', '.page-intro', '.faq-table-scroll', '.changelog-list', '.changelog-entry', '.topic-links', 'main table'],
-                                right: ['.page-column', '.faq-table-scroll', '.changelog-list', '.changelog-entry', '.topic-links', 'main table'],
+                                left: ['.page-column', '.page-sub', '.changelog-lead', '.faq-table-scroll', '.changelog-list', '.changelog-entry', '.topic-links', 'main table'],
+                                right: ['.page-column', '.page-sub', '.changelog-lead', '.faq-table-scroll', '.changelog-list', '.changelog-entry', '.topic-links', 'main table'],
                             },
                         };
                         const leftSels = [...common, ...byKind[kind].left];
@@ -217,7 +216,7 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             home: ['.hero', '.calc-card', '.rank', '.sources', '.qa-list', '.qa p', '.u-table', '.u-notes', '.u-verified'],
                             topic: ['.topic-page', '.topic-answer', '.topic-lead .g-keep', '.topic-lead-note', '.topic-table'],
                             guide: ['.guide-page', '.g-answer', '.guide-meta', '.g-keep', '.g-sec p', '.g-sec .guide-list li'],
-                            cambios: ['.page-column', '.page-intro', '.changelog-list'],
+                            cambios: ['.page-column', '.page-sub', '.changelog-list'],
                         };
                         const missingRequired = requiredByKind[kind].filter(
                             (sel) => ![...document.querySelectorAll(sel)].some(visible)
@@ -229,7 +228,7 @@ test('all 9 pages: shell edges, no ch caps, prose measure and lead labels at 320
                             width: el.getBoundingClientRect().width,
                         }));
 
-                        const prose = unique(['.g-sec p', '.g-sec .guide-list li', '.qa p', '.page-intro']).map(({ sel, el }) => ({
+                        const prose = unique(['.g-sec p', '.g-sec .guide-list li', '.qa p']).map(({ sel, el }) => ({
                             sel,
                             textLength: el.textContent.trim().length,
                             width: el.getBoundingClientRect().width,

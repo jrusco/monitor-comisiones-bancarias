@@ -9,7 +9,8 @@ const path = require('path');
 const { publishedSecondaryPaths, publishedPageDefs } = require('./page-registry');
 const { generateSitemap } = require('./sitemap');
 const { renderPage } = require('./layout');
-const { formatDate, verificationSummary } = require('./verification-date');
+const { versionAssets } = require('./asset-version');
+const { verificationSummary, isStale, buildTime, verifiedStripHtml } = require('./verification-date');
 const fees = require('./fees/index.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -19,20 +20,14 @@ function readJson(file, fallback) {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
-function updatedHeaderHtml(entities) {
-    const summary = verificationSummary(entities);
-    const dateText = summary.datetime
-        ? `<span class="updated-date">${fees.escapeHtml(formatDate(summary.datetime))}</span>`
-        : 'Sin fecha de verificación';
-    const html = summary.datetime
-        ? `<time id="globalLastUpdated" datetime="${fees.escapeHtml(summary.datetime)}"><span class="updated-long">Verificado el </span><span class="updated-short" aria-hidden="true">Verif. </span>${dateText}</time>`
-        : 'Sin fecha de verificación';
-    return html;
-}
-
-function verifiedForNav(entities) {
-    const summary = verificationSummary(entities);
-    return summary.datetime ? { datetime: summary.datetime, text: formatDate(summary.datetime) } : null;
+// The footer line with the oldest verification in the data and the count of stale sources.
+// Same wording as the home's sources strip, and stale against the data, not the clock.
+function verifiedFooterHtml(entities) {
+    const { datetime } = verificationSummary(entities);
+    const now = buildTime(entities);
+    const staleCount = entities.filter((e) => isStale(e.lastUpdated, now)).length;
+    const attr = datetime ? ` datetime="${fees.escapeHtml(datetime)}"` : '';
+    return `Comisiones publicadas por cada proveedor, <time id="globalLastUpdated"${attr}>${verifiedStripHtml(datetime, staleCount)}</time>.`;
 }
 
 function resolvePublishedPage(page) {
@@ -50,7 +45,7 @@ function buildPageHtml(page, context) {
     const { entities } = context;
     const impl = resolvePublishedPage(page);
     const meta = impl.pageMeta(context);
-    return renderPage({
+    return versionAssets(renderPage({
         slug: page.slug,
         title: meta.title,
         description: meta.description,
@@ -61,11 +56,10 @@ function buildPageHtml(page, context) {
         breadcrumbNames: meta.breadcrumbNames,
         extraJsonLd: meta.extraJsonLd || [],
         mainHtml: impl.renderBody({ ...context, guideMeta: meta.guideMeta }),
-        updatedHtml: updatedHeaderHtml(entities),
-        verified: verifiedForNav(entities),
+        verifiedHtml: verifiedFooterHtml(entities),
         ads: meta.ads ?? 'none',
         scripts: meta.scripts || [],
-    });
+    }));
 }
 
 function build(context = {}, { write = true, root = ROOT } = {}) {
@@ -109,7 +103,7 @@ function commitArtifacts() {
 module.exports = {
     build,
     buildPageHtml,
-    updatedHeaderHtml,
+    verifiedFooterHtml,
     commitArtifacts,
     publishedSecondaryPaths,
 };

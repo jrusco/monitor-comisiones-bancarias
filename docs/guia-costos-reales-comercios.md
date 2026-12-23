@@ -40,12 +40,12 @@ Estas filas salen de los mismos datos que la calculadora. Las comisiones de Merc
 | Banco Provincia [^dj-bapro] | Crédito | 8 a 10 días hábiles | 1,8 % + IVA | 20 de dic de 2026 |
 | Banco Provincia [^dj-bapro] | Clave DNI (Token) | En el momento | 0,6 % | 20 de dic de 2026 |
 | Banco Provincia [^dj-bapro] | QR (Saldo en Cuenta) | En el momento | 0,8 % + IVA | 20 de dic de 2026 |
-| Mercado Pago [^dj-mercadopago] | Point · Débito | En el momento | 3,14 % + IVA | 20 de dic de 2026 |
-| Mercado Pago [^dj-mercadopago] | Point · Crédito | En el momento | 6,29 % + IVA | 20 de dic de 2026 |
-| Mercado Pago [^dj-mercadopago] | Point · Crédito | 10 días | 4,40 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Débito (Point) | En el momento | 3,14 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Crédito (Point) | En el momento | 6,29 % + IVA | 20 de dic de 2026 |
+| Mercado Pago [^dj-mercadopago] | Crédito (Point) | 10 días | 4,40 % + IVA | 20 de dic de 2026 |
 | Mercado Pago [^dj-mercadopago] | QR | En el momento | 0,80 % - 6,29 % + IVA (según medio) | 20 de dic de 2026 |
-| Ualá Bis [^dj-uala] | Lector · Débito | En el momento | 2,9 % + IVA | 20 de dic de 2026 |
-| Ualá Bis [^dj-uala] | Lector · Crédito | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
+| Ualá Bis [^dj-uala] | Débito (Lector) | En el momento | 2,9 % + IVA | 20 de dic de 2026 |
+| Ualá Bis [^dj-uala] | Crédito (Lector) | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
 | Ualá Bis [^dj-uala] | Link de pago | En el momento | 4,9 % + IVA | 20 de dic de 2026 |
 | Getnet [^dj-getnet] | Débito | 1 día hábil | Hasta 1 % + IVA | 20 de dic de 2026 |
 | Getnet [^dj-getnet] | Débito | En el momento (cuenta Santander) | Hasta 1,53 % + IVA | 20 de dic de 2026 |

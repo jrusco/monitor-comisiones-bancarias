@@ -138,7 +138,7 @@ function renderBody({ entities }) {
     const mp = entityById(entities, 'mercadopago');
     // The province is a select inside the sentence. It is disabled until the script runs.
     const picker = fees.provinceSelectHtml(entities, fees.DEFAULT_PROVINCE, { ariaLabel: 'Tu provincia', disabled: true });
-    const answerHtml = `Mercado Pago cobra distinto según la provincia de tu domicilio fiscal. Estos montos son para ${picker}.`;
+    const answerHtml = `Mercado Pago cobra según la provincia de tu domicilio fiscal. Estos montos son para ${picker}.`;
 
     const leadHtml = renderLeadMoney({ entity: mp, entities, cases: leadCases(mp), spread: spreadLine(entities) });
 

@@ -3,6 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { build, buildPageHtml } = require('./build-pages');
 const { PAGES, publishedPageDefs } = require('./page-registry');
@@ -50,6 +51,15 @@ function unhashedInline(html, csp) {
 const cspPolicy = headersText.match(/Content-Security-Policy(?:-Report-Only)?: (.+)$/m)[1];
 const readData = () => JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
 
+// Never the repo root: node --test runs files in parallel and others read the committed pages.
+function buildToTemp(t) {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'topic-pages-'));
+    t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
+    build({ entities: readData(), changelog }, { write: true, root: out });
+    return out;
+}
+
 test('clover page matches SEO title, description and WebPage JSON-LD', () => {
     const entities = readData();
     const page = publishedPageDefs().find((p) => p.id === 'clover');
@@ -66,7 +76,7 @@ test('clover page matches SEO title, description and WebPage JSON-LD', () => {
 
 test('clover page: the answer sentence names the provider and its debit rate', () => {
     const main = topicMain('clover');
-    assert.match(main, /<p class="topic-answer">Clover es la terminal de Fiserv en Argentina\. Publica sus comisiones oficiales; monotributistas pagan 0&nbsp;% en débito\.<\/p>/);
+    assert.match(main, /<p class="topic-answer">Clover es la terminal de Fiserv\. Publica sus comisiones oficiales; monotributistas pagan 0&nbsp;% en débito\.<\/p>/);
     assert.match(main, /<h1>Comisiones de Clover \(Fiserv\)<\/h1>/);
 });
 
@@ -107,12 +117,10 @@ test('clover page is ad-free, states terminal fee gap, and matches data.json rat
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
-test('build-pages writes clover/index.html and updates sitemap', () => {
-    const entities = readData();
-    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
-    build({ entities, changelog }, { write: true, root });
-    assert.ok(fs.existsSync(path.join(root, 'clover', 'index.html')));
-    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+test('build-pages writes clover/index.html and updates sitemap', (t) => {
+    const out = buildToTemp(t);
+    assert.ok(fs.existsSync(path.join(out, 'clover', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/clover\/<\/loc>/);
 });
 
@@ -161,12 +169,10 @@ test('getnet page is ad-free, lists cuotas plans, and matches data.json rates', 
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
-test('build-pages writes getnet/index.html and updates sitemap', () => {
-    const entities = readData();
-    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
-    build({ entities, changelog }, { write: true, root });
-    assert.ok(fs.existsSync(path.join(root, 'getnet', 'index.html')));
-    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+test('build-pages writes getnet/index.html and updates sitemap', (t) => {
+    const out = buildToTemp(t);
+    assert.ok(fs.existsSync(path.join(out, 'getnet', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/getnet\/<\/loc>/);
 });
 
@@ -210,7 +216,7 @@ test('mercado-pago keeps its two province tables in closed drawers and matches d
     assert.ok(select && /aria-label="Tu provincia"/.test(select[0]) && /disabled/.test(select[0]));
     assert.equal((select[1].match(/<option /g) || []).length, 24);
     assert.match(select[1], /^<option value="Buenos Aires" selected>Provincia de Buenos Aires<\/option><option value="Ciudad de Buenos Aires">CABA<\/option>/);
-    assert.match(html, /<script src="\/scripts\/mercado-pago-province\.js"/);
+    assert.match(html, /<script src="\/scripts\/mercado-pago-province\.js\?v=[0-9a-f]{10}"/);
     const { default: defaultProvince, provinces: payload } = JSON.parse(html.match(/<script type="application\/json" id="provincias-mp">([\s\S]*?)<\/script>/)[1]);
     assert.equal(defaultProvince, 'Buenos Aires');
     assert.equal(Object.keys(payload).length, 24);
@@ -324,12 +330,10 @@ test('mercado-pago province tables fit the viewport with every drawer open', asy
     }
 });
 
-test('build-pages writes mercado-pago/index.html and sitemap entry', () => {
-    const entities = readData();
-    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
-    build({ entities, changelog }, { write: true, root });
-    assert.ok(fs.existsSync(path.join(root, 'mercado-pago', 'index.html')));
-    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+test('build-pages writes mercado-pago/index.html and sitemap entry', (t) => {
+    const out = buildToTemp(t);
+    assert.ok(fs.existsSync(path.join(out, 'mercado-pago', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/mercado-pago\/<\/loc>/);
 });
 
@@ -370,12 +374,10 @@ test('uala-bis rates match data.json', () => {
     }
 });
 
-test('build-pages writes uala-bis/index.html and updates sitemap', () => {
-    const entities = readData();
-    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
-    build({ entities, changelog }, { write: true, root });
-    assert.ok(fs.existsSync(path.join(root, 'uala-bis', 'index.html')));
-    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+test('build-pages writes uala-bis/index.html and updates sitemap', (t) => {
+    const out = buildToTemp(t);
+    assert.ok(fs.existsSync(path.join(out, 'uala-bis', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/uala-bis\/<\/loc>/);
 });
 
@@ -407,12 +409,10 @@ test('naranja-x page is ad-free, links siblings and matches data.json rates', ()
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
-test('build-pages writes naranja-x/index.html and lists it in sitemap', () => {
-    const entities = readData();
-    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
-    build({ entities, changelog }, { write: true, root });
-    assert.ok(fs.existsSync(path.join(root, 'naranja-x', 'index.html')));
-    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+test('build-pages writes naranja-x/index.html and lists it in sitemap', (t) => {
+    const out = buildToTemp(t);
+    assert.ok(fs.existsSync(path.join(out, 'naranja-x', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/naranja-x\/<\/loc>/);
 });
 
@@ -446,12 +446,10 @@ test('payway page is ad-free, cites Payway maxima not BNA contract, and matches 
     assert.deepEqual(unhashedInline(html, cspPolicy), []);
 });
 
-test('build-pages writes payway/index.html and lists it in sitemap', () => {
-    const entities = readData();
-    const changelog = JSON.parse(fs.readFileSync(path.join(root, 'changelog.json'), 'utf8'));
-    build({ entities, changelog }, { write: true, root });
-    assert.ok(fs.existsSync(path.join(root, 'payway', 'index.html')));
-    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+test('build-pages writes payway/index.html and lists it in sitemap', (t) => {
+    const out = buildToTemp(t);
+    assert.ok(fs.existsSync(path.join(out, 'payway', 'index.html')));
+    const sitemap = fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/cobrocontarjeta\.com\.ar\/payway\/<\/loc>/);
 });
 
@@ -489,8 +487,8 @@ test('template: every provider page renders breadcrumb, H1, answer, lead, table,
     }
 });
 
-test('template: .topic-answer is one short sentence of at most 150 characters of plain text', () => {
-    assert.equal(ANSWER_MAX, 150);
+test('template: .topic-answer is one short line of at most 110 characters of plain text', () => {
+    assert.equal(ANSWER_MAX, 110);
     for (const id of TOPIC_IDS) {
         const answer = topicMain(id).match(/<p class="topic-answer">([\s\S]*?)<\/p>/)[1];
         const text = plainText(collapseSelects(answer));
@@ -499,10 +497,10 @@ test('template: .topic-answer is one short sentence of at most 150 characters of
     }
 });
 
-test('template: an answer over 150 characters fails the build', () => {
+test('template: an answer over 110 characters fails the build', () => {
     const base = { pageId: 'x', h1: 'H', leadHtml: '<p>lead</p>', metaHtml: '', providerName: 'X', tableHtml: '' };
-    assert.throws(() => topicSectionHtml({ ...base, answerHtml: 'a'.repeat(151) }), /151 characters; the limit is 150/);
-    assert.doesNotThrow(() => topicSectionHtml({ ...base, answerHtml: `${'a'.repeat(139)} <strong>${'b'.repeat(10)}</strong>` }));
+    assert.throws(() => topicSectionHtml({ ...base, answerHtml: 'a'.repeat(111) }), /111 characters; the limit is 110/);
+    assert.doesNotThrow(() => topicSectionHtml({ ...base, answerHtml: `${'a'.repeat(99)} <strong>${'b'.repeat(10)}</strong>` }));
     assert.equal(plainText('Uno&nbsp;dos <strong>tres</strong> &amp; cuatro'), 'Uno dos tres & cuatro');
 });
 
