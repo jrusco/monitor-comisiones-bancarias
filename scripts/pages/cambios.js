@@ -35,7 +35,7 @@ function displayRate(value) {
 
 function changeLine(change) {
     const { field, from, to, concept, province, entityName } = change;
-    const where = province ? ` (${province})` : '';
+    const where = province ? `, ${province}` : '';
     const head = `${displayConcept(concept)}${where}`;
     const provider = entityName ? fees.displayName(entityName) : '';
     const a = from == null ? null : (displayRate(from) ?? String(from));
@@ -256,7 +256,7 @@ function verificationBlock(entities) {
 }
 
 function entryHtml({ row, line }, showDay) {
-    const head = [row.entityName, line.head].filter(Boolean).join(' · ');
+    const head = [row.entityName, line.head].filter(Boolean).join(', ');
     const detail = showDay ? `${exactDay(row.date)}: ${line.text}` : line.text;
     const impact = pesoImpact(row);
     return `<li class="changelog-entry"><span class="changelog-head">${esc(head)}</span><span class="changelog-change">${esc(detail)}</span>${impact ? `<span class="changelog-impact">${esc(impact)}</span>` : ''}</li>`;

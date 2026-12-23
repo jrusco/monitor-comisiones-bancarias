@@ -85,7 +85,7 @@ function footerHtml({ currentId = 'home', verifiedHtml = '' } = {}) {
         <div class="wrap">
             <p class="wordmark">${WORDMARK_MARK}cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
 ${nav ? `${nav}\n` : ''}${verifiedHtml ? `            <p class="footer-verified">${verifiedHtml}</p>\n` : ''}            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
-            <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
+            <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a>, licencia Apache 2.0</p>
         </div>
     </footer>`;
 }

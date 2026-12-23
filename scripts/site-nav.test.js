@@ -118,6 +118,16 @@ test('built CSS: menu and footer rules exist, no ch or 48rem caps, no shadows on
     assert.match(source, /\.site-header-inner \{[^}]*min-height: 3\.5rem/);
 });
 
+test('the open Menú dims the page on phones only, and the scrim is outside the header so a tap closes it', () => {
+    const css = read('input.css');
+    const phone = css.match(/@media \(max-width: 767px\) \{\s*\.site-header:has\(\.site-menu\[open\]\) \{ z-index: (\d+); \}\s*body:has\(\.site-menu\[open\]\) main::before \{([^}]*)\}/);
+    assert.ok(phone, 'scrim rule missing');
+    assert.match(phone[2], /position: fixed; inset: 0;/);
+    assert.match(phone[2], /rgba\(16, 32, 26, 0\.45\)/);
+    assert.ok(Number(phone[1]) > Number(phone[2].match(/z-index: (\d+)/)[1]), 'the header is above the scrim');
+    assert.equal((css.match(/main::before/g) || []).length, 1);
+});
+
 test('tap targets: every header and footer link and summary has a 44 px minimum height', () => {
     const css = read('input.css');
     assert.match(css, /\.nav-links a, \.nav-sum \{[^}]*min-height: var\(--size-target\)[^}]*min-width: var\(--size-target\)/);

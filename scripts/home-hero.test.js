@@ -216,7 +216,7 @@ test('the verification date is in the sources strip and not in the home header',
     assert.match(strip, /De dónde salen estos números/);
     // The count of stale sources is part of the line, only in a week that has some.
     const stale = readData().filter((e) => isStale(e.lastUpdated, buildTime(readData()))).length;
-    const suffix = stale ? `<span class="site-stale"> · ${stale} ${stale === 1 ? 'fuente' : 'fuentes'} sin verificar</span>` : '';
+    const suffix = stale ? `<span class="site-stale">, ${stale} ${stale === 1 ? 'fuente' : 'fuentes'} sin verificar</span>` : '';
     assert.ok(strip.includes(`<time id="globalLastUpdated" datetime="${datetime}">verificadas el <span class="updated-date">${when}</span>${suffix}</time>`));
     assert.match(strip, /<a href="\/cambios\/">Registro de cambios<\/a>/);
     assert.match(strip, /<a href="https:\/\/github\.com\/[^"]+" rel="noopener" target="_blank">Código abierto en GitHub<\/a>/);
@@ -231,7 +231,7 @@ test('the strip date follows data.json: a new date, a stale source and no date',
     assert.equal(plain(strip(at('2026-11-05T12:00:00.000Z'))), `verificadas el ${plain(formatDate('2026-11-05T12:00:00.000Z'))}`);
     const oneOld = at('2026-11-30T12:00:00.000Z');
     oneOld[0].lastUpdated = '2026-11-01T12:00:00.000Z';
-    assert.match(plain(strip(oneOld)), / · 1 fuente sin verificar$/);
+    assert.match(plain(strip(oneOld)), /, 1 fuente sin verificar$/);
     assert.equal(plain(strip(at(undefined))), 'sin fecha de verificación');
 });
 
@@ -433,7 +433,7 @@ test('live: the strip date is written from the page data, with the stale count',
     data[0].lastUpdated = '2020-01-01T00:00:00.000Z';
     const old = bootHome({ datosText: JSON.stringify(data) }).el.globalLastUpdated;
     assert.equal(old.getAttribute('datetime'), verificationSummary(data).datetime);
-    assert.match(plain(old.innerHTML), /^verificadas el .+ · 1 fuente sin verificar$/);
+    assert.match(plain(old.innerHTML), /^verificadas el .+, 1 fuente sin verificar$/);
 });
 
 // ---------- Chrome ----------

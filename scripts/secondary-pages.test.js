@@ -101,9 +101,9 @@ test('the footer date line follows the data: fresh, one stale, two stale, no dat
     const data = at('2026-11-30T12:00:00.000Z');
     assert.doesNotMatch(text(data), /sin verificar/);
     data[0].lastUpdated = '2026-11-01T12:00:00.000Z';
-    assert.match(text(data), /verificadas el 1 de nov de 2026 · 1 fuente sin verificar\.$/);
+    assert.match(text(data), /verificadas el 1 de nov de 2026, 1 fuente sin verificar\.$/);
     data[1].lastUpdated = '2026-11-01T12:00:00.000Z';
-    assert.match(text(data), / · 2 fuentes sin verificar\.$/);
+    assert.match(text(data), /, 2 fuentes sin verificar\.$/);
     assert.equal(text(at(undefined)), 'Comisiones publicadas por cada proveedor, sin fecha de verificación.');
     assert.doesNotMatch(verifiedFooterHtml(at(undefined)), /datetime=/);
 });
@@ -148,6 +148,29 @@ test('guia: the deducted amounts are in the fee colour, the waiting cost is not'
     assert.deepEqual(rows.map((r) => (r.match(/class="g-fee"/g) || []).length), [2, 2, 0]);
     assert.match(read('input.css'), /\.g-example-table \.g-fee\{color:var\(--color-fee\)\}/);
     assert.match(read('input.css'), /--color-fee: #9a3412;/);
+});
+
+test('no middle dots on the 8 secondary pages, nor in the text the CSS adds', () => {
+    for (const slug of SLUGS) assert.doesNotMatch(pageHtml(slug), /·|&middot;|&#183;|&#xb7;/i, slug);
+    assert.doesNotMatch(read('input.css'), /content:[^;]*·/);
+});
+
+test('guia: the cost chart follows the example amounts and the larger total fills the track', () => {
+    const { now, later } = require('./pages/guia').exampleAmounts(require('./build-guide').render().ctx);
+    const chart = pageHtml('guia').match(/<figure class="g-cost">[\s\S]*?<\/figure>/)[0];
+    const total = (o) => o.commission + o.vat + o.wait;
+    const max = Math.max(total(now), total(later));
+    const money = (n) => `$${String(n).replace(/\B(?=(\d{3})+$)/g, '.')}`;
+    const rows = [...chart.matchAll(/<li class="g-cost-row">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+    assert.equal(rows.length, 2);
+    [now, later].forEach((o, i) => {
+        const widths = [...rows[i].matchAll(/<rect class="g-cost-(?:fee|vat|wait)" x="[\d.]+%" width="([\d.]+)%"/g)].map((m) => Number(m[1]));
+        assert.equal(widths.length, [o.commission, o.vat, o.wait].filter(Boolean).length, 'a $0 part has no segment');
+        assert.ok(Math.abs(widths.reduce((a, b) => a + b, 0) - (total(o) / max) * 100) < 0.05);
+        assert.ok(rows[i].includes(`−${money(total(o))}<`));
+    });
+    const diff = Math.abs(total(now) - total(later));
+    if (diff) assert.ok(chart.includes(`>${money(diff)}</strong>`));
 });
 
 test('guia: the narrow-screen figure padding comes after the drawer padding, so it wins inside drawers', () => {

@@ -173,8 +173,45 @@ function exampleAmounts(ctx) {
     return { now: build('En el momento', 0), later: build('10 días', 10) };
 }
 
+// Total cost of each option, stacked by part. The larger total fills the track, so the
+// difference shows. Screen readers get the totals here and the parts in the table below.
+function exampleChart({ now, later }, vatText) {
+    const total = (o) => o.commission + o.vat + o.wait;
+    const max = Math.max(total(now), total(later));
+    const width = (n) => `${Number(((n / max) * 100).toFixed(2))}%`;
+    const parts = [['fee', 'commission'], ['vat', 'vat'], ['wait', 'wait']];
+    // The hatch is an attribute, not CSS: "#rayado" has to resolve against this page.
+    const fill = (cls) => (cls === 'wait' ? ' fill="url(#rayado)"' : '');
+    const bar = (o) => {
+        let start = 0;
+        return parts.filter(([, key]) => o[key] > 0).map(([cls, key]) => {
+            const x = width(start);
+            const gap = start ? `<rect class="g-cost-gap" x="${x}" width="2" height="100%"/>` : '';
+            start += o[key];
+            return `<rect class="g-cost-${cls}" x="${x}" width="${width(o[key])}" height="100%"${fill(cls)}/>${gap}`;
+        }).join('');
+    };
+    const row = (label, o) => `<li class="g-cost-row"><span>${label}</span> <svg class="g-cost-track" width="100%" height="14" aria-hidden="true" focusable="false">${bar(o)}</svg> <span class="g-cost-val num">${pesos(total(o), '−')}</span></li>`;
+    const legend = (cls, label) => `<li><svg width="14" height="14" aria-hidden="true" focusable="false"><rect class="g-cost-${cls}" width="100%" height="100%"${fill(cls)}/></svg>${label}</li>`;
+    const saved = total(now) - total(later);
+    const note = saved === 0
+        ? 'El costo total es el mismo si esperás 10 días, en pesos de hoy.'
+        : `<strong class="num">${pesos(Math.abs(saved))}</strong> ${saved > 0 ? 'menos' : 'más'} de costo total si esperás 10 días, en pesos de hoy.`;
+    return `<figure class="g-cost">
+<figcaption>Costo total de cobrar ${pesos(SALE)}</figcaption>
+<svg class="g-cost-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="rayado" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="g-cost-gap" width="5" height="5"/><rect class="g-cost-line" width="2.5" height="5"/></pattern></defs></svg>
+<ul class="g-cost-rows">
+${row('En el momento', now)}
+${row('A 10 días', later)}
+</ul>
+<ul class="g-cost-key" aria-hidden="true">${legend('fee', 'Comisión')}${legend('vat', `IVA ${vatText}`)}${now.wait || later.wait ? legend('wait', 'Costo de esperar') : ''}</ul>
+<p class="g-cost-note">${note}</p>
+</figure>`;
+}
+
 function exampleSection(ctx) {
     const { now, later } = exampleAmounts(ctx);
+    const vatText = `${formatNumber(ctx.num('iva_general') * 100, 0)} %`;
     const cheque = firstPercent(ctx.src('icyd_alicuota').valor);
     const [ibLow, ibHigh] = percentRange(ctx.src('arba_billeteras').valor);
     const amount = (n, deducted) => (deducted && n ? `<span class="g-fee">${pesos(n, '−')}</span>` : n ? pesos(n, '−') : '$0');
@@ -187,6 +224,7 @@ function exampleSection(ctx) {
 <div><dt>Cobrás en el momento</dt><dd>Te quedan <strong>${pesos(now.keep)}</strong></dd></div>
 <div><dt>Cobrás a 10 días</dt><dd>Te quedan <strong>${pesos(later.keep)}</strong></dd></div>
 </dl>
+${exampleChart({ now, later }, vatText)}
 <table class="faq-table g-example-table">
 <caption class="sr-only">De dónde sale cada número</caption>
 <colgroup><col><col class="num"><col class="num"></colgroup>
@@ -195,7 +233,7 @@ function exampleSection(ctx) {
 ${row(`Comisión`, md('[^dj-mercadopago]'), now.commission, later.commission,
     `<span class="g-sub">${nbspPercents(esc(rateText(now.rate.text)))}</span>`,
     `<span class="g-sub">${nbspPercents(esc(rateText(later.rate.text)))}</span>`, true)}
-${row(`IVA de la comisión, ${formatNumber(ctx.num('iva_general') * 100, 0)}\u00a0%`, md('[^iva_general]'), now.vat, later.vat, '', '', true)}
+${row(`IVA de la comisión, ${vatText}`, md('[^iva_general]'), now.vat, later.vat, '', '', true)}
 ${row('Costo de esperar (en pesos de hoy, no se descuenta del depósito)', later.wait ? md('[^indec_ipc]') : '', now.wait, later.wait, '', '', false)}
 </tbody></table>
 <p>Si esperás 10 días, cobrás ${pesos(later.keep - now.keep)} más: te depositan ${pesos(later.keep)} en vez de ${pesos(now.keep)}. Descontado lo que pierde la plata por esperar, equivalen a ${pesos(later.keepToday)} de hoy: ${pesos(later.keepToday - now.keepToday)} más en pesos de hoy. Si sos responsable inscripto, el IVA de la comisión lo recuperás: lo descontás del IVA que le pagás a ARCA${md('[^monotributo_iva]')}.</p>
@@ -281,7 +319,7 @@ function tableRenderers(ctx, sectionNum) {
                 }
                 groups[groups.length - 1].rows.push({
                     labelHtml: t.inline(r[1]),
-                    subHtml: t.inline(r[2]) + (sameDate ? '' : ` · verificada el ${esc(r[4])}`),
+                    subHtml: t.inline(r[2]) + (sameDate ? '' : `, verificada el ${esc(r[4])}`),
                     valueHtml: t.inline(r[3]),
                 });
             }

@@ -79,7 +79,7 @@
         const when = formatDate(isoString);
         if (!when) return 'sin fecha de verificación';
         const stale = staleCount
-            ? `<span class="site-stale"> · ${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
+            ? `<span class="site-stale">, ${staleCount} ${staleCount === 1 ? 'fuente sin verificar' : 'fuentes sin verificar'}</span>`
             : '';
         return `verificadas el <span class="updated-date">${when}</span>${stale}`;
     }
