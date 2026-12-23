@@ -100,16 +100,16 @@ function providerNotes(entity, entities) {
 function providerFootHtml(entity, now) {
     const verified = entity.lastUpdated ? `Verificado el ${formatDate(entity.lastUpdated)}` : 'Sin verificación';
     const footSource = entity.feeUrl ? sourceLink(entity, 'Fuente oficial') : 'Sin página pública vigente';
-    return `<p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> · ${footSource}</p>${isStale(entity.lastUpdated, now) ? `
+    return `<p class="provider-foot"><span class="provider-verified">${esc(verified)}</span> <span>${footSource}</span></p>${isStale(entity.lastUpdated, now) ? `
                 <p class="provider-stale">${esc(staleWarning(entity.lastUpdated))}</p>` : ''}`;
 }
 
 const CONCEPT_LABELS = {
     'Link de Pago': 'Link de pago',
-    'Point - Débito': 'Point · Débito',
-    'Point - Crédito': 'Point · Crédito',
-    'mPOS - Débito': 'Lector · Débito',
-    'mPOS - Crédito': 'Lector · Crédito',
+    'Point - Débito': 'Débito (Point)',
+    'Point - Crédito': 'Crédito (Point)',
+    'mPOS - Débito': 'Débito (Lector)',
+    'mPOS - Crédito': 'Crédito (Lector)',
 };
 
 function displayConcept(concept) {

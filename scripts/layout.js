@@ -43,13 +43,15 @@ function analyticsScripts() {
     </script>`;
 }
 
-function faviconTags() {
+// `mono`: the page has figures, the only text set in IBM Plex Mono.
+function faviconTags({ mono = true } = {}) {
     return `    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <meta name="theme-color" content="#fffdf8">
-    <link rel="preload" href="/assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <meta name="theme-color" content="#064e3b">
+    <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>${mono ? `
+    <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>` : ''}
     <link rel="stylesheet" href="/tailwind.min.css">`;
 }
 
@@ -65,26 +67,25 @@ function breadcrumbJsonLd(items) {
     };
 }
 
-function headerHtml(updatedHtml, { currentId, verified } = {}) {
-    const updated = updatedHtml ?? '';
-    const nav = siteNavHtml({ currentId, verified });
+function headerHtml({ currentId } = {}) {
+    const nav = siteNavHtml({ currentId });
     return `    <header class="site-header">
         <div class="wrap site-header-inner">
             <a href="/" class="wordmark" aria-label="${SITE_NAME}, inicio">
                 ${WORDMARK_MARK}cobrocontarjeta<span class="wordmark-tld">.com.ar</span>
             </a>
-${nav ? `${nav}\n` : ''}            ${updated ? `<p class="site-updated">${updated}</p>` : ''}
-        </div>
+${nav ? `${nav}\n` : ''}        </div>
     </header>`;
 }
 
-function footerHtml({ currentId = 'home' } = {}) {
+// `verifiedHtml`: when the rates were last checked, and how many sources are stale.
+function footerHtml({ currentId = 'home', verifiedHtml = '' } = {}) {
     const nav = footerNavHtml({ currentId });
     return `    <footer class="site-footer">
         <div class="wrap">
             <p class="wordmark">${WORDMARK_MARK}cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
-${nav ? `${nav}\n` : ''}            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
-            <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a> · Licencia Apache 2.0</p>
+${nav ? `${nav}\n` : ''}${verifiedHtml ? `            <p class="footer-verified">${verifiedHtml}</p>\n` : ''}            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
+            <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a>, licencia Apache 2.0</p>
         </div>
     </footer>`;
 }
@@ -119,8 +120,7 @@ function renderPage({
     breadcrumbNames,
     extraJsonLd = [],
     mainHtml,
-    updatedHtml,
-    verified,
+    verifiedHtml,
     ads = 'none',
     ogType = 'website',
     scripts = [],
@@ -178,7 +178,7 @@ function renderPage({
     <meta name="twitter:image" content="${OG_IMAGE_DEFAULT}">
     <meta name="twitter:image:alt" content="${esc(ogImageAlt || OG_DEFAULT_IMAGE_ALT)}">
 
-${faviconTags()}
+${faviconTags({ mono: /class="[^"]*\b(?:num|g-keep)\b/.test(mainHtml) })}
 ${adHead}${analyticsScripts()}
 ${jsonLdBlock}
 </head>
@@ -186,13 +186,13 @@ ${jsonLdBlock}
 <body>
     <a class="skip-link sr-only" href="#contenido">Saltar al contenido</a>
 
-${headerHtml(updatedHtml, { currentId, verified })}
+${headerHtml({ currentId })}
 
     <main id="contenido" tabindex="-1">
 ${mainHtml}${adMain}
     </main>
 
-${footerHtml({ currentId })}
+${footerHtml({ currentId, verifiedHtml })}
     <script src="/scripts/site-menu.js" defer></script>
     <script src="/scripts/faq-table-focus.js" defer></script>
 ${scripts.map((src) => `    <script src="${esc(src)}" defer></script>\n`).join('')}${adPushScript(adUnits)}

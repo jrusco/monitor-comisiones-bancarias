@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { build } = require('./build-pages');
-const { guideMarkdown, SEO_TITLE, pageMeta, rankedRows, exampleReceipts, rateExtremes, missingTerminalClause, providerName, exampleAmounts } = require('./pages/guia');
+const { guideMarkdown, SEO_TITLE, pageMeta, rankedRows, exampleReceipts, rateExtremes, missingTerminalClause, providerName, exampleAmounts, renderBody } = require('./pages/guia');
 const guide = require('./build-guide');
 
 const root = path.join(__dirname, '..');
@@ -195,7 +195,7 @@ test('no inline script, handler or style attribute in the guide body; the only p
     assert.doesNotMatch(main, /\sstyle=/);
     assert.doesNotMatch(main, /<script/);
     assert.doesNotMatch(html, /\son[a-z]+=/i);
-    const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).filter((s) => s.startsWith('/'));
+    const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1].replace(/\?v=[0-9a-f]{10}$/, '')).filter((s) => s.startsWith('/'));
     assert.deepEqual(scripts, ['/scripts/site-menu.js', '/scripts/faq-table-focus.js', '/scripts/guia-details.js']);
 });
 
@@ -223,6 +223,19 @@ test('rate helpers still track data.json', () => {
     changed.find((e) => e.id === 'mercadopago').fees.find((f) => f.concept === 'Point - Débito').rate = '9.99% + IVA';
     const next = guide.makeContext({ data: changed, sources: ctx.sources });
     assert.equal(rateExtremes(next, 'Débito').max, '9,99');
+});
+
+test('fee rows carry their own verification date when the dates differ', (t) => {
+    const input = guide.load();
+    input.data.forEach((e, i) => { e.lastUpdated = i ? '2026-12-20T12:00:00.000Z' : '2026-12-13T12:00:00.000Z'; });
+    const rendered = guide.render(input);
+    t.mock.method(guide, 'render', () => rendered);
+    const table = renderBody({}).match(/<table class="faq-table g-fees">[\s\S]*?<\/table>/)[0].replace(/&nbsp;| /g, ' ');
+    assert.match(table, /Cada fila lleva su fecha de verificación\./);
+    const subs = [...table.matchAll(/<th scope="row">.*?<span class="g-sub">(.*?)<\/span>/g)].map((m) => m[1]);
+    assert.equal(subs.length, input.data.reduce((n, e) => n + e.fees.length, 0));
+    for (const sub of subs) assert.match(sub, /\S, verificada el (?:13|20) de dic de 2026$/);
+    assert.equal(subs.filter((s) => s.includes('el 13 de')).length, input.data[0].fees.length);
 });
 
 test('every external source link of the guide is still on the page', () => {
