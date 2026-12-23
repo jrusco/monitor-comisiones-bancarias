@@ -46,9 +46,10 @@ test('index.html matches what prerender builds from data.json', () => {
     );
 });
 
-test('home header gets the same desktop nav as secondary pages (#94)', () => {
+test('home header gets the same menu and desktop nav as secondary pages (#94, #183)', () => {
     const { html } = build(readData(), readHtml());
-    assert.match(html, /<!-- build:site-nav -->\s*<nav class="site-nav" aria-label="Secciones">/);
+    assert.match(html, /<!-- build:site-nav -->\s*<details class="site-menu">/);
+    assert.match(html, /<nav class="site-nav" aria-label="Secciones">/);
     assert.match(html, /<a href="\/" aria-current="page">Calculadora<\/a>/);
     assert.match(html, /<a href="\/guia\/">Guía de costos<\/a>/);
     assert.match(html, /<a href="\/cambios\/">Registro de cambios<\/a>/);
@@ -158,7 +159,9 @@ test('the home has one unified table: no <details>, no FAQ tables, one row per e
     const html = readHtml();
     assert.equal((html.match(/<table\b/g) || []).length, 1);
     assert.equal((html.match(/<table class="u-table" role="table">/g) || []).length, 1);
-    assert.equal((html.match(/<details\b/g) || []).length, 0);
+    // The only <details> on the home are the two header menus (issue 183).
+    const body = html.replace(/<header class="site-header">[\s\S]*?<\/header>/, '');
+    assert.equal((body.match(/<details\b/g) || []).length, 0);
     assert.equal((html.match(/class="faq-table/g) || []).length, 0);
     assert.equal((html.match(/<article class="provider/g) || []).length, 0);
     const section = html.match(/<section[^>]*id="comparacion"[\s\S]*?<\/section>/)[0];

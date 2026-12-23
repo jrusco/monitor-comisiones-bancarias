@@ -47,7 +47,8 @@ test('the cuotas picker sits 8 px (--space-2) under the Crédito chips, and wins
 });
 
 test('the home page ships no FAQ table or cuotas-until styles it no longer uses (issue 158)', () => {
-    const html = read('index.html');
+    // The header menus are the only <details> on the home (issue 183).
+    const html = read('index.html').replace(/<header class="site-header">[\s\S]*?<\/header>/, '');
     assert.doesNotMatch(html, /faq-until|class="faq-table"|<details/);
     const css = read('input.css');
     assert.doesNotMatch(css, /\.faq-until|\.faq-sub/);

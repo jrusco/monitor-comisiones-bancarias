@@ -65,9 +65,9 @@ function breadcrumbJsonLd(items) {
     };
 }
 
-function headerHtml(updatedHtml, { currentId } = {}) {
+function headerHtml(updatedHtml, { currentId, verified } = {}) {
     const updated = updatedHtml ?? '';
-    const nav = siteNavHtml({ currentId });
+    const nav = siteNavHtml({ currentId, verified });
     return `    <header class="site-header">
         <div class="wrap site-header-inner">
             <a href="/" class="wordmark" aria-label="${SITE_NAME}, inicio">
@@ -120,6 +120,7 @@ function renderPage({
     extraJsonLd = [],
     mainHtml,
     updatedHtml,
+    verified,
     ads = 'none',
     ogType = 'website',
     scripts = [],
@@ -185,13 +186,14 @@ ${jsonLdBlock}
 <body>
     <a class="skip-link sr-only" href="#contenido">Saltar al contenido</a>
 
-${headerHtml(updatedHtml, { currentId })}
+${headerHtml(updatedHtml, { currentId, verified })}
 
     <main id="contenido" tabindex="-1">
 ${mainHtml}${adMain}
     </main>
 
 ${footerHtml({ currentId })}
+    <script src="/scripts/site-menu.js" defer></script>
     <script src="/scripts/faq-table-focus.js" defer></script>
 ${scripts.map((src) => `    <script src="${esc(src)}" defer></script>\n`).join('')}${adPushScript(adUnits)}
 </body>
