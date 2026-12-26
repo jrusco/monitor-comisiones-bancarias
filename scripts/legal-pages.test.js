@@ -130,7 +130,7 @@ test('sitemap keeps 9 URLs and excludes the legal pages', () => {
 });
 
 test('footer links to privacidad and terminos on every page, outside the header and footer nav', () => {
-    const pages = ['index.html', ...publishedSecondaryPaths()];
+    const pages = ['index.html', '404.html', ...publishedSecondaryPaths()];
     for (const page of pages) {
         const html = read(page);
         const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
@@ -138,8 +138,8 @@ test('footer links to privacidad and terminos on every page, outside the header 
         assert.match(footer, /href="\/terminos\/"/, page);
         const header = html.match(/<header class="site-header">[\s\S]*?<\/header>/)[0];
         assert.doesNotMatch(header, /href="\/(?:privacidad|terminos)\/"/, page);
-        const footerNav = footer.match(/<nav class="footer-nav"[\s\S]*?<\/nav>/)[0];
-        assert.doesNotMatch(footerNav, /href="\/(?:privacidad|terminos)\/"/, page);
+        const footerNav = footer.match(/<nav class="footer-nav"[\s\S]*?<\/nav>/);
+        if (footerNav) assert.doesNotMatch(footerNav[0], /href="\/(?:privacidad|terminos)\/"/, page);
     }
     assert.deepEqual(publishedSecondaryPaths().filter((p) => /^(?:privacidad|terminos)\//.test(p)).sort(), [
         'privacidad/index.html',

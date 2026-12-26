@@ -75,7 +75,7 @@ function renderBody() {
                     <li>En la <a href="https://adssettings.google.com/" rel="noopener" target="_blank">Configuración de anuncios de Google</a> podés desactivar la personalización de anuncios.</li>
                     <li>Podés instalar el <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener" target="_blank">complemento de inhabilitación de Google Analytics</a> para tu navegador.</li>
                 </ul>
-                <p>Si estás en el Espacio Económico Europeo o en el Reino Unido, podés gestionar la personalización de anuncios desde la Configuración de anuncios de Google. El sitio no implementa un banner de consentimiento de cookies y funciona con la configuración actual de analítica y publicidad descrita en esta política.</p>
+                <p>Si estás en el Espacio Económico Europeo o en el Reino Unido, podés gestionar la personalización de anuncios desde la Configuración de anuncios de Google.</p>
 
                 <h2>Datos personales y Ley 25.326</h2>
                 <p>En Argentina, la Ley 25.326 de Protección de Datos Personales protege tus datos personales. Como el sitio no tiene cuentas, los datos personales que pueden existir son principalmente cookies de analítica y publicidad administradas por Google y registros del servidor de Cloudflare. Podés ejercer los derechos de acceso, rectificación, actualización y supresión escribiendo por los <a href="${ISSUES_URL}" rel="noopener" target="_blank">issues del repositorio en GitHub</a>. También podés consultar a la Agencia de Acceso a la Información Pública (AAIP): <a href="https://www.argentina.gob.ar/aaip" rel="noopener" target="_blank">https://www.argentina.gob.ar/aaip</a>.</p>
