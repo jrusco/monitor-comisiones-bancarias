@@ -67,7 +67,7 @@
 ## Verification
 
 - `node scripts/build-pages.js --check`: sitemap and 10 secondary pages match disk.
-- `REQUIRE_BROWSER_TESTS=1 node --test`: 453 pass, 0 fail.
+- `REQUIRE_BROWSER_TESTS=1 node --test`: 454 pass, 0 fail.
 - `go test ./...`: all packages pass.
 - `scripts/headers.test.js`: strict CSP hashes pass for all published pages.
 - axe-core audit, all impacts, 12 HTML pages at 320, 390 and 1440 px: 0 violations.
