@@ -61,7 +61,7 @@
 ## Operator notes
 
 - GA4 data retention, Google Signals, and Consent Mode are tracked in sub-issue #193.
-- Cloudflare Email Routing for `contacto@cobrocontarjeta.com.ar` is added and forwards to `hi@rusco.dev`. Routing stays off until the destination verification link is clicked and the existing null MX record (`0 .`) is removed from the zone.
+- Cloudflare Email Routing for `contacto@cobrocontarjeta.com.ar` is enabled and ready, forwarding to `hi@rusco.dev`.
 - AdSense site approval, `ads.txt` status, and active slot IDs remain in issue #189.
 - `/privacidad/` and `/terminos/` stay `noindex` until SEO decides otherwise.
 - PR #192 stays open until Juan decides to merge.
