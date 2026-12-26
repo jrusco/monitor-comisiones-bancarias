@@ -171,6 +171,12 @@ test('footer links to privacidad and terminos on every page, outside the header 
         if (footerNav) assert.doesNotMatch(footerNav[0], /href="\/(?:privacidad|terminos)\/"/, page);
     }
     assert.match(read('input.css'), /\.footer-legal a \{[^}]*min-height: var\(--size-target\)/);
+    for (const [slug, label] of [['privacidad', 'Privacidad'], ['terminos', 'Términos']]) {
+        const own = read(`${slug}/index.html`).match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
+        const other = slug === 'privacidad' ? 'terminos' : 'privacidad';
+        assert.match(own, new RegExp(`<a href="/${slug}/" aria-current="page">${label}</a>`));
+        assert.doesNotMatch(own, new RegExp(`<a href="/${other}/" aria-current="page">`));
+    }
     const notFound = read('404.html');
     assert.match(notFound, /<a class="skip-link sr-only" href="#contenido">/);
     assert.match(notFound, /<main id="contenido" tabindex="-1"/);
