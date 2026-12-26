@@ -88,7 +88,6 @@ function build(context = {}, { write = true, root = ROOT } = {}) {
     return outputs;
 }
 
-// Paths whose committed content differs from what build() would write.
 function check({ root = ROOT } = {}) {
     const outputs = build({}, { write: false, root });
     const expected = [

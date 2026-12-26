@@ -88,10 +88,8 @@ function footerHtml({ currentId = 'home', verifiedHtml = '' } = {}) {
 ${nav ? `${nav}\n` : ''}${verifiedHtml ? `            <p class="footer-verified">${verifiedHtml}</p>\n` : ''}            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a>, licencia Apache 2.0</p>
             <p class="footer-sources footer-legal">
-                <a href="/cambios/">Registro de cambios</a>
                 <a href="/privacidad/">Privacidad</a>
                 <a href="/terminos/">Términos</a>
-                <a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">GitHub</a>
             </p>
         </div>
     </footer>`;

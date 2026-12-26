@@ -217,9 +217,7 @@ test('simulator_use event does not send calculator inputs to GA4', async () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 900));
     const event = calls.find((args) => args[1] === 'simulator_use');
-    assert.equal(event?.[0], 'event');
-    assert.equal(event?.[1], 'simulator_use');
-    assert.equal(event?.[2], undefined, 'GA event carries no calculator inputs');
+    assert.deepEqual(event, ['event', 'simulator_use'], 'GA event carries no calculator inputs');
 });
 
 test('the sources strip date adds a stale suffix when sources are past the check', () => {

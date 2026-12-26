@@ -340,7 +340,9 @@
     }
 
     function track(name, params) {
-        if (typeof gtag === 'function') gtag('event', name, params);
+        if (typeof gtag !== 'function') return;
+        if (params === undefined) gtag('event', name);
+        else gtag('event', name, params);
     }
 
     document.querySelectorAll('a[target="_blank"]').forEach((link) => {

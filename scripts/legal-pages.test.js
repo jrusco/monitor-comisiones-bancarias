@@ -77,19 +77,34 @@ test('legal pages ship without ads and with the required privacy disclosures', (
         'https://adssettings.google.com/',
         'https://policies.google.com/technologies/cookies',
         'https://tools.google.com/dlpage/gaoptout',
+        'https://business.safety.google/adscookies/?hl=es',
+        'https://www.cloudflare.com/privacypolicy/',
+        'https://policies.google.com/privacy',
         'Ley 25.326',
         'https://www.argentina.gob.ar/aaip',
+        'Sitio de la AAIP',
         'https://github.com/jrusco/monitor-comisiones-bancarias/issues',
+        'Juan (jrusco)',
+        'son públicos: no publiques datos personales',
         'cc:provincia',
         '_ga',
         '_ga_&lt;ID&gt;',
         '__gads',
+        '__gpi',
+        '__eoi',
+        '__cf_bm',
         '_gcl_au',
         'IDE',
         '13 meses',
         '24 meses',
         '2 años',
         '90 días',
+        '6 meses',
+        '30 minutos',
+        'Espacio Económico Europeo (EEE)',
+        'RGPD',
+        'Transferencia internacional',
+        'no usa un banner de consentimiento',
         '26 de diciembre de 2026',
     ]) {
         assert.ok(privacidad.includes(text), `privacidad includes ${text}`);
@@ -102,11 +117,15 @@ test('legal pages ship without ads and with the required privacy disclosures', (
         'semanalmente',
         'no implica respaldo ni recomendación',
         'Apache 2.0',
+        'repositorio en GitHub',
+        'archivo de licencia (LICENSE)',
         'https://github.com/jrusco/monitor-comisiones-bancarias',
         'https://github.com/jrusco/monitor-comisiones-bancarias/issues',
         'no tiene afiliación con las entidades mencionadas',
         'Ley 24.240',
-        'ley argentina',
+        'República Argentina',
+        'no incluyas datos personales sensibles',
+        '/privacidad/',
         '26 de diciembre de 2026',
     ]) {
         assert.ok(terminos.includes(text), `terminos includes ${text}`);
@@ -134,6 +153,7 @@ test('footer links to privacidad and terminos on every page, outside the header 
     for (const page of pages) {
         const html = read(page);
         const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)[0];
+        assert.match(footer, /class="footer-sources footer-legal"/, page);
         assert.match(footer, /href="\/privacidad\/"/, page);
         assert.match(footer, /href="\/terminos\/"/, page);
         const header = html.match(/<header class="site-header">[\s\S]*?<\/header>/)[0];
@@ -141,6 +161,10 @@ test('footer links to privacidad and terminos on every page, outside the header 
         const footerNav = footer.match(/<nav class="footer-nav"[\s\S]*?<\/nav>/);
         if (footerNav) assert.doesNotMatch(footerNav[0], /href="\/(?:privacidad|terminos)\/"/, page);
     }
+    assert.match(read('input.css'), /\.footer-legal a \{[^}]*min-height: var\(--size-target\)/);
+    const notFound = read('404.html');
+    assert.match(notFound, /<a class="skip-link sr-only" href="#contenido">/);
+    assert.match(notFound, /<main id="contenido" tabindex="-1"/);
     assert.deepEqual(publishedSecondaryPaths().filter((p) => /^(?:privacidad|terminos)\//.test(p)).sort(), [
         'privacidad/index.html',
         'terminos/index.html',

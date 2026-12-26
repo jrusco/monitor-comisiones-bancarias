@@ -57,6 +57,7 @@ function unhashedInline(html, csp) {
 
 const PAGE_PATHS = [
     'index.html',
+    '404.html',
     ...publishedPageDefs().map((p) => `${p.slug}/index.html`),
 ];
 
