@@ -9,6 +9,8 @@
 @source "./getnet/index.html";
 @source "./naranja-x/index.html";
 @source "./payway/index.html";
+@source "./privacidad/index.html";
+@source "./terminos/index.html";
 @source "./scripts/fees.js";
 @source "./data.json";
 @source not "./cmd";
@@ -188,7 +190,7 @@ a:hover { color: var(--color-ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .skip-link:focus {
     position: fixed; top: var(--space-3); left: var(--space-3); z-index: 100; width: auto; height: auto; margin: 0;
-    padding: var(--space-2) var(--space-4); clip: auto; background: var(--color-surface); color: var(--color-ink);
+    padding: var(--space-2) var(--space-4); clip: auto; clip-path: none; overflow: visible; background: var(--color-surface); color: var(--color-ink);
     font-weight: 600; border-radius: var(--radius-md); outline: 3px solid var(--color-focus);
 }
 /* Mono is for the figures: headers and the notes under a figure stay in Archivo. */
@@ -740,10 +742,32 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .topic-links { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: var(--space-6); }
 .topic-links a { display: inline-flex; align-items: center; min-height: var(--size-target); }
 
+/* Legal pages */
+.legal { max-width: var(--prose-max); }
+.legal p, .legal ul, .legal dl { margin-top: var(--space-3); }
+.legal p, .legal li { color: var(--color-ink); }
+.legal .legal-meta { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
+.legal h2 { margin-top: var(--space-8); font-size: var(--text-title); line-height: var(--text-title--line-height); font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.legal p, .legal li, .legal dd { text-wrap: pretty; }
+.legal ul { padding-left: var(--space-6); list-style: disc; }
+.legal li + li { margin-top: var(--space-1); }
+.legal-cookies > div { padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.legal-cookies dt { font-weight: 600; color: var(--color-ink); }
+.legal-cookies dd { margin: var(--space-1) 0 0; color: var(--color-ink-soft); }
+.legal-toc { margin-top: var(--space-4); padding: var(--space-4); background: var(--color-sunken); border-radius: var(--radius-md); }
+.legal-toc-title { margin: 0; font-weight: 600; color: var(--color-ink); }
+.legal-toc ul { margin-top: var(--space-2); padding-left: var(--space-6); list-style: disc; }
+.legal-toc li + li { margin-top: 0; }
+.legal-toc a { display: inline-flex; align-items: center; min-height: var(--size-target); }
+@media (min-width: 640px) { .legal-toc ul { columns: 2; column-gap: var(--space-6); } }
+
 /* Footer */
 .site-footer { border-top: 1px solid var(--color-line); margin-top: var(--space-4); padding-block: var(--space-8); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
 .site-footer p + p { margin-top: var(--space-2); }
 .site-footer .wordmark { margin-bottom: var(--space-1); }
+.footer-legal { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-4); }
+.footer-legal a { display: inline-flex; align-items: center; min-height: var(--size-target); }
+.footer-legal a[aria-current="page"] { color: var(--color-ink); font-weight: 700; text-decoration: none; }
 
 /* ---------- Home page (issue 185) ----------
    The green hero band, white below, cool grey for the sources strip. */

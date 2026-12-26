@@ -1,5 +1,5 @@
 'use strict';
-// The 8 pages besides the home (issue 187): forest-green header and opening band, white
+// The 10 pages besides the home (issues 187 and 190): forest-green header and opening band, white
 // ground, Archivo and IBM Plex Mono, versioned assets, the verification date in the footer.
 // The weekly job runs this on whatever it scraped, so nothing here names a winner or
 // expects every source to be fresh. The browser part needs CHROME, like site-sweep.test.js.
@@ -39,7 +39,7 @@ const footerOf = (html) => html.match(/<footer class="site-footer">[\s\S]*?<\/fo
 const bandOf = (html) => html.match(/<div class="page-band">[\s\S]*?<\/p>/)[0];
 
 test('the committed secondary pages match what build-pages makes', () => {
-    assert.equal(SLUGS.length, 8);
+    assert.equal(SLUGS.length, 10);
     const { pages } = build({}, { write: false });
     for (const slug of SLUGS) {
         assert.ok(pages[slug] === pageHtml(slug), `${slug}/index.html is out of date. Run: node scripts/build-pages.js`);
@@ -150,7 +150,7 @@ test('guia: the deducted amounts are in the fee colour, the waiting cost is not'
     assert.match(read('input.css'), /--color-fee: #9a3412;/);
 });
 
-test('no middle dots on the 8 secondary pages, nor in the text the CSS adds', () => {
+test('no middle dots on the 10 secondary pages, nor in the text the CSS adds', () => {
     for (const slug of SLUGS) assert.doesNotMatch(pageHtml(slug), /·|&middot;|&#183;|&#xb7;/i, slug);
     assert.doesNotMatch(read('input.css'), /content:[^;]*·/);
 });

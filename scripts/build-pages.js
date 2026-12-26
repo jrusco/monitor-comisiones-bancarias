@@ -59,6 +59,7 @@ function buildPageHtml(page, context) {
         verifiedHtml: verifiedFooterHtml(entities),
         ads: meta.ads ?? 'none',
         scripts: meta.scripts || [],
+        robots: meta.robots,
     }));
 }
 
@@ -87,6 +88,20 @@ function build(context = {}, { write = true, root = ROOT } = {}) {
     return outputs;
 }
 
+function check({ root = ROOT } = {}) {
+    const outputs = build({}, { write: false, root });
+    const expected = [
+        ['sitemap.xml', outputs.sitemapXml],
+        ...Object.entries(outputs.pages).map(([slug, html]) => [`${slug}/index.html`, html]),
+    ];
+    const stale = [];
+    for (const [rel, content] of expected) {
+        const file = path.join(root, rel);
+        if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== content) stale.push(rel);
+    }
+    return stale;
+}
+
 // Paths the Update Fees job commits when generated content changes.
 function commitArtifacts() {
     return [
@@ -102,6 +117,7 @@ function commitArtifacts() {
 
 module.exports = {
     build,
+    check,
     buildPageHtml,
     verifiedFooterHtml,
     commitArtifacts,
@@ -109,6 +125,21 @@ module.exports = {
 };
 
 if (require.main === module) {
+    if (process.argv.includes('--check')) {
+        const rootIndex = process.argv.indexOf('--root');
+        const root = rootIndex > -1 ? path.resolve(process.argv[rootIndex + 1]) : ROOT;
+        const stale = check({ root });
+        if (stale.length) {
+            console.error(`✗ ${stale.length} generated file(s) out of date:`);
+            for (const rel of stale) console.error(`  ${rel}`);
+            console.error('Run: node scripts/build-pages.js');
+            process.exit(1);
+        }
+        const out = build({}, { write: false, root });
+        const count = Object.keys(out.pages).length;
+        console.log(`✓ sitemap.xml and ${count} secondary page(s) match the files on disk`);
+        process.exit(0);
+    }
     const out = build();
     const count = Object.keys(out.pages).length;
     const urlCount = (out.sitemapXml.match(/<url>/g) || []).length;

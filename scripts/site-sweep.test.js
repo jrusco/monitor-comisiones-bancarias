@@ -57,6 +57,7 @@ function unhashedInline(html, csp) {
 
 const PAGE_PATHS = [
     'index.html',
+    '404.html',
     ...publishedPageDefs().map((p) => `${p.slug}/index.html`),
 ];
 
@@ -128,6 +129,7 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
     const linkFailures = [];
     const consoleFailures = [];
     const axeFailures = [];
+    const skipFailures = [];
 
     try {
         for (const rel of PAGE_PATHS) {
@@ -159,6 +161,25 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
                     });
                 }
                 await page.evaluate(() => document.fonts.ready);
+                await page.keyboard.press('Tab');
+                const skip = await page.evaluate(() => {
+                    const el = document.activeElement;
+                    const cs = getComputedStyle(el);
+                    const rect = el.getBoundingClientRect();
+                    return {
+                        isSkip: /skip-link/.test(el.className),
+                        clipPath: cs.clipPath,
+                        overflow: cs.overflow,
+                        width: rect.width,
+                        height: rect.height,
+                        outline: cs.outlineStyle,
+                    };
+                });
+                if (!skip.isSkip || skip.clipPath !== 'none' || skip.overflow !== 'visible'
+                    || skip.width <= 1 || skip.height <= 1 || skip.outline === 'none') {
+                    skipFailures.push(`${rel}@${w}px: ${JSON.stringify(skip)}`);
+                }
+                await page.evaluate(() => document.activeElement.blur());
                 await page.evaluate(() => {
                     document.querySelectorAll('.faq-table-scroll').forEach((el) => {
                         if (el.scrollWidth > el.clientWidth + 1) el.tabIndex = 0;
@@ -187,9 +208,8 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
 
                 const axe = new AxePuppeteer(page);
                 const results = await axe.analyze();
-                const serious = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
-                if (serious.length) {
-                    axeFailures.push(`${rel}@${w}px: ${serious.map((v) => v.id).join(', ')}`);
+                if (results.violations.length) {
+                    axeFailures.push(`${rel}@${w}px: ${results.violations.map((v) => `${v.id} (${v.impact})`).join(', ')}`);
                 }
 
                 const badLogs = logs.filter((line) => !/Failed to load resource|ERR_FAILED|net::ERR/.test(line));
@@ -205,6 +225,7 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
     assert.deepEqual(linkFailures, []);
     assert.deepEqual(axeFailures, []);
     assert.deepEqual(consoleFailures, []);
+    assert.deepEqual(skipFailures, []);
 });
 
 // ---- /guia/ numeric gates (issue 153). Same browser setup, no axe needed.

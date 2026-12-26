@@ -97,8 +97,8 @@ test('the 404 page is Spanish, noindex, with the wordmark and a link home (issue
     assert.match(html, /class="wordmark"/);
     assert.match(html, /No encontramos esta página\./);
     assert.match(html, /<a href="\/">Volver al inicio<\/a>/);
-    // Any missing path can serve it, so no relative URLs.
+    // Any missing path can serve it, so no relative URLs beyond same-page fragments.
     for (const [, ref] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-        assert.match(ref, /^(\/|https:)/, ref);
+        assert.match(ref, /^(\/|https:|#)/, ref);
     }
 });

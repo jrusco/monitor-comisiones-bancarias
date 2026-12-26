@@ -7,7 +7,7 @@
     const {
         resultsHtml, asideText, validateAmount, formatAmountInput, amountEditFlags,
         winnerText, mercadoPagoProvinceAnnounce, resultsTitle, resultsHeading, answerHtml,
-        chartBarsHtml, chartCaptionHtml, chartSpreadHtml, provinceLabel, ranking, withProvince, DEFAULT_AMOUNT, DEFAULT_PROVINCE, AMOUNT_ERRORS
+        chartBarsHtml, chartCaptionHtml, chartSpreadHtml, provinceLabel, withProvince, DEFAULT_AMOUNT, DEFAULT_PROVINCE, AMOUNT_ERRORS
     } = window.fees;
     const { isStale, staleWarning, markStale, verificationSummary, verifiedStripHtml, formatDate } = window.verificationDate;
 
@@ -96,19 +96,7 @@
         announce(s);
         clearTimeout(trackTimer);
         trackTimer = setTimeout(() => {
-            // entity = the cheapest provider for these inputs, as the old
-            // simulator's entity field was the provider picked.
-            const top = ranking(view(s), s.type)[0];
-            // amount_error tells an invalid or too large amount apart from an empty field.
-            const orden = form.querySelector('input[name="orden"]:checked');
-            track('simulator_use', {
-                payment_type: s.type,
-                amount: s.amount,
-                amount_error: s.error || '',
-                entity: top ? top.entityId : '',
-                order: orden ? orden.value : 'costo',
-                province: s.province
-            });
+            track('simulator_use');
         }, 800);
     }
 
@@ -352,7 +340,9 @@
     }
 
     function track(name, params) {
-        if (typeof gtag === 'function') gtag('event', name, params);
+        if (typeof gtag !== 'function') return;
+        if (params === undefined) gtag('event', name);
+        else gtag('event', name, params);
     }
 
     document.querySelectorAll('a[target="_blank"]').forEach((link) => {

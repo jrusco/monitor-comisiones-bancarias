@@ -19,6 +19,8 @@ const PUBLISHED = [
     'getnet/index.html',
     'naranja-x/index.html',
     'payway/index.html',
+    'privacidad/index.html',
+    'terminos/index.html',
     '404.html',
     '_headers',              // Cloudflare reads it from the asset root
     '_redirects',            // Cloudflare reads it from the asset root
