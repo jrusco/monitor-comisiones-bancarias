@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { build, verifiedFooterHtml } = require('./build-pages');
+const { spawnSync } = require('child_process');
+const { build, check, verifiedFooterHtml } = require('./build-pages');
 const { renderPage } = require('./layout');
 const { generateSitemap, pageLastmod, pageLastmodIso } = require('./sitemap');
 const { PAGES, sitemapPages } = require('./page-registry');
@@ -117,6 +118,32 @@ test('build-pages output is deterministic', () => {
     const htmlA = renderPage(fixture);
     const htmlB = renderPage(fixture);
     assert.equal(htmlA, htmlB);
+});
+
+test('check reports stale pages and sitemap against the files on disk', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-check-'));
+    fs.copyFileSync(path.join(root, 'data.json'), path.join(tmp, 'data.json'));
+    fs.copyFileSync(path.join(root, 'changelog.json'), path.join(tmp, 'changelog.json'));
+    build({}, { write: true, root: tmp });
+    assert.deepEqual(check({ root: tmp }), []);
+
+    const page = path.join(tmp, 'cambios', 'index.html');
+    const original = fs.readFileSync(page, 'utf8');
+    fs.writeFileSync(page, `${original}\n`, 'utf8');
+    assert.deepEqual(check({ root: tmp }), ['cambios/index.html']);
+
+    fs.writeFileSync(page, original, 'utf8');
+    fs.writeFileSync(path.join(tmp, 'sitemap.xml'), '<urlset/>', 'utf8');
+    assert.deepEqual(check({ root: tmp }), ['sitemap.xml']);
+});
+
+test('build-pages --check exits 0 on the committed site', () => {
+    const result = spawnSync(process.execPath, [path.join(root, 'scripts/build-pages.js'), '--check'], {
+        cwd: root,
+        encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /match the files on disk/);
 });
 
 test('secondary pages use directory index.html paths for force-trailing-slash URLs', () => {
