@@ -126,14 +126,16 @@ module.exports = {
 
 if (require.main === module) {
     if (process.argv.includes('--check')) {
-        const stale = check();
+        const rootIndex = process.argv.indexOf('--root');
+        const root = rootIndex > -1 ? path.resolve(process.argv[rootIndex + 1]) : ROOT;
+        const stale = check({ root });
         if (stale.length) {
             console.error(`✗ ${stale.length} generated file(s) out of date:`);
             for (const rel of stale) console.error(`  ${rel}`);
             console.error('Run: node scripts/build-pages.js');
             process.exit(1);
         }
-        const out = build({}, { write: false });
+        const out = build({}, { write: false, root });
         const count = Object.keys(out.pages).length;
         console.log(`✓ sitemap.xml and ${count} secondary page(s) match the files on disk`);
         process.exit(0);

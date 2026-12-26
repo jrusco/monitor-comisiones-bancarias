@@ -32,7 +32,7 @@
 | 7 | Data minimization | **Fixed** | Removed calculator inputs from the GA4 `simulator_use` event in `scripts/app.js`. The browser keeps only `cc:provincia` in local storage. No backend receives calculator inputs. |
 | 8 | Analytics tracking | **Fixed in repo; operator check open** | `/privacidad/` discloses GA4 `G-P3TXD7HDBH`, device/browser/approximate location/URL/referrer data, `_ga` cookies, and generic usage events. Calculator inputs are no longer sent to GA4. Consent Mode is not configured. Retention and Google Signals are GA4 admin settings outside this repo. |
 | 9 | Third-party embeds | **Pass** | Inventory: GA4 (`googletagmanager.com`, `google-analytics.com`), AdSense (`pagead2.googlesyndication.com`, `googleads.g.doubleclick.net`, `ep1`/`ep2.adtrafficquality.google`), and Cloudflare hosting. Fonts are self-hosted. No social, map, video, or chat embeds. Strict CSP in `_headers` matches the inventory. |
-| 10 | Semantic HTML, focus, skip links, ARIA | **Pass** | All 12 HTML pages, including `404.html`, have one `h1`, no heading-level jumps, `header`/`main`/`footer` landmarks, a skip link that targets `#contenido`, and visible 3 px focus rings. |
+| 10 | Semantic HTML, focus, skip links, ARIA | **Pass** | All 12 HTML pages, including `404.html`, have one `h1`, no heading-level jumps, `header`/`main`/`footer` landmarks, a skip link that targets `#contenido` and stays visible on focus, and visible 3 px focus rings. |
 | 11 | Alt text | **Pass** | All 9 home `<img>` tags (8 provider logos, Banco Provincia repeats) use `alt=""` because the provider name sits next to them. All inline SVGs use `aria-hidden="true"`. No informative image lacks a name. |
 | 12 | Color contrast | **Pass** | axe-core found 0 violations at all widths. `scripts/contrast.test.js` confirms text pairs are at least 4.5:1 and focus rings at least 3:1. |
 | 13 | Keyboard-friendly inputs | **Pass** | Amount input, payment radios, province select, and native `<details>` menus and drawers work with Tab, Enter, and Escape. Existing browser tests cover the province picker and site menu. |
@@ -51,6 +51,7 @@
 - `sitemap.xml` stays at 9 URLs and excludes both legal pages.
 - Footer legal links use `.footer-sources.footer-legal` with 44 px targets on every page, including `404.html`. Header and footer navigation columns stay unchanged.
 - `404.html` now has the shared skip link and `<main id="contenido" tabindex="-1">`, and `scripts/site-sweep.test.js` includes it in the axe sweep.
+- `.skip-link:focus` now clears `clip-path` and `overflow`, so the focused skip link is visible on every page. The sweep checks that on every page and width.
 - `scripts/layout.js` accepts a `robots` option, defaulting to the current indexable value.
 - `scripts/build-pages.js --check` now fails when generated pages or `sitemap.xml` drift from source.
 - `scripts/site-sweep.test.js` now fails on any axe violation, not only serious and critical ones.

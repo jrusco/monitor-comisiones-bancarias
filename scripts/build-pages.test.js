@@ -146,6 +146,21 @@ test('build-pages --check exits 0 on the committed site', () => {
     assert.match(result.stdout, /match the files on disk/);
 });
 
+test('build-pages --check exits 1 and names a stale file', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-check-cli-'));
+    fs.copyFileSync(path.join(root, 'data.json'), path.join(tmp, 'data.json'));
+    fs.copyFileSync(path.join(root, 'changelog.json'), path.join(tmp, 'changelog.json'));
+    build({}, { write: true, root: tmp });
+    fs.appendFileSync(path.join(tmp, 'cambios', 'index.html'), '\n', 'utf8');
+    const result = spawnSync(process.execPath, [path.join(root, 'scripts/build-pages.js'), '--check', '--root', tmp], {
+        cwd: root,
+        encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /cambios\/index\.html/);
+    assert.match(result.stderr, /Run: node scripts\/build-pages\.js/);
+});
+
 test('secondary pages use directory index.html paths for force-trailing-slash URLs', () => {
     const html = renderPage({
         slug: 'guia',

@@ -190,7 +190,7 @@ a:hover { color: var(--color-ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .skip-link:focus {
     position: fixed; top: var(--space-3); left: var(--space-3); z-index: 100; width: auto; height: auto; margin: 0;
-    padding: var(--space-2) var(--space-4); clip: auto; background: var(--color-surface); color: var(--color-ink);
+    padding: var(--space-2) var(--space-4); clip: auto; clip-path: none; overflow: visible; background: var(--color-surface); color: var(--color-ink);
     font-weight: 600; border-radius: var(--radius-md); outline: 3px solid var(--color-focus);
 }
 /* Mono is for the figures: headers and the notes under a figure stay in Archivo. */
