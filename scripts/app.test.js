@@ -57,7 +57,7 @@ function createElement(tag, attrs = {}) {
     return el;
 }
 
-function bootApp({ amount = '100.000', medio = 'debito', cuotas = '1', datos, province = 'Buenos Aires', provinceTable } = {}) {
+function bootApp({ amount = '100.000', medio = 'debito', cuotas = '1', datos, province = 'Buenos Aires', provinceTable, gtag } = {}) {
     const data = datos || JSON.parse(fs.readFileSync(path.join(root, 'data.json'), 'utf8'));
     const form = createElement('form', { id: 'calculadora' });
     const monto = createElement('input', { id: 'monto', value: amount });
@@ -124,7 +124,7 @@ function bootApp({ amount = '100.000', medio = 'debito', cuotas = '1', datos, pr
         document,
         fees: null,
         verificationDate: null,
-        gtag() {},
+        gtag: gtag || (() => {}),
         matchMedia() { return { matches: false }; },
         location: { hash: '' },
         addEventListener() {},
@@ -137,7 +137,7 @@ function bootApp({ amount = '100.000', medio = 'debito', cuotas = '1', datos, pr
     // The province select sits inside the Mercado Pago row of the results.
     list.querySelector = (sel) => (sel === '#tu-provincia' ? provincia : null);
 
-    const ctx = { window, document, console, Intl, setTimeout, clearTimeout };
+    const ctx = { window, document, console, Intl, setTimeout, clearTimeout, gtag: window.gtag };
     vm.createContext(ctx);
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'verification-date.js'), 'utf8'), ctx);
     vm.runInContext(fs.readFileSync(path.join(__dirname, 'fees.js'), 'utf8'), ctx);
@@ -204,6 +204,22 @@ test('restored calculator values trigger a redraw after init', () => {
     assert.match(title.textContent, /crédito/i);
     assert.doesNotMatch(title.textContent, /débito/i);
     assert.ok(list.innerHTML.includes('result-row'), 'results list should be rendered');
+});
+
+test('simulator_use event does not send calculator inputs to GA4', async () => {
+    const calls = [];
+    bootApp({
+        amount: '25.000',
+        medio: 'credito',
+        cuotas: '12',
+        province: 'Santa Fe',
+        gtag: (...args) => calls.push(args),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const event = calls.find((args) => args[1] === 'simulator_use');
+    assert.equal(event?.[0], 'event');
+    assert.equal(event?.[1], 'simulator_use');
+    assert.equal(event?.[2], undefined, 'GA event carries no calculator inputs');
 });
 
 test('the sources strip date adds a stale suffix when sources are past the check', () => {
