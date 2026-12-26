@@ -83,9 +83,9 @@ test('legal pages ship without ads and with the required privacy disclosures', (
         'Ley 25.326',
         'https://www.argentina.gob.ar/aaip',
         'Sitio de la AAIP',
-        'https://github.com/jrusco/monitor-comisiones-bancarias/issues',
+        'contacto@cobrocontarjeta.com.ar',
+        'mailto:contacto@cobrocontarjeta.com.ar',
         'Juan (jrusco)',
-        'son públicos: no publiques datos personales',
         'cc:provincia',
         '_ga',
         '_ga_&lt;ID&gt;',
@@ -120,16 +120,25 @@ test('legal pages ship without ads and with the required privacy disclosures', (
         'repositorio en GitHub',
         'archivo de licencia (LICENSE)',
         'https://github.com/jrusco/monitor-comisiones-bancarias',
-        'https://github.com/jrusco/monitor-comisiones-bancarias/issues',
+        'contacto@cobrocontarjeta.com.ar',
+        'mailto:contacto@cobrocontarjeta.com.ar',
         'no tiene afiliación con las entidades mencionadas',
         'Ley 24.240',
         'República Argentina',
-        'no incluyas datos personales sensibles',
         '/privacidad/',
         '26 de diciembre de 2026',
     ]) {
         assert.ok(terminos.includes(text), `terminos includes ${text}`);
     }
+});
+
+test('privacidad has a section index that links every heading', () => {
+    const html = read('privacidad/index.html');
+    const nav = html.match(/<nav class="legal-toc"[\s\S]*?<\/nav>/)[0];
+    const links = [...nav.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    const ids = [...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal((html.match(/<h2\b/g) || []).length, ids.length);
+    assert.deepEqual(links, ids);
 });
 
 test('legal pages avoid forbidden wording and links, and use no middle dots', () => {

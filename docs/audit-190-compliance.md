@@ -23,8 +23,8 @@
 
 | # | Item | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | Privacy policy | **Fixed** | Added `/privacidad/` in Argentine Spanish. Identifies Juan (jrusco) as responsible, warns that GitHub issues are public, and discloses GA4, Cloudflare logs, AdSense, calculator storage, international transfers, Ley 25.326 rights, and AAIP. |
-| 2 | Terms and conditions | **Fixed** | Added `/terminos/`. Covers informational-only scope, no financial/tax/legal advice, weekly verification without real-time guarantee, Apache 2.0 code, nominative trademarks, liability, Argentine law, and a public-contact warning. Links to `/privacidad/`. |
+| 1 | Privacy policy | **Fixed** | Added `/privacidad/` in Argentine Spanish. Identifies Juan (jrusco) as responsible, gives `contacto@cobrocontarjeta.com.ar` for privacy requests, and discloses GA4, Cloudflare logs, AdSense, calculator storage, international transfers, Ley 25.326 rights, and AAIP. |
+| 2 | Terms and conditions | **Fixed** | Added `/terminos/`. Covers informational-only scope, no financial/tax/legal advice, weekly verification without real-time guarantee, Apache 2.0 code, nominative trademarks, liability, Argentine law, and `contacto@cobrocontarjeta.com.ar` for corrections. Links to `/privacidad/`. |
 | 3 | Cookie policy | **Fixed** | Cookie section inside `/privacidad/` is explicitly non-exhaustive. Lists `_ga`, `_ga_<ID>`, `__gads`, `__gpi`, `__eoi`, `_gcl_au`, `IDE`/`id`, and `__cf_bm` with purpose and duration. Links Google's and Cloudflare's full policies. |
 | 4 | Cookie consent | **Evaluated, not added** | Issue #189 keeps an EEA/UK TCF banner out of scope for the Argentina audience. `/privacidad/` states no consent banner or Google Consent Mode is used, explains EEA/UK RGPD rights, and lists browser and Google Ads Settings opt-outs. Revisit if EU/UK traffic becomes significant. |
 | 5 | Refund policy | **N/A** | Free tool. No products, checkout, or payments. |
@@ -39,7 +39,7 @@
 | 14 | Clear labels | **Pass** | axe-core found 0 violations. Buttons, summaries, links, and form controls have accessible names. Footer legal links use `.footer-legal` with 44 px tap targets on home, secondary pages, legal pages, and `404.html`. |
 | 15 | No fake reviews or partner badges | **Pass** | Live HTML across all 9 pages has no testimonials, reviews, star ratings, or "official partner" claims. |
 | 16 | No unsupported claims | **Pass** | Every provider row links its official source. `/guia/` has 48 sourced footnotes. All 9 live pages show "Verificá siempre las fuentes oficiales". "Menor costo" and "Te quedan" are computed from `data.json`. No "guaranteed" claims. |
-| 17 | Operator and contact details | **Fixed** | All pages state "Herramienta independiente, sin afiliación con las entidades mencionadas" and link the GitHub repo. Legal pages identify Juan (jrusco), warn that GitHub issues are public, and ask for a no-personal-data issue to coordinate a private channel. |
+| 17 | Operator and contact details | **Fixed** | All pages state "Herramienta independiente, sin afiliación con las entidades mencionadas" and link the GitHub repo. Legal pages identify Juan (jrusco) and give `contacto@cobrocontarjeta.com.ar` for privacy, corrections, and takedown requests. |
 | 18 | Image, font, and icon licenses | **Pass** | `LICENSE` is Apache 2.0. Archivo and IBM Plex Mono ship OFL license files in `assets/fonts/`. Provider logos are used nominatively with a no-affiliation disclaimer. No external images or fonts. |
 | 19 | Argentine and cross-border law | **Fixed** | `/privacidad/` covers Ley 25.326, AAIP rights, international transfers, and EEA/UK RGPD rights, and states that no consent banner is used. `/terminos/` covers Argentine law and the Ley 24.240 disclaimer for a free informational service. |
 | 20 | Other legal risks | **Pass** | No age-restricted content, no regulated financial advice, no email marketing or auto-renewal, and no dark patterns or pre-ticked consent. |
@@ -47,6 +47,7 @@
 ## Changes shipped
 
 - Added `/privacidad/` and `/terminos/` through `scripts/build-pages.js`, cross-linked to each other.
+- `/privacidad/` opens with a section index linking its 11 headings.
 - Both pages use `noindex, follow`, self-canonical URLs, and only `BreadcrumbList` plus minimal `WebPage` JSON-LD.
 - `sitemap.xml` stays at 9 URLs and excludes both legal pages.
 - Footer legal links use `.footer-sources.footer-legal` with 44 px targets on every page, including `404.html`. Header and footer navigation columns stay unchanged.
@@ -59,15 +60,16 @@
 
 ## Operator notes
 
-- GA4 data retention and Google Signals are GA4 admin settings outside this repo. Review them in the GA4 property for `G-P3TXD7HDBH`.
-- The repo has no private contact email or mailing domain. For Ley 25.326 requests, the policy asks users to open a public issue without personal data so a private channel can be arranged. Add a private contact address if one becomes available.
+- GA4 data retention, Google Signals, and Consent Mode are tracked in sub-issue #193.
+- Cloudflare Email Routing for `contacto@cobrocontarjeta.com.ar` is added and forwards to `hi@rusco.dev`. Routing stays off until the destination verification link is clicked and the existing null MX record (`0 .`) is removed from the zone.
 - AdSense site approval, `ads.txt` status, and active slot IDs remain in issue #189.
 - `/privacidad/` and `/terminos/` stay `noindex` until SEO decides otherwise.
+- PR #192 stays open until Juan decides to merge.
 
 ## Verification
 
 - `node scripts/build-pages.js --check`: sitemap and 10 secondary pages match disk.
-- `REQUIRE_BROWSER_TESTS=1 node --test`: 454 pass, 0 fail.
+- `REQUIRE_BROWSER_TESTS=1 node --test`: 455 pass, 0 fail.
 - `go test ./...`: all packages pass.
 - `scripts/headers.test.js`: strict CSP hashes pass for all published pages.
 - axe-core audit, all impacts, 12 HTML pages at 320, 390 and 1440 px: 0 violations.

@@ -12,7 +12,7 @@ const DESCRIPTION = 'Condiciones de uso de cobrocontarjeta.com.ar, la herramient
 const SUBTITLE = 'Condiciones de uso de esta herramienta informativa y gratuita para comparar comisiones.';
 const UPDATED = '26 de diciembre de 2026';
 const UPDATED_ISO = '2026-12-26';
-const ISSUES_URL = 'https://github.com/jrusco/monitor-comisiones-bancarias/issues';
+const CONTACT_EMAIL = 'contacto@cobrocontarjeta.com.ar';
 const REPO_URL = 'https://github.com/jrusco/monitor-comisiones-bancarias';
 
 function pageMeta() {
@@ -64,7 +64,7 @@ function renderBody() {
                 <p>Estos términos se rigen por las leyes de la República Argentina. Si usás el sitio como consumidor, se aplica la Ley 24.240 de Defensa del Consumidor y las demás leyes argentinas que correspondan. Nada en estos términos limita los derechos que la ley te reconoce y que no se pueden renunciar.</p>
 
                 <h2>Correcciones y contacto</h2>
-                <p>Si encontrás un error o querés pedir una corrección o la eliminación de un contenido, escribinos por los <a href="${ISSUES_URL}" rel="noopener" target="_blank">problemas o consultas en GitHub</a>. Los problemas en GitHub son públicos: no incluyas datos personales sensibles.</p>
+                <p>Si encontrás un error o querés pedir una corrección o la eliminación de un contenido, escribinos a <a href="mailto:${CONTACT_EMAIL}">${esc(CONTACT_EMAIL)}</a>.</p>
             </article>
         </section>`;
 }
