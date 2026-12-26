@@ -14,6 +14,7 @@ const GA_ID = 'G-P3TXD7HDBH';
 const OG_IMAGE_HOME = `${ORIGIN}/og-image-v5.png`;
 const OG_IMAGE_DEFAULT = `${ORIGIN}/og-default.png`;
 const OG_DEFAULT_IMAGE_ALT = `${SITE_NAME}: ¿Cuánto te cobran por vender con tarjeta?`;
+const DEFAULT_ROBOTS = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
 
 const WORDMARK_MARK = '<svg class="wordmark-mark" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M6,6H26A4,4 0 0 1 30,10A4,4 0 0 1 26,14H6A4,4 0 0 1 2,10A4,4 0 0 1 6,6ZM6,18H14A4,4 0 0 1 18,22A4,4 0 0 1 14,26H6A4,4 0 0 1 2,22A4,4 0 0 1 6,18ZM22,22A4,4 0 1 0 30,22A4,4 0 1 0 22,22Z"/></svg>';
 
@@ -86,6 +87,7 @@ function footerHtml({ currentId = 'home', verifiedHtml = '' } = {}) {
             <p class="wordmark">${WORDMARK_MARK}cobrocontarjeta<span class="wordmark-tld">.com.ar</span></p>
 ${nav ? `${nav}\n` : ''}${verifiedHtml ? `            <p class="footer-verified">${verifiedHtml}</p>\n` : ''}            <p>Herramienta independiente, sin afiliación con las entidades mencionadas. Verificá siempre las fuentes oficiales.</p>
             <p><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">Código abierto en GitHub</a>, licencia Apache 2.0</p>
+            <p class="footer-sources footer-legal"><a href="/cambios/">Registro de cambios</a><a href="/privacidad/">Privacidad</a><a href="/terminos/">Términos</a><a href="https://github.com/jrusco/monitor-comisiones-bancarias" rel="noopener" target="_blank">GitHub</a></p>
         </div>
     </footer>`;
 }
@@ -124,6 +126,7 @@ function renderPage({
     ads = 'none',
     ogType = 'website',
     scripts = [],
+    robots = DEFAULT_ROBOTS,
 }) {
     const canonical = pageUrl(slug);
     const socialDescription = ogDescription || description;
@@ -156,7 +159,7 @@ function renderPage({
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}">
     <link rel="canonical" href="${esc(canonical)}">
-    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="robots" content="${esc(robots)}">
     <link rel="alternate" href="${esc(canonical)}" hreflang="es-AR">
     <link rel="alternate" href="${esc(canonical)}" hreflang="x-default">
 

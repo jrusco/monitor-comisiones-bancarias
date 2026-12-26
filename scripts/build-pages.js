@@ -59,6 +59,7 @@ function buildPageHtml(page, context) {
         verifiedHtml: verifiedFooterHtml(entities),
         ads: meta.ads ?? 'none',
         scripts: meta.scripts || [],
+        robots: meta.robots,
     }));
 }
 

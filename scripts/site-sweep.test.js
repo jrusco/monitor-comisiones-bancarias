@@ -187,9 +187,8 @@ test('whole site: layout, links, axe and console at 320, 390 and 1440 px', async
 
                 const axe = new AxePuppeteer(page);
                 const results = await axe.analyze();
-                const serious = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
-                if (serious.length) {
-                    axeFailures.push(`${rel}@${w}px: ${serious.map((v) => v.id).join(', ')}`);
+                if (results.violations.length) {
+                    axeFailures.push(`${rel}@${w}px: ${results.violations.map((v) => `${v.id} (${v.impact})`).join(', ')}`);
                 }
 
                 const badLogs = logs.filter((line) => !/Failed to load resource|ERR_FAILED|net::ERR/.test(line));

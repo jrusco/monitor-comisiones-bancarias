@@ -84,6 +84,18 @@ const PAGES = [
         priority: '0.7',
         changefreq: 'weekly',
     },
+    {
+        id: 'privacidad',
+        slug: 'privacidad',
+        inSitemap: false,
+        publish: true,
+    },
+    {
+        id: 'terminos',
+        slug: 'terminos',
+        inSitemap: false,
+        publish: true,
+    },
 ];
 
 function sitemapPages() {
@@ -109,6 +121,8 @@ function pageModule(id) {
     if (id === 'getnet') return require('./pages/getnet');
     if (id === 'naranja-x') return require('./pages/naranja-x');
     if (id === 'payway') return require('./pages/payway');
+    if (id === 'privacidad') return require('./pages/privacidad');
+    if (id === 'terminos') return require('./pages/terminos');
     return null;
 }
 
