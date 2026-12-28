@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26
 **Site:** `https://cobrocontarjeta.com.ar`
-**Checklist:** vault note `raw/20 Things to Ask Claude So Your Site Doesn't Get Sued.md` (2026-12-24)
+**Checklist:** pre-launch legal and compliance checklist (2026-12-24)
 
 ## Scope and method
 
@@ -61,7 +61,7 @@
 ## Operator notes
 
 - GA4 data retention, Google Signals, and Consent Mode are tracked in sub-issue #193.
-- Cloudflare Email Routing for `contacto@cobrocontarjeta.com.ar` is enabled and ready, forwarding to `hi@rusco.dev`.
+- Cloudflare Email Routing for `contacto@cobrocontarjeta.com.ar` is enabled and ready, forwarding to the site owner's private inbox.
 - AdSense site approval, `ads.txt` status, and active slot IDs remain in issue #189.
 - `/privacidad/` and `/terminos/` stay `noindex` until SEO decides otherwise.
 - PR #192 stays open until Juan decides to merge.
