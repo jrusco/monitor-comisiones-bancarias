@@ -43,7 +43,7 @@
     <!-- Self-hosted fonts (Archivo and IBM Plex Mono, SIL OFL) and styles -->
     <link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/ibm-plex-mono-600-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/tailwind.min.css?v=023b4965fb">
+    <link rel="stylesheet" href="/tailwind.min.css?v=490fda3908">
     <!-- AdSense supports ad unit sizes set on the page, not in external stylesheets. -->
     <style>
         /* Per-unit sizes (AdSense responsive units with a set size). Without a
@@ -429,6 +429,7 @@
                             <fieldset class="segmented">
                                 <legend class="calc-label">Cómo te paga tu cliente</legend>
                                 <div class="segmented-options medio-options">
+                                    <i class="medio-indicator" aria-hidden="true"><i><i data-l="Débito"></i><i data-l="Crédito"></i><i data-l="QR"></i></i></i>
                                     <label><input type="radio" name="medio" value="debito" checked><span>Débito</span></label>
                                     <label><input type="radio" name="medio" value="credito"><span>Crédito</span></label>
                                     <label><input type="radio" name="medio" value="qr"><span>QR</span></label>
@@ -721,7 +722,7 @@
     <script src="scripts/verification-date.js?v=64e0423ccf" defer></script>
     <script src="scripts/fees.js?v=4ccd51efdf" defer></script>
     <script src="scripts/province-memory.js?v=6a55d49c7d" defer></script>
-    <script defer src="scripts/app.js?v=0678ed7438"></script>
+    <script defer src="scripts/app.js?v=d52d2b2e11"></script>
     <script>
         (adsbygoogle = window.adsbygoogle || []).push({});
         (adsbygoogle = window.adsbygoogle || []).push({});

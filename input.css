@@ -146,10 +146,12 @@
   /* Tiles and targets */
   --size-target: 44px;
 
-  /* Motion: one curve, one duration for state, one for press. */
+  /* Motion: ease-out answers an action, ease-in-out moves what is already on screen. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --duration-press: 150ms;
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-press: 100ms;
   --duration-state: 150ms;
+  --duration-move: 250ms;
 
   /* Entity brand colors (logos and marks only) */
   --color-bna-primary: #057ea3;
@@ -501,6 +503,46 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
     .iva-toggle:hover { color: var(--color-ink); }
 }
 .segmented-options input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* Payment type as one control (issue 194). The forest indicator carries its
+   own white copy of the labels and slides it the opposite way, so text is dark
+   on the track and white on forest in every frame. Position follows :checked.
+   Without scripts the three separate buttons stay. */
+.medio-indicator { display: none; }
+@media (scripting: enabled) { @supports selector(:has(*)) {
+    .medio-options.segmented-options {
+        position: relative; gap: 0; padding: var(--space-1); background: var(--color-sunken);
+        border: 1px solid var(--color-ink-muted); border-radius: var(--radius-lg);
+    }
+    /* :checked is listed so this outranks ".segmented-options input:checked + span". */
+    .medio-options.segmented-options input + span,
+    .medio-options.segmented-options input:checked + span { border-color: transparent; background: transparent; color: var(--color-ink); transition: none; }
+    /* The ring is drawn above the indicator, which would cover it mid-slide. */
+    .medio-options.segmented-options input:focus-visible + span { outline: none; }
+    .medio-options.segmented-options input:focus-visible + span::after {
+        content: ''; position: absolute; inset: 0; z-index: 2; border-radius: var(--radius-md); pointer-events: none;
+        outline: 3px solid var(--color-focus); outline-offset: 2px;
+    }
+    .medio-indicator {
+        display: block; position: absolute; z-index: 1; top: var(--space-1); bottom: var(--space-1); left: var(--space-1);
+        width: calc((100% - 2 * var(--space-1)) / 3); overflow: hidden; border-radius: var(--radius-md);
+        background: var(--color-forest); color: #ffffff; pointer-events: none; font-style: normal;
+        outline: 2px solid transparent; outline-offset: -2px; /* shows in forced colors */
+    }
+    .medio-indicator > i { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; width: 300%; height: 100%; font-style: normal; }
+    .medio-indicator > i > i { text-align: center; font-weight: 600; font-style: normal; }
+    .medio-indicator > i > i::before { content: attr(data-l); }
+    .medio-options:has(label:nth-of-type(2) > input:checked) > .medio-indicator { transform: translateX(100%); }
+    .medio-options:has(label:nth-of-type(2) > input:checked) > .medio-indicator > i { transform: translateX(-33.3333%); }
+    .medio-options:has(label:nth-of-type(3) > input:checked) > .medio-indicator { transform: translateX(200%); }
+    .medio-options:has(label:nth-of-type(3) > input:checked) > .medio-indicator > i { transform: translateX(-66.6667%); }
+} }
+/* The track is already the hover grey, so an unselected option turns white. */
+@media (scripting: enabled) and (hover: hover) and (pointer: fine) { @supports selector(:has(*)) {
+    .medio-options.segmented-options label:hover input:not(:checked):not(:disabled) + span { background: var(--color-paper); }
+} }
+@media (prefers-reduced-motion: no-preference) {
+    .medio-indicator, .medio-indicator > i { transition: transform var(--duration-move) var(--ease-out); }
+}
 /* Number of cuotas: only with Crédito selected. Only 8 px above (the other
    control groups have 16), so it reads as part of Crédito. The selector beats
    ".segmented + .segmented". */
@@ -553,6 +595,23 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .rank .result-pos { width: 2.5rem; padding-right: var(--space-1); text-align: right; font-size: 0.875rem; color: var(--color-ink-soft); }
 .rank .result-who { font-weight: 400; }
 .rank .is-best > * { background: var(--color-keep-tint); }
+@media (hover: hover) and (pointer: fine) {
+    .rank .result-row:not(.is-best):hover { background: var(--color-sunken); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .rank .result-row:not(.is-best) { transition: background-color var(--duration-state) var(--ease-out); }
+}
+/* Sliding rows (scripts/app.js) are opaque, so text never shows through text.
+   No transition: the background must be solid from the first frame. */
+.rank .result-row.is-moving { background: var(--color-paper); transition: none; }
+.rank .result-row.is-moving.is-best { background: var(--color-keep-tint); }
+.rank .result-row.is-rising { position: relative; z-index: 1; }
+.rank .result-row.is-entering { position: relative; z-index: -1; }
+/* A provider that drops out of the ranking fades here (scripts/app.js),
+   behind the table so it never covers a row moving into its place. */
+.results { position: relative; isolation: isolate; }
+.rank-ghost { position: absolute; z-index: -1; pointer-events: none; }
+.rank-ghost .rank .result-row { margin: 0; }
 .result-prov { display: flex; align-items: center; gap: var(--space-3); }
 .result-id { display: block; min-width: 0; }
 /* Logo tile: one treatment for SVG and PNG. The hairline ring is drawn over
@@ -792,7 +851,7 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--space-3); font-size: 0.875rem; line-height: 1.25rem; }
 .bar-name { color: var(--color-mint-soft); }
 .bar-track { display: block; grid-area: 2 / 1 / 3 / 3; height: 10px; }
-.bar { fill: var(--color-mint-soft); opacity: 0.55; }
+.bar { fill: var(--color-mint-soft); opacity: 0.55; transform-box: fill-box; transform-origin: left center; }
 .bar-val { text-align: right; }
 .is-best .bar { fill: var(--color-mint); opacity: 1; }
 .is-worst .bar { fill: var(--color-amber); opacity: 1; }
@@ -823,9 +882,20 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .hero-cta {
     display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 20px; padding-inline: 20px;
     border-radius: var(--radius-md); background: var(--color-forest); color: #ffffff; font-size: 1.125rem; font-weight: 700; text-decoration: none;
-    transition: background-color var(--duration-state) var(--ease-out);
 }
-.hero-cta:hover { background: var(--color-forest-deep); color: #ffffff; }
+.hero-cta:hover { color: #ffffff; }
+/* Primary button: lifts on hover, sinks on press. Without motion, hover underlines. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+    .hero-cta:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .hero-cta { transition: transform var(--duration-state) var(--ease-out); }
+    .hero-cta:active { transform: scale(0.98); transition-duration: var(--duration-press); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .hero-cta:hover { transform: translateY(-1px); }
+    .hero-cta:active { transform: translateY(-1px) scale(0.98); }
+}
 .calc-fine { margin-top: var(--space-3); font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-ink-soft); }
 
 /* Ranked table section */
