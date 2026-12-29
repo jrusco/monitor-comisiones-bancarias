@@ -601,6 +601,12 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .rank .result-row:not(.is-best) { transition: background-color var(--duration-state) var(--ease-out); }
 }
+/* Sliding rows (scripts/app.js) are opaque, so text never shows through text.
+   No transition: the background must be solid from the first frame. */
+.rank .result-row.is-moving { background: var(--color-paper); transition: none; }
+.rank .result-row.is-moving.is-best { background: var(--color-keep-tint); }
+.rank .result-row.is-rising { position: relative; z-index: 1; }
+.rank .result-row.is-entering { position: relative; z-index: -1; }
 /* A provider that drops out of the ranking fades here (scripts/app.js),
    behind the table so it never covers a row moving into its place. */
 .results { position: relative; isolation: isolate; }

@@ -50,7 +50,15 @@ test('the checked label under the indicator stays dark: its rule outranks the ch
 function fakeRow(entity, index) {
     return {
         dataset: { entity },
-        classList: { contains: () => false },
+        classes: new Set(),
+        get classList() {
+            const set = this.classes;
+            return {
+                contains: (name) => set.has(name),
+                add: (...names) => names.forEach((name) => set.add(name)),
+                remove: (...names) => names.forEach((name) => set.delete(name))
+            };
+        },
         children: [],
         offset: 0,
         animations: [],
@@ -65,7 +73,7 @@ function fakeRow(entity, index) {
 }
 
 // app.js on a results list whose innerHTML builds new rows, as the real one does.
-function bootList() {
+function bootList({ width = 1440 } = {}) {
     const data = JSON.parse(read('data.json')).map((e) => ({ ...e, lastUpdated: new Date().toISOString() }));
     const element = (extra = {}) => ({
         dataset: {},
@@ -82,8 +90,9 @@ function bootList() {
     });
     let rows = [];
     let html = '';
+    const listFades = [];
     const list = element({
-        animate() {},
+        animate(keyframes, { duration }) { listFades.push({ keyframes, duration }); },
         getBoundingClientRect: () => ({ top: 0, left: 0 }),
         querySelectorAll: () => rows
     });
@@ -113,7 +122,7 @@ function bootList() {
     };
     const window = {
         document,
-        matchMedia: () => ({ matches: false }),
+        matchMedia: (query) => ({ matches: query === '(max-width: 640px)' && width <= 640 }),
         getComputedStyle: () => ({ opacity: '1' }),
         location: { hash: '' },
         addEventListener() {}
@@ -127,6 +136,9 @@ function bootList() {
     const change = () => el.calculadora.listeners.forEach((fn) => fn({ target: el.calculadora }));
     return {
         rows: () => rows,
+        // As plain data: keyframes come from the vm realm.
+        listFades: () => JSON.parse(JSON.stringify(listFades)),
+        resize(value) { width = value; },
         pick(value) { picked.medio = value; change(); },
         toggleIva() { el.iva.checked = !el.iva.checked; change(); }
     };
@@ -152,3 +164,33 @@ test('toggling IVA with the rows at rest moves none (issue 194)', () => {
     home.toggleIva();
     assert.deepEqual(home.rows().flatMap(starts), []);
 });
+
+test('at 640px and below, a new payment type fades the whole list and slides no row (issue 194)', () => {
+    const home = bootList({ width: 640 });
+    home.pick('credito');
+    assert.deepEqual(home.rows().flatMap((row) => row.animations), []);
+    assert.deepEqual(home.listFades(), [{ keyframes: [{ opacity: 0.5 }, { opacity: 1 }], duration: 150 }]);
+});
+
+test('the width is read when the animation starts (issue 194)', () => {
+    const home = bootList({ width: 640 });
+    home.resize(641);
+    home.pick('credito');
+    assert.ok(home.rows().flatMap(starts).length);
+    assert.deepEqual(home.listFades(), []);
+});
+
+for (const end of ['onfinish', 'oncancel']) {
+    test(`a sliding row is opaque, and on top when rising, until ${end} (issue 194)`, () => {
+        const home = bootList({ width: 641 });
+        home.pick('credito');
+        const moving = home.rows().filter((row) => starts(row).length);
+        const up = (row) => parseFloat(starts(row)[0].slice('translateY('.length)) > 0;
+        assert.ok(moving.some(up) && moving.some((row) => !up(row)), 'crédito moves rows both ways');
+        for (const row of moving) {
+            assert.deepEqual([...row.classes], up(row) ? ['is-moving', 'is-rising'] : ['is-moving'], row.dataset.entity);
+            row.animations[0][end]();
+            assert.deepEqual([...row.classes], [], row.dataset.entity);
+        }
+    });
+}

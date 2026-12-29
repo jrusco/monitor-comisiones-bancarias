@@ -36,7 +36,7 @@
     const DURATION_STATE = 150;
     const DURATION_MOVE = 250;
     const DURATION_ANSWER = 180;
-    const DURATION_ROWS = 280;
+    const DURATION_ROWS = 240;
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
     const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -149,7 +149,10 @@
             if (resultsPanel) resultsPanel.dataset.order = order;
             // Rows still travelling carry on from where they are, whatever
             // changed: a redraw would otherwise snap them into place.
-            if (move && (reordered || [...rowsBefore.values()].some((row) => row.moving))) moveRows(rowsBefore, leaving);
+            // Phones fade the whole list instead: rows crossing each other are hard to read there.
+            const flip = move && !window.matchMedia('(max-width: 640px)').matches
+                && (reordered || [...rowsBefore.values()].some((row) => row.moving));
+            if (flip) moveRows(rowsBefore, leaving);
             else if (cue === true && !reduceMotion.matches) cueChange();
             if (cue === true && s.province !== lastDrawnProvince) flashMercadoPagoRow();
         }
@@ -199,15 +202,17 @@
     function flashMercadoPagoRow() {
         const row = list.querySelector('.result-row[data-entity="mercadopago"]');
         if (!row || !row.animate || reduceMotion.matches) return;
+        // No end keyframe: it fades to the row's own background, which is opaque while the row slides.
         row.animate(
-            [{ backgroundColor: 'var(--color-keep-tint)' }, { backgroundColor: 'transparent' }],
+            [{ backgroundColor: 'var(--color-keep-tint)', offset: 0 }],
             { duration: 600, easing: EASE_OUT }
         );
     }
 
     function cueChange() {
         if (!list.animate) return;
-        list.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: DURATION_STATE, easing: EASE_OUT });
+        const shown = shownOpacity(list);
+        list.animate([{ opacity: shown < 1 ? shown : 0.5 }, { opacity: 1 }], { duration: DURATION_STATE, easing: EASE_OUT });
     }
 
     // ---------- Motion (issue 194) ----------
@@ -242,6 +247,12 @@
     // province highlight.
     function tagRowMotion(animation) {
         if (animation) animation.id = 'row-motion';
+    }
+
+    // Classes that hold only while the animation runs (see input.css).
+    function classWhile(el, animation, ...names) {
+        el.classList.add(...names);
+        animation.onfinish = animation.oncancel = () => el.classList.remove(...names);
     }
 
     function fade(el, from, to) {
@@ -329,9 +340,20 @@
         const after = measure(list, '.result-row', 'entity');
         for (const [id, row] of after) {
             const old = before.get(id);
-            if (old) tagRowMotion(slide(row.el, old.top - row.top, DURATION_ROWS));
+            const dy = old ? old.top - row.top : 0;
+            const sliding = slide(row.el, dy, DURATION_ROWS);
+            if (sliding) {
+                tagRowMotion(sliding);
+                // dy > 0: the row starts below its place and travels up, over the others.
+                classWhile(row.el, sliding, ...(dy > 0 ? ['is-moving', 'is-rising'] : ['is-moving']));
+            }
             const opacity = old ? old.opacity : (leaving.get(id) || 0);
-            if (opacity < 1) tagRowMotion(fade(row.el, opacity, 1));
+            if (opacity < 1) {
+                const fading = fade(row.el, opacity, 1);
+                tagRowMotion(fading);
+                // A row fading in is see-through, so sliding rows pass over it.
+                if (!sliding) classWhile(row.el, fading, 'is-entering');
+            }
         }
         for (const [id, old] of before) {
             if (!after.has(id)) fadeOutRow(old);
@@ -351,6 +373,7 @@
         table.className = 'rank';
         const body = document.createElement('tbody');
         const row = old.el.cloneNode(true);
+        row.classList.remove('is-moving', 'is-rising', 'is-entering');
         row.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
         Array.from(row.children).forEach((cell, i) => cell.style.setProperty('width', `${old.cells[i]}px`));
         body.appendChild(row);
