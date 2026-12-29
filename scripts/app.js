@@ -29,6 +29,14 @@
     const chartSpread = document.getElementById('grafico-diferencia');
     const currentProvince = document.getElementById('provincia-actual');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Same values as --ease-* and --duration-* in input.css (motion.test.js):
+    // element.animate() does not read var() in its options.
+    const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+    const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
+    const DURATION_STATE = 150;
+    const DURATION_MOVE = 250;
+    const DURATION_ANSWER = 180;
+    const DURATION_ROWS = 280;
     const amountFmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
     const centsFmt = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -45,6 +53,8 @@
     let provinceTable = null;
     let lastAnnouncedProvince = DEFAULT_PROVINCE;
     let lastDrawnProvince = DEFAULT_PROVINCE;
+    let lastDrawnType = 'debito';
+    let lastDrawnOrder = 'costo';
     let lastAmountValue = amountInput.value;
     // The last amount that stayed in the field for a moment. A dimmed list
     // shows this one, not a keystroke on the way to an error ("1.000.000.00").
@@ -104,6 +114,15 @@
     function draw(s, cue) {
         const shown = view(s);
         showAmountError(s.error);
+        const orden = form.querySelector('input[name="orden"]:checked');
+        const order = orden ? orden.value : 'costo';
+        const reordered = s.type !== lastDrawnType || order !== lastDrawnOrder;
+        const move = cue === true && !reduceMotion.matches && !s.error && Boolean(s.amount);
+        // Measured before the redraw: what is on screen now, mid-animation or not.
+        const leaving = dropGhosts();
+        const barsBefore = move ? measureBars() : null;
+        const answerBefore = move ? measureAnswer() : null;
+        const rowsBefore = move ? measureRows() : null;
         drawHero(s, shown);
         if (heading) heading.textContent = resultsHeading(shown, s.type);
         // An empty or invalid amount dims the last results instead of
@@ -127,14 +146,20 @@
             list.removeAttribute('inert');
             list.innerHTML = resultsHtml(shown, s.type, s.amount, s.iva, s.error);
             title.textContent = resultsTitle(s.type, s.amount, s.iva);
-            if (resultsPanel) {
-                const orden = form.querySelector('input[name="orden"]:checked');
-                resultsPanel.dataset.order = orden ? orden.value : 'costo';
-            }
-            if (cue === true) cueChange();
+            if (resultsPanel) resultsPanel.dataset.order = order;
+            // Rows still travelling carry on from where they are, whatever
+            // changed: a redraw would otherwise snap them into place.
+            if (move && (reordered || [...rowsBefore.values()].some((row) => row.moving))) moveRows(rowsBefore, leaving);
+            else if (cue === true && !reduceMotion.matches) cueChange();
             if (cue === true && s.province !== lastDrawnProvince) flashMercadoPagoRow();
         }
+        if (move) {
+            moveBars(barsBefore);
+            moveAnswer(answerBefore);
+        }
         lastDrawnProvince = s.province;
+        lastDrawnType = s.type;
+        lastDrawnOrder = order;
         if (keepFocus) {
             const select = provinceSelect();
             if (select) select.focus({ preventScroll: true });
@@ -176,13 +201,179 @@
         if (!row || !row.animate || reduceMotion.matches) return;
         row.animate(
             [{ backgroundColor: 'var(--color-keep-tint)' }, { backgroundColor: 'transparent' }],
-            { duration: 1600, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+            { duration: 600, easing: EASE_OUT }
         );
     }
 
     function cueChange() {
         if (!list.animate) return;
-        list.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        list.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: DURATION_STATE, easing: EASE_OUT });
+    }
+
+    // ---------- Motion (issue 194) ----------
+    // Every redraw replaces the markup, so each effect measures the old
+    // element and animates the new one from there.
+
+    // Elements under root matching selector, keyed by a data attribute. top
+    // and left are relative to root, so a page that shifts is not a move.
+    function measure(root, selector, key) {
+        const found = new Map();
+        const elements = root ? root.querySelectorAll(selector) : [];
+        if (!elements.length) return found;
+        const origin = root.getBoundingClientRect();
+        for (const el of elements) {
+            const box = el.getBoundingClientRect();
+            found.set(el.dataset[key], { el, top: box.top - origin.top, left: box.left - origin.left, width: box.width });
+        }
+        return found;
+    }
+
+    // The opacity on screen: below 1 only while a fade is running.
+    function shownOpacity(el) {
+        return el.getAnimations && el.getAnimations().length ? Number(window.getComputedStyle(el).opacity) : 1;
+    }
+
+    function slide(el, dy, duration) {
+        if (Math.abs(dy) < 0.5) return null;
+        return el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration, easing: EASE_IN_OUT });
+    }
+
+    // Names a row's slide or fade, to tell it from the hover tint and the
+    // province highlight.
+    function tagRowMotion(animation) {
+        if (animation) animation.id = 'row-motion';
+    }
+
+    function fade(el, from, to) {
+        return el.animate([{ opacity: from }, { opacity: to }], { duration: DURATION_STATE, easing: EASE_OUT });
+    }
+
+    function barWidth(row) {
+        const bar = row.querySelector('.bar');
+        return bar ? bar.getBoundingClientRect().width : 0;
+    }
+
+    function measureBars() {
+        const rows = measure(chartBars, '[data-bar]', 'bar');
+        for (const row of rows.values()) row.bar = barWidth(row.el);
+        return rows;
+    }
+
+    // Only the bar scales (from its left edge, see input.css): the labels do not.
+    function moveBars(before) {
+        for (const [id, row] of measure(chartBars, '[data-bar]', 'bar')) {
+            const old = before.get(id);
+            if (!old) continue;
+            slide(row.el, old.top - row.top, DURATION_MOVE);
+            const width = barWidth(row.el);
+            if (!width || Math.abs(width - old.bar) < 0.5) continue;
+            row.el.querySelector('.bar').animate(
+                [{ transform: `scaleX(${old.bar / width})` }, { transform: 'scaleX(1)' }],
+                { duration: DURATION_MOVE, easing: EASE_OUT }
+            );
+        }
+    }
+
+    // The amount and the provider line of the best case.
+    function answerParts() {
+        const figure = answer && answer.querySelector('.answer-figure');
+        return figure ? [figure, answer.querySelector('.answer-who')] : null;
+    }
+
+    function figureValue(figure) {
+        return Number(figure.textContent.replace(/[^\d,]/g, '').replace(',', '.'));
+    }
+
+    function measureAnswer() {
+        const parts = answerParts();
+        if (!parts) return null;
+        const [figure, who] = parts;
+        const running = figure.getAnimations && figure.getAnimations().length;
+        const style = running ? window.getComputedStyle(figure) : null;
+        return {
+            text: figure.textContent + who.textContent,
+            value: figureValue(figure),
+            from: style ? { opacity: style.opacity, transform: style.transform } : null
+        };
+    }
+
+    // The new figure is already written. It rises into place when the amount
+    // goes up and drops when it goes down.
+    function moveAnswer(before) {
+        const parts = answerParts();
+        if (!before || !parts) return;
+        const [figure, who] = parts;
+        if (!before.from && before.text === figure.textContent + who.textContent) return;
+        const offset = figureValue(figure) < before.value ? -4 : 4;
+        const from = before.from || { opacity: 0.6, transform: `translateY(${offset}px)` };
+        for (const el of parts) {
+            el.animate([from, { opacity: 1, transform: 'translateY(0)' }], { duration: DURATION_ANSWER, easing: EASE_OUT });
+        }
+    }
+
+    function measureRows() {
+        const rows = measure(list, '.result-row', 'entity');
+        for (const row of rows.values()) {
+            row.opacity = shownOpacity(row.el);
+            row.moving = Boolean(row.el.getAnimations) && row.el.getAnimations().some((a) => a.id === 'row-motion');
+            row.cells = Array.from(row.el.children, (cell) => cell.getBoundingClientRect().width);
+        }
+        return rows;
+    }
+
+    // Sort or payment type: rows travel to their new place, and a provider
+    // that appears or drops out fades.
+    function moveRows(before, leaving) {
+        // Coming from the empty state there is nothing to move from.
+        if (!before.size) return;
+        const after = measure(list, '.result-row', 'entity');
+        for (const [id, row] of after) {
+            const old = before.get(id);
+            if (old) tagRowMotion(slide(row.el, old.top - row.top, DURATION_ROWS));
+            const opacity = old ? old.opacity : (leaving.get(id) || 0);
+            if (opacity < 1) tagRowMotion(fade(row.el, opacity, 1));
+        }
+        for (const [id, old] of before) {
+            if (!after.has(id)) fadeOutRow(old);
+        }
+    }
+
+    // The redraw removed the row, so a copy fades where it was. It sits in a
+    // table of its own, outside #resultados, hidden from screen readers.
+    function fadeOutRow(old) {
+        if (!resultsPanel) return;
+        const ghost = document.createElement('div');
+        ghost.className = 'rank-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.setAttribute('inert', '');
+        ghost.dataset.entity = old.el.dataset.entity;
+        const table = document.createElement('table');
+        table.className = 'rank';
+        const body = document.createElement('tbody');
+        const row = old.el.cloneNode(true);
+        row.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+        Array.from(row.children).forEach((cell, i) => cell.style.setProperty('width', `${old.cells[i]}px`));
+        body.appendChild(row);
+        table.appendChild(body);
+        ghost.appendChild(table);
+        const panel = resultsPanel.getBoundingClientRect();
+        const origin = list.getBoundingClientRect();
+        ghost.style.setProperty('top', `${origin.top - panel.top + old.top}px`);
+        ghost.style.setProperty('left', `${origin.left - panel.left + old.left}px`);
+        ghost.style.setProperty('width', `${old.width}px`);
+        resultsPanel.appendChild(ghost);
+        fade(ghost, old.opacity, 0).onfinish = () => ghost.remove();
+    }
+
+    // Removes rows still fading out and returns how visible each one was.
+    function dropGhosts() {
+        const opacity = new Map();
+        const ghosts = resultsPanel && resultsPanel.querySelectorAll ? resultsPanel.querySelectorAll('.rank-ghost') : [];
+        for (const ghost of ghosts) {
+            opacity.set(ghost.dataset.entity, shownOpacity(ghost));
+            ghost.remove();
+        }
+        return opacity;
     }
 
     // On phones the best case sits under the amount, behind the keyboard.
