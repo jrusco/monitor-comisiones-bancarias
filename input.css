@@ -187,7 +187,7 @@ body {
     font-size: var(--text-body); line-height: var(--text-body--line-height); font-variant-numeric: tabular-nums;
 }
 a { color: var(--color-link); text-decoration: underline; text-underline-offset: 2px; }
-a:hover { color: var(--color-ink); }
+@media (hover: hover) and (pointer: fine) { a:hover { color: var(--color-ink); } }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .skip-link:focus {
@@ -221,18 +221,21 @@ th.num, .num .fee-sub, .num .g-sub { font-family: var(--font-sans); }
     color: #ffffff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-mint);
     text-decoration-thickness: 2px; text-underline-offset: 6px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .nav-links a:hover, .nav-sum:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 6px; }
 }
 .nav-sum { list-style: none; }
 .nav-sum::-webkit-details-marker { display: none; }
 .nav-sum::marker { content: ""; }
 .nav-caret {
-    width: 7px; height: 7px; margin: -3px 0 0 3px;
+    width: 7px; height: 7px; margin: 0 0 0 3px;
     border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-    transform: rotate(45deg); transition: transform var(--duration-state) var(--ease-out);
+    transform: translateY(-3px) rotate(45deg);
 }
-details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+    .nav-caret { transition: transform var(--duration-state) var(--ease-out); }
+}
+details[open] > .nav-sum .nav-caret { transform: translateY(3px) rotate(-135deg); }
 
 /* Phones: Menú drawer under the 56 px bar. */
 .site-menu { margin-left: auto; margin-right: calc(-1 * var(--space-2)); }
@@ -241,14 +244,31 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
     position: absolute; z-index: 50; left: 0; right: 0; top: 100%;
     background: var(--color-forest-deep); border-bottom: 1px solid var(--color-forest-line);
     padding-block: var(--space-2) var(--space-4);
+    opacity: 0; transition: opacity var(--duration-state) var(--ease-out);
+}
+.site-menu[open] .nav-drawer { opacity: 1; }
+@starting-style { .site-menu[open] .nav-drawer { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+    .nav-drawer { transform: translateY(-8px); transition: opacity var(--duration-state) var(--ease-out), transform 200ms var(--ease-out); }
+    .site-menu[open] .nav-drawer { transform: none; }
+    @starting-style { .site-menu[open] .nav-drawer { opacity: 0; transform: translateY(-8px); } }
+}
+@supports selector(::details-content) {
+    .site-menu::details-content { transition: content-visibility 200ms allow-discrete; }
+    .nav-drop::details-content { transition: content-visibility 150ms allow-discrete; }
+    .site-menu[open]::details-content, .nav-drop[open]::details-content { transition: none; }
 }
 /* Open Menú: dim the page behind it. The scrim belongs to main, so a tap on it lands outside
    the menu and site-menu.js closes the drawer, with no link or ad under the finger. */
 @media (max-width: 767px) {
     .site-header:has(.site-menu[open]) { z-index: 50; }
-    body:has(.site-menu[open]) main::before {
-        content: ""; position: fixed; inset: 0; z-index: 40; background: rgba(16, 32, 26, 0.45); cursor: pointer;
+    html:has(.site-menu[open]), body:has(.site-menu[open]) { overflow: hidden; }
+    main::before {
+        content: ""; position: fixed; inset: 0; z-index: 40; background: rgba(16, 32, 26, 0.45);
+        opacity: 0; pointer-events: none; transition: opacity var(--duration-state) var(--ease-out);
     }
+    body:has(.site-menu[open]) main::before { opacity: 1; pointer-events: auto; cursor: pointer; }
+    .nav-drawer { max-height: calc(100dvh - 3.5rem); overflow-y: auto; overscroll-behavior: contain; }
 }
 .nav-drawer-grid { display: grid; gap: var(--space-4); }
 .nav-drawer ul { margin: 0; padding: 0; list-style: none; }
@@ -271,7 +291,14 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .nav-panel {
     position: absolute; z-index: 50; right: 0; top: calc(100% + 4px); min-width: 13rem;
     background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-md);
-    padding: var(--space-2) 0;
+    padding: var(--space-2) 0; transform-origin: top right;
+    opacity: 0; transition: opacity 120ms var(--ease-out);
+}
+.nav-drop[open] .nav-panel { opacity: 1; }
+@starting-style { .nav-drop[open] .nav-panel { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+    .nav-panel { transition: opacity 120ms var(--ease-out), transform 150ms var(--ease-out); }
+    @starting-style { .nav-drop[open] .nav-panel { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 }
 .nav-panel ul { margin: 0; padding: 0; list-style: none; }
 .nav-panel a {
@@ -283,7 +310,7 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
     color: var(--color-ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-keep);
     text-decoration-thickness: 2px; text-underline-offset: 4px;
 }
-@media (hover: hover) { .nav-panel a:hover { background: var(--color-sunken); color: var(--color-ink); } }
+@media (hover: hover) and (pointer: fine) { .nav-panel a:hover { background: var(--color-sunken); color: var(--color-ink); } }
 
 @media (min-width: 768px) {
     .site-header-inner { min-height: 4rem; }
@@ -298,7 +325,7 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 
 /* ---------- Wordmark: 16px in the footer, larger and white in the header ---------- */
 .wordmark { display: inline-flex; align-items: center; color: var(--color-ink); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; font-size: var(--text-body); line-height: var(--text-body--line-height); }
-.wordmark:hover { color: var(--color-ink); }
+@media (hover: hover) and (pointer: fine) { .wordmark:hover { color: var(--color-ink); } }
 .wordmark-mark {
   width: 1.125rem;
   height: 1.125rem;
@@ -309,7 +336,7 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 }
 .wordmark-tld { color: var(--color-ink-muted); font-weight: 400; }
 @media (max-width: 439px) { .wordmark-tld { display: none; } }
-.site-header .wordmark, .site-header .wordmark:hover { color: #ffffff; }
+.site-header .wordmark { color: #ffffff; }
 .site-header .wordmark { min-height: var(--size-target); font-size: 1.125rem; }
 .site-header .wordmark-mark { width: 1.75rem; height: 1.75rem; margin-right: 10px; color: #ffffff; transform: none; }
 .site-header .wordmark-tld { display: none; color: var(--color-mint); font-weight: 500; }
@@ -351,13 +378,13 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .page-band { padding-block: var(--space-1) var(--space-6); background: var(--color-forest); color: #ffffff; }
 .page-band h1 { margin-top: var(--space-1); font-size: 2rem; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; }
 .page-band p { margin-top: var(--space-3); color: var(--color-mint-soft); }
-.page-band .province-inline, .page-band .province-inline:hover { color: #ffffff; }
+.page-band .province-inline { color: #ffffff; }
 /* The open list is drawn on the system's white, not on the band. */
 .page-band .province-inline option { background: var(--color-surface); color: var(--color-ink); }
 .breadcrumb { font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--color-mint-soft); }
 .breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: var(--size-target); color: var(--color-mint-soft); }
-.breadcrumb a:hover { color: #ffffff; }
+@media (hover: hover) and (pointer: fine) { .breadcrumb a:hover { color: #ffffff; } }
 @media (min-width: 768px) {
     .page-band { padding-block: var(--space-2) 2.5rem; }
     .page-band h1 { font-size: 3rem; line-height: 1.05; }
@@ -503,6 +530,10 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
     .iva-toggle:hover { color: var(--color-ink); }
 }
 .segmented-options input:focus-visible + span { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+    .segmented-options span { transition: background-color var(--duration-state) var(--ease-out), color var(--duration-state) var(--ease-out), transform var(--duration-press) var(--ease-out); }
+    .segmented-options label:active input:not(:disabled) + span { transform: scale(0.97); }
+}
 /* Payment type as one control (issue 194). The forest indicator carries its
    own white copy of the labels and slides it the opposite way, so text is dark
    on the track and white on forest in every frame. Position follows :checked.
@@ -541,7 +572,9 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
     .medio-options.segmented-options label:hover input:not(:checked):not(:disabled) + span { background: var(--color-paper); }
 } }
 @media (prefers-reduced-motion: no-preference) {
-    .medio-indicator, .medio-indicator > i { transition: transform var(--duration-move) var(--ease-out); }
+    .medio-indicator { transition: transform var(--duration-move) var(--ease-out), scale var(--duration-press) var(--ease-out); }
+    .medio-indicator > i { transition: transform var(--duration-move) var(--ease-out); }
+    .medio-options:has(label:active input:not(:disabled)) > .medio-indicator { scale: 0.97; }
 }
 /* Number of cuotas: only with Crédito selected. Only 8 px above (the other
    control groups have 16), so it reads as part of Crédito. The selector beats
@@ -557,13 +590,17 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 
 .iva-toggle { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); min-height: var(--size-target); font-size: var(--text-body); color: var(--color-ink-soft); cursor: pointer; transition: color var(--duration-state) var(--ease-out); }
 .iva-toggle input { width: 1.125rem; height: 1.125rem; accent-color: var(--color-keep); }
+@media (prefers-reduced-motion: no-preference) {
+    .iva-toggle input { transition: transform var(--duration-press) var(--ease-out); }
+    .iva-toggle input:active { transform: scale(0.92); }
+}
 
 /* Province picker for Mercado Pago's rates: a native select (24 options get
    the system picker on a phone) that reads as a link, so it can sit inside a
    row or a sentence at the size of its text. The select is taller than the
    text (44px target) and pulls the extra height back with a negative margin,
    so the line it sits in does not grow. Disabled in the HTML until a script runs. */
-.province-inline { position: relative; display: inline-block; max-width: 100%; color: var(--color-link); white-space: nowrap; }
+.province-inline { position: relative; display: inline-block; max-width: 100%; color: var(--color-link); white-space: nowrap; transition: color var(--duration-state) var(--ease-out); }
 .province-inline::before { content: ''; position: absolute; left: 0; right: 14px; bottom: 1px; border-bottom: 2px solid currentColor; pointer-events: none; }
 .province-inline::after {
     content: ''; pointer-events: none; position: absolute; right: 0; top: 50%; width: 10px; height: 7px; margin-top: -3px;
@@ -582,6 +619,10 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .province-inline select:disabled { cursor: default; opacity: 0.7; }
 .province-inline select:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .province-inline:hover { color: var(--color-ink); } }
+@media (prefers-reduced-motion: no-preference) {
+    .province-inline { transition: color var(--duration-state) var(--ease-out), transform var(--duration-press) var(--ease-out); }
+    .province-inline:has(select:active:not(:disabled)) { transform: scale(0.97); }
+}
 /* ---------- Results: the ranked table (home) ----------
    From 1024 px a table. Under that each row is a stacked block: the header
    row is visually hidden and each cell shows its data-l as a label. */
@@ -612,6 +653,7 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .results { position: relative; isolation: isolate; }
 .rank-ghost { position: absolute; z-index: -1; pointer-events: none; }
 .rank-ghost .rank .result-row { margin: 0; }
+.rank-flash { position: absolute; z-index: -1; pointer-events: none; background: var(--color-keep-tint); }
 .result-prov { display: flex; align-items: center; gap: var(--space-3); }
 .result-id { display: block; min-width: 0; }
 /* Logo tile: one treatment for SVG and PNG. The hairline ring is drawn over
@@ -725,6 +767,28 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
 .faq-item[open] summary::after { transform: rotate(0deg); }
 @media (hover: hover) and (pointer: fine) {
     .faq-item summary:hover::before, .faq-item summary:hover::after { background: var(--color-ink); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .faq-item summary { transition: transform var(--duration-press) var(--ease-out); }
+    .faq-item summary:active { transform: scale(0.995); }
+    .faq-item summary::after { transition: transform 200ms var(--ease-out); }
+}
+@supports selector(::details-content) {
+    .faq-item::details-content {
+        opacity: 0; transition: content-visibility 200ms allow-discrete, opacity var(--duration-state) var(--ease-out);
+    }
+    .faq-item[open]::details-content { opacity: 1; transition: opacity var(--duration-state) var(--ease-out); }
+    @starting-style { .faq-item[open]::details-content { opacity: 0; } }
+    @media (prefers-reduced-motion: no-preference) {
+        .faq-item::details-content {
+            transform: translateY(-4px);
+            transition: content-visibility 200ms allow-discrete, opacity var(--duration-state) var(--ease-out), transform 200ms var(--ease-out);
+        }
+        .faq-item[open]::details-content {
+            transform: none; transition: opacity var(--duration-state) var(--ease-out), transform 200ms var(--ease-out);
+        }
+        @starting-style { .faq-item[open]::details-content { opacity: 0; transform: translateY(-4px); } }
+    }
 }
 
 .faq-table-scroll {
@@ -883,7 +947,6 @@ details[open] > .nav-sum .nav-caret { transform: rotate(-135deg); margin-top: 3p
     display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 20px; padding-inline: 20px;
     border-radius: var(--radius-md); background: var(--color-forest); color: #ffffff; font-size: 1.125rem; font-weight: 700; text-decoration: none;
 }
-.hero-cta:hover { color: #ffffff; }
 /* Primary button: lifts on hover, sinks on press. Without motion, hover underlines. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
     .hero-cta:hover { text-decoration: underline; text-underline-offset: 4px; }

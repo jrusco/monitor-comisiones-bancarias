@@ -129,6 +129,7 @@ test('Menú drawer at 390 px: grouped links, 2-column providers, no date, every 
         for (const route of ROUTES) {
             const page = await open(route, 390);
             await page.click('.site-menu > summary');
+            await new Promise((resolve) => setTimeout(resolve, 220));
             const info = await page.evaluate(() => {
                 const rect = (el) => el.getBoundingClientRect();
                 const links = [...document.querySelectorAll('.nav-drawer a')];
@@ -175,6 +176,7 @@ test('desktop at 1440 px: Proveedores dropdown opens 6 providers; summary is the
             assert.equal(info.small, false, `${route} Proveedores summary size`);
             assert.deepEqual(info.current, [route]);
             await page.click('.nav-drop > summary');
+            await new Promise((resolve) => setTimeout(resolve, 180));
             const panel = await page.evaluate(() => {
                 const links = [...document.querySelectorAll('.nav-panel a')];
                 const small = links.filter((a) => a.getBoundingClientRect().height < 44).length;
@@ -251,6 +253,9 @@ test('Escape and an outside click close the open menu (site-menu.js)', async (t)
         const mobile = await open('/clover/', 390);
         await mobile.click('.site-menu > summary');
         assert.equal(await mobile.$eval('.site-menu', (d) => d.open), true);
+        await mobile.mouse.move(20, 800);
+        await mobile.mouse.wheel({ deltaY: 320 });
+        assert.equal(await mobile.evaluate(() => window.scrollY), 0, 'the page does not scroll behind the Menú');
         await mobile.keyboard.press('Escape');
         assert.equal(await mobile.$eval('.site-menu', (d) => d.open), false, 'Escape closes the Menú');
         assert.equal(await mobile.evaluate(() => document.activeElement.matches('.site-menu > summary')), true, 'focus returns to the toggle');
