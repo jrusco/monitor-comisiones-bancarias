@@ -120,12 +120,18 @@ test('built CSS: menu and footer rules exist, no ch or 48rem caps, no shadows on
 
 test('the open Menú dims the page on phones only, and the scrim is outside the header so a tap closes it', () => {
     const css = read('input.css');
-    const phone = css.match(/@media \(max-width: 767px\) \{\s*\.site-header:has\(\.site-menu\[open\]\) \{ z-index: (\d+); \}\s*body:has\(\.site-menu\[open\]\) main::before \{([^}]*)\}/);
-    assert.ok(phone, 'scrim rule missing');
-    assert.match(phone[2], /position: fixed; inset: 0;/);
-    assert.match(phone[2], /rgba\(16, 32, 26, 0\.45\)/);
-    assert.ok(Number(phone[1]) > Number(phone[2].match(/z-index: (\d+)/)[1]), 'the header is above the scrim');
-    assert.equal((css.match(/main::before/g) || []).length, 1);
+    const phone = css.match(/@media \(max-width: 767px\) \{([\s\S]*?)\n\}/);
+    assert.ok(phone, 'phone menu block missing');
+    const block = phone[1];
+    assert.match(block, /\.site-header:has\(\.site-menu\[open\]\) \{ z-index: 50; \}/);
+    assert.match(block, /html:has\(\.site-menu\[open\]\), body:has\(\.site-menu\[open\]\) \{ overflow: hidden; \}/);
+    const scrim = block.match(/main::before \{([^}]*)\}/);
+    assert.ok(scrim, 'scrim rule missing');
+    assert.match(scrim[1], /position: fixed; inset: 0; z-index: 40;/);
+    assert.match(scrim[1], /rgba\(16, 32, 26, 0\.45\)/);
+    assert.match(block, /body:has\(\.site-menu\[open\]\) main::before \{ opacity: 1; pointer-events: auto; cursor: pointer; \}/);
+    assert.ok(50 > Number(scrim[1].match(/z-index: (\d+)/)[1]), 'the header is above the scrim');
+    assert.equal((css.match(/main::before/g) || []).length, 2);
 });
 
 test('tap targets: every header and footer link and summary has a 44 px minimum height', () => {

@@ -198,15 +198,27 @@
     }
 
     // The province changes one row, so that row blinks once: the number that
-    // moved is the one the eye goes to.
+    // moved is the one the eye goes to. The tint is an overlay behind the table,
+    // so only opacity animates.
     function flashMercadoPagoRow() {
         const row = list.querySelector('.result-row[data-entity="mercadopago"]');
-        if (!row || !row.animate || reduceMotion.matches) return;
-        // No end keyframe: it fades to the row's own background, which is opaque while the row slides.
-        row.animate(
-            [{ backgroundColor: 'var(--color-keep-tint)', offset: 0 }],
-            { duration: 600, easing: EASE_OUT }
+        if (!row || !resultsPanel || reduceMotion.matches || typeof resultsPanel.animate !== 'function') return;
+        const panel = resultsPanel.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
+        resultsPanel.querySelectorAll('.rank-flash').forEach((el) => el.remove());
+        const flash = document.createElement('div');
+        flash.className = 'rank-flash';
+        flash.setAttribute('aria-hidden', 'true');
+        flash.style.top = `${box.top - panel.top}px`;
+        flash.style.left = `${box.left - panel.left}px`;
+        flash.style.width = `${box.width}px`;
+        flash.style.height = `${box.height}px`;
+        resultsPanel.appendChild(flash);
+        const animation = flash.animate(
+            [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }],
+            { duration: 300, easing: EASE_OUT }
         );
+        animation.onfinish = animation.oncancel = () => flash.remove();
     }
 
     function cueChange() {
